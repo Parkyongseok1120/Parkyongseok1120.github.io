@@ -1,0 +1,60 @@
+{
+  "title": "Project MJS",
+  "summary": "스타일리시 액션. 타겟팅과 비동기 로딩",
+  "group": "game",
+  "order": 2,
+  "period": "2026",
+  "team": "6명",
+  "role": "클라이언트 프로그래머",
+  "stack": "Unreal Engine 5.8 · C++",
+  "status": "중단 (2026-09)",
+  "awards": "",
+  "repo": "https://github.com/True-Sync/Project_MJS",
+  "video": "",
+  "cover": "",
+  "clip": "",
+  "clipPoster": "",
+  "hue": 215,
+  "work": [
+    {
+      "title": "타겟팅",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "런타임 비동기 에셋 로딩",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "GameplayTag 기반 VFX 실행",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "시퀀서 시네마틱",
+      "desc": "작성 예정",
+      "image": ""
+    }
+  ],
+  "features": [
+    {
+      "title": "기능 이름",
+      "problem": "작성 예정",
+      "choice": "작성 예정",
+      "result": "작성 예정",
+      "clip": "",
+      "code": "",
+      "codeLang": "cpp",
+      "link": ""
+    }
+  ],
+  "verify": "작성 예정",
+  "aiSplit": {
+    "delegated": "작성 예정",
+    "mine": "작성 예정",
+    "checked": "작성 예정"
+  },
+  "retro": "작성 예정",
+  "draft": false
+}

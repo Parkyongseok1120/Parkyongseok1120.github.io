@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { L, e } from '../../lib/site';
+import { getProjects, getPage } from '../../lib/content';
+
+const page = await getPage('projects');
+const groups = [
+  { key: 'groupGame' as const, list: await getProjects('game') },
+  { key: 'groupResearch' as const, list: await getProjects('research') },
+  { key: 'groupAi' as const, list: await getProjects('ai') },
+].filter((g) => g.list.length > 0);
+---
+<Base title={page.title} pageName={page.title}>
+  <PageHero id="projects" page={page} hue={18} />
+  {groups.map((g) => (
+    <section class="sec" data-tone="light">
+      <div class="shead"><h2 {...e('site', `labels.${g.key}`)}>{L[g.key]}</h2></div>
+      <div class="fgrid">
+        {g.list.map((p) => <ProjectCard p={p} style="width:auto" />)}
+      </div>
+    </section>
+  ))}
+</Base>

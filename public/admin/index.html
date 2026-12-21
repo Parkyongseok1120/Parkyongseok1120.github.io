@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>관리자 화면</title>
+    <link rel="stylesheet" href="./admin.css" />
+  </head>
+  <body>
+    <!-- 배포된 사이트에서 열었을 때만 나오는 로그인 -->
+    <section id="login" hidden>
+      <form id="loginForm" autocomplete="off">
+        <h1>관리자 화면</h1>
+        <p>GitHub 토큰으로 로그인합니다. 저장하면 저장소에 커밋되고, 1~2분 뒤 사이트에 반영됩니다.</p>
+        <label><span>저장소 (주인/이름)</span><input name="repo" type="text" required spellcheck="false" /></label>
+        <label><span>브랜치</span><input name="branch" type="text" required spellcheck="false" /></label>
+        <label><span>GitHub 토큰</span><input name="token" type="password" required autocomplete="off" /></label>
+        <label class="chk"><input name="keep" type="checkbox" /><span>이 브라우저에 로그인 유지 (내 PC 에서만 켜세요)</span></label>
+        <button class="primary" type="submit">GitHub 로 로그인</button>
+        <p id="loginMsg" role="status"></p>
+        <details>
+          <summary>토큰 만드는 법</summary>
+          <ol>
+            <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token</a></li>
+            <li>Repository access: Only select repositories → 이 사이트의 저장소 하나만 고릅니다.</li>
+            <li>Permissions → Repository permissions → Contents: Read and write. 나머지는 그대로 둡니다.</li>
+            <li>만든 토큰을 위 칸에 붙여 넣습니다. 토큰은 이 브라우저에만 저장되고 GitHub 말고는 어디에도 보내지 않습니다.</li>
+          </ol>
+        </details>
+      </form>
+    </section>
+
+    <div id="app" hidden>
+      <header class="bar">
+        <select id="doc" aria-label="고칠 문서"></select>
+        <div class="seg" id="mode" role="group" aria-label="미리보기를 눌렀을 때">
+          <button type="button" data-v="edit" aria-pressed="true" title="미리보기의 글자·사진을 누르면 오른쪽의 그 칸으로 갑니다">편집</button>
+          <button type="button" data-v="move" aria-pressed="false" title="미리보기의 링크를 눌러 다른 페이지로 갑니다">이동</button>
+        </div>
+        <div class="seg" id="vp" role="group" aria-label="미리보기 폭">
+          <button type="button" data-v="pc" aria-pressed="true">PC</button>
+          <button type="button" data-v="tablet" aria-pressed="false">태블릿</button>
+          <button type="button" data-v="mobile" aria-pressed="false">휴대폰</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="slots" checked /><span>사진 자리 표시</span></label>
+        <a class="link" href="./posts/" target="_blank" rel="noopener">블로그 글 쓰기</a>
+        <span class="grow"></span>
+        <span id="dirty"></span>
+        <button type="button" id="discard" disabled>되돌리기</button>
+        <button type="button" id="save" class="primary" disabled title="Ctrl+S">저장</button>
+      </header>
+      <div class="sub">
+        <span id="where"></span>
+        <button type="button" id="logout" class="mini" hidden>로그아웃</button>
+        <span id="status" role="status"></span>
+      </div>
+      <main class="split">
+        <div class="stage" id="stage" data-vp="pc"><iframe id="frame" title="사이트 미리보기"></iframe></div>
+        <aside class="panel">
+          <div id="panelHead"></div>
+          <form id="form" autocomplete="off" onsubmit="return false"></form>
+        </aside>
+      </main>
+    </div>
+
+    <dialog id="dlg"></dialog>
+    <script type="module" src="./admin.js"></script>
+  </body>
+</html>

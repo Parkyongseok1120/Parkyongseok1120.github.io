@@ -1,0 +1,60 @@
+{
+  "title": "JO:E",
+  "summary": "3D 해머 액션. 보스 AI와 전투 시스템",
+  "group": "game",
+  "order": 1,
+  "period": "2025",
+  "team": "15명",
+  "role": "클라이언트 프로그래머",
+  "stack": "Unreal Engine 5.3 · C++",
+  "status": "전시 완료",
+  "awards": "크로니클 우수작 · 네오위즈 사옥 전시",
+  "repo": "https://github.com/PosisonFrog/PoisonMainGame",
+  "video": "",
+  "cover": "",
+  "clip": "",
+  "clipPoster": "",
+  "hue": 18,
+  "work": [
+    {
+      "title": "보스 페이즈·패턴 관리",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "적 AI 상태 머신과 군집 추적 보정",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "띄우기-내려찍기 커맨드 스킬",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "콤보 랭크와 궁극기",
+      "desc": "작성 예정",
+      "image": ""
+    }
+  ],
+  "features": [
+    {
+      "title": "기능 이름",
+      "problem": "작성 예정",
+      "choice": "작성 예정",
+      "result": "작성 예정",
+      "clip": "",
+      "code": "",
+      "codeLang": "cpp",
+      "link": ""
+    }
+  ],
+  "verify": "작성 예정",
+  "aiSplit": {
+    "delegated": "작성 예정",
+    "mine": "작성 예정",
+    "checked": "작성 예정"
+  },
+  "retro": "작성 예정",
+  "draft": false
+}

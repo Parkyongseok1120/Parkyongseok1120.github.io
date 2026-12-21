@@ -1,0 +1,33 @@
+# 블로그 글 쓰는 화면(Sveltia CMS) 설정. 주소는 /admin/posts/ 이다.
+# 첫 화면·프로젝트·페이지의 글과 사진, 글씨 크기는 /admin/ 에서 고친다.
+# 로그인은 "Sign In with Token"에 세분화된 개인 액세스 토큰을 넣는다.
+# 토큰 권한: 이 저장소 하나, Contents 읽기·쓰기만. Workflows 권한은 주지 않는다. 만료일을 둔다.
+backend:
+  name: github
+  repo: Parkyongseok1120/Parkyongseok1120.github.io
+  branch: main
+
+locale: ko
+media_folder: src/assets/blog
+public_folder: ../../assets/blog
+
+collections:
+  - name: blog
+    label: 블로그
+    label_singular: 글
+    folder: src/content/blog
+    extension: md
+    format: frontmatter
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    summary: "{{title}} ({{date}})"
+    sortable_fields: [date, title]
+    fields:
+      - { name: title, label: 제목, widget: string }
+      - { name: date, label: 날짜, widget: datetime, time_format: false, format: "YYYY-MM-DD" }
+      - { name: tags, label: 태그, widget: select, multiple: true, required: false,
+          options: ["Unreal", "C++", "셰이더", "네트워크", "AI 도구", "공부 로그", "회고"] }
+      - { name: summary, label: 요약, widget: text, required: false }
+      - { name: cover, label: 대표 이미지, widget: image, required: false }
+      - { name: draft, label: 초안(공개 사이트에 안 나옴), widget: boolean, default: true }
+      - { name: body, label: 본문, widget: markdown }

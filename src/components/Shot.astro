@@ -1,0 +1,18 @@
+---
+// 캡처나 클립이 들어갈 자리. src 가 비어 있으면 무엇을 넣는 자리인지 적힌 그림 자리를 보여 준다.
+// 클립(mp4)은 화면에 들어왔을 때만 받아서 재생한다(설계안 7.4절).
+import { isVideo } from '../lib/site';
+interface Props { src?: string; poster?: string; alt?: string; label: string; hue?: number; edit?: Record<string, string>; eager?: boolean }
+const { src, poster, alt = '', label, hue = 200, edit = {}, eager = false } = Astro.props;
+---
+<div class="shot" data-label={label} data-hue={hue} {...edit}>
+  {!src ? (
+    <div class="ph" style={`--h:${hue}`}><span>{label}</span></div>
+  ) : isVideo(src) ? (
+    <video data-inview muted loop playsinline preload="none" poster={poster || undefined} aria-label={alt || label}>
+      <source data-src={src} type={src.endsWith('.webm') ? 'video/webm' : 'video/mp4'} />
+    </video>
+  ) : (
+    <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" />
+  )}
+</div>

@@ -1,0 +1,60 @@
+{
+  "title": "UE 로컬 LLM 에이전트",
+  "summary": "로컬 모델이 엔진 코드를 직접 찾아보고, 고친 뒤 빌드로 확인하게 만든 도구",
+  "group": "ai",
+  "order": 1,
+  "period": "2026",
+  "team": "1명",
+  "role": "설계 · 구현",
+  "stack": "Unreal Engine · LM Studio",
+  "status": "유지보수 종료 (v1.4.7)",
+  "awards": "",
+  "repo": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio",
+  "video": "",
+  "cover": "",
+  "clip": "",
+  "clipPoster": "",
+  "hue": 150,
+  "work": [
+    {
+      "title": "프로젝트·엔진 소스 분리 검색",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "읽은 뒤 파일이 바뀌면 편집 거부",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "이전 입력 재사용과 대화 압축",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "빌드 오류 사전 검사",
+      "desc": "작성 예정",
+      "image": ""
+    }
+  ],
+  "features": [
+    {
+      "title": "기능 이름",
+      "problem": "작성 예정",
+      "choice": "작성 예정",
+      "result": "작성 예정",
+      "clip": "",
+      "code": "",
+      "codeLang": "cpp",
+      "link": ""
+    }
+  ],
+  "verify": "작성 예정",
+  "aiSplit": {
+    "delegated": "작성 예정",
+    "mine": "작성 예정",
+    "checked": "작성 예정"
+  },
+  "retro": "작성 예정",
+  "draft": false
+}

@@ -1,0 +1,87 @@
+{
+  "hero": {
+    "eyebrow": "게임 클라이언트 프로그래머 · Unreal C++",
+    "title": "셰이더를 이해하는\n언리얼 클라이언트 프로그래머",
+    "titleNarrow": "셰이더를 이해하는\n언리얼 클라이언트\n프로그래머",
+    "button": "프로젝트 보기",
+    "cover": "",
+    "clip": "",
+    "clipPoster": ""
+  },
+  "projects": {
+    "label": "프로젝트",
+    "title": "프로젝트",
+    "button": "전체 보기"
+  },
+  "strengths": {
+    "label": "강점",
+    "title": "강점",
+    "button": "프로젝트 전체",
+    "cards": [
+      {
+        "title": "Unreal C++ 전투와 보스 AI",
+        "desc": "작성 예정",
+        "project": "joe",
+        "image": "",
+        "tall": true
+      },
+      {
+        "title": "시스템 설계",
+        "desc": "작성 예정",
+        "project": "mjs",
+        "image": "",
+        "tall": false
+      },
+      {
+        "title": "셰이딩과 연출",
+        "desc": "작성 예정",
+        "project": "luna",
+        "image": "",
+        "tall": false
+      }
+    ]
+  },
+  "ai": {
+    "label": "AI",
+    "title": "AI와 일하는 방식",
+    "button": "자세히",
+    "cards": [
+      {
+        "title": "에이전트가 일할 환경을 만들고 쟀다",
+        "desc": "작성 예정",
+        "project": "ue-local-llm-agent",
+        "image": "",
+        "tall": false
+      },
+      {
+        "title": "에이전트가 바꾼 것을 검수한다",
+        "desc": "작성 예정",
+        "project": "",
+        "image": "",
+        "tall": false
+      }
+    ]
+  },
+  "posts": {
+    "label": "글",
+    "title": "최근 글",
+    "button": "글 목록"
+  },
+  "about": {
+    "button": "소개 전체 보기",
+    "items": [
+      {
+        "title": "기술",
+        "body": "작성 예정"
+      },
+      {
+        "title": "학력·수상",
+        "body": "작성 예정"
+      },
+      {
+        "title": "이 사이트를 만든 방법",
+        "body": "Astro로 만든 정적 사이트이고 GitHub Pages에서 제공합니다. 사이트 코드(화면, 컴포넌트, 배포 설정)는 AI(Claude)가 작성했고, 프로젝트 본문과 블로그 글은 직접 씁니다."
+      }
+    ]
+  }
+}

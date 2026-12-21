@@ -1,0 +1,43 @@
+---
+import { site, L, e } from '../lib/site';
+import { getProjects, projectUrl } from '../lib/content';
+const games = await getProjects('game');
+const ai = await getProjects('ai');
+---
+<footer class="foot">
+  <div class="cols">
+    <p class="say" {...e('site', 'tagline')}>{site.tagline}</p>
+    <div>
+      <h4 {...e('site', 'labels.footProjects')}>{L.footProjects}</h4>
+      <ul>
+        {games.map((p) => <li><a href={projectUrl(p)}>{p.data.title}</a></li>)}
+        <li><a href="/projects/">{L.all}</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4 {...e('site', 'labels.footAi')}>{L.footAi}</h4>
+      <ul>
+        <li><a href="/ai/">{site.nav[1]?.label}</a></li>
+        {ai.map((p) => <li><a href={projectUrl(p)}>{p.data.title}</a></li>)}
+      </ul>
+    </div>
+    <div>
+      <h4 {...e('site', 'labels.footBlog')}>{L.footBlog}</h4>
+      <ul>
+        <li><a href="/blog/">{L.postList}</a></li>
+        <li><a href="/about/">{site.nav[3]?.label}</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4 {...e('site', 'labels.footContact')}>{L.footContact}</h4>
+      <ul>
+        {site.email && <li><a href={`mailto:${site.email}`}>{L.email}</a></li>}
+        {site.github && <li><a href={site.github}>{L.github}</a></li>}
+        {site.resume && <li><a href={site.resume}>{L.resume}</a></li>}
+      </ul>
+    </div>
+  </div>
+  <div class="base">
+    <span>© {new Date().getFullYear()} {site.name}</span>
+  </div>
+</footer>

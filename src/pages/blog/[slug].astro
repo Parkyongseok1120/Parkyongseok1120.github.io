@@ -1,0 +1,28 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { L } from '../../lib/site';
+import { getPosts, getPage, fmtDate } from '../../lib/content';
+
+export async function getStaticPaths() {
+  return (await getPosts()).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+const page = await getPage('blog');
+---
+<Base title={d.title} description={d.summary || undefined} pageName={page.title}>
+  <section class="hero short" style="text-align:left">
+    <div class="bg"><div class="ph" style="--h:215"></div></div>
+    <div style="max-width: var(--read); margin: 0 auto">
+      <p class="eyebrow"><time datetime={d.date.toISOString()}>{fmtDate(d.date)}</time>{d.tags.length > 0 && ` · ${d.tags.join(' · ')}`}{d.draft && ` · ${L.draft}`}</p>
+      <h1 class="h2" style="font-size: clamp(30px, 3.6vw, 52px); font-weight: 300; max-width: none">{d.title}</h1>
+      {d.summary && <p class="lede" style="margin-left:0">{d.summary}</p>}
+    </div>
+  </section>
+  <section class="sec" data-tone="light">
+    <article class="prose"><Content /></article>
+    <p style="max-width: var(--read); margin: 56px auto 0"><a href="/blog/">← {L.postList}</a></p>
+  </section>
+</Base>

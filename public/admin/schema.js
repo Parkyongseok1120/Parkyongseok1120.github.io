@@ -1,0 +1,212 @@
+// 관리자 화면 오른쪽에 어떤 칸을 보여 줄지 적은 곳.
+// 칸을 더하거나 빼면 src/content.config.ts(프로젝트·페이지) 또는 src/data/*.json 도 같이 고친다.
+
+const text = (key, label, o = {}) => ({ type: 'text', key, label, ...o });
+const area = (key, label, o = {}) => ({ type: 'area', key, label, rows: 3, ...o });
+const md = (key, label, o = {}) => ({ type: 'md', key, label, rows: 7, help: 'Markdown 을 쓸 수 있습니다(빈 줄로 문단 나눔, - 목록, **굵게**, [글자](주소)).', ...o });
+const file = (key, label, o = {}) => ({ type: 'file', key, label, accept: 'media', ...o });
+const num = (key, label, min, max, step, o = {}) => ({ type: 'num', key, label, min, max, step, ...o });
+const color = (key, label, o = {}) => ({ type: 'color', key, label, ...o });
+const bool = (key, label, o = {}) => ({ type: 'bool', key, label, ...o });
+const select = (key, label, options, o = {}) => ({ type: 'select', key, label, options, ...o });
+const group = (key, label, fields, o = {}) => ({ type: 'group', key, label, fields, ...o });
+const section = (label, fields, o = {}) => ({ type: 'section', label, fields, ...o });
+const list = (key, label, fields, blank, o = {}) => ({ type: 'list', key, label, fields, blank, itemLabel: 'title', ...o });
+
+const DISPLAY_HELP = '리틱체로 그려지는 큰 제목입니다.';
+
+const cardFields = [
+  text('title', '제목'),
+  area('desc', '설명'),
+  select('project', '이어질 프로젝트', 'projects', { help: '고르면 카드를 눌렀을 때 그 프로젝트 페이지로 갑니다.' }),
+  file('image', '사진·클립'),
+  bool('tall', '세로로 긴 카드(두 칸 높이)'),
+];
+const blankCard = { title: '', desc: '', project: '', image: '', tall: false };
+
+const sectionHead = (extra = []) => [
+  text('title', '구역 제목'),
+  text('button', '버튼 글자', { help: '비우면 버튼이 사라집니다.' }),
+  text('label', '떠 있는 메뉴에 쓰는 이름', { help: '스크롤하면 위에 뜨는 알약 메뉴의 이름. 비우면 메뉴에서 빠집니다.' }),
+  ...extra,
+];
+
+export const DOCS = {
+  home: {
+    label: '첫 화면',
+    file: 'src/data/home.json',
+    url: () => '/',
+    fields: [
+      group('hero', '맨 위', [
+        text('eyebrow', '제목 위 작은 글'),
+        area('title', '큰 제목', { help: `${DISPLAY_HELP} 줄을 바꾸면 화면에서도 줄이 바뀝니다.` }),
+        area('titleNarrow', '큰 제목(휴대폰 폭)', { help: '화면 폭이 720px 이하일 때 쓰는 줄바꿈. 비우면 위 제목을 그대로 씁니다.' }),
+        text('button', '버튼 글자'),
+        file('cover', '배경 사진', { accept: 'image', help: '가로 2560px 이상 권장. 자동으로 WebP 로 바꿔 올립니다.' }),
+        file('clip', '화면 틀에 넣을 클립', { help: 'mp4, 3MB 이하, 소리 없음. 사진을 넣어도 됩니다.' }),
+        file('clipPoster', '클립이 뜨기 전 정지 화면', { accept: 'image' }),
+      ], { open: true }),
+      group('projects', '프로젝트 구역', sectionHead()),
+      group('strengths', '강점 구역', sectionHead([list('cards', '카드', cardFields, blankCard)])),
+      group('ai', 'AI 구역', sectionHead([list('cards', '카드', cardFields, blankCard)])),
+      group('posts', '최근 글 구역', sectionHead()),
+      group('about', '소개(펼침 목록)', [
+        text('button', '아래 링크 글자'),
+        list('items', '항목', [text('title', '제목'), md('body', '내용', { rows: 5 })], { title: '', body: '' }),
+      ]),
+    ],
+  },
+
+  site: {
+    label: '사이트 공통',
+    file: 'src/data/site.json',
+    url: null,
+    fields: [
+      section('기본', [
+        text('name', '이름', { help: `왼쪽 위에 나옵니다. ${DISPLAY_HELP}` }),
+        text('role', '직무', { help: '브라우저 탭 제목에 쓰입니다.' }),
+        text('tagline', '한 줄 소개', { help: '바닥글 왼쪽에 나옵니다.' }),
+        area('description', '검색·공유 설명', { rows: 2 }),
+        bool('noindex', '검색에 나오지 않게 하기', { help: '내용을 채우는 동안 켜 둡니다. 지원서에 주소를 넣기 전에 끕니다. 주소를 아는 사람은 켜져 있어도 볼 수 있습니다.' }),
+      ], { open: true }),
+      section('연락처', [
+        text('github', 'GitHub 주소'),
+        text('email', '이메일', { help: '비워 두면 이메일 버튼이 나오지 않습니다.' }),
+        file('resume', '이력서 PDF', { accept: 'pdf', help: '비워 두면 이력서 버튼이 나오지 않습니다.' }),
+      ]),
+      list('nav', '맨 위 메뉴', [text('label', '이름'), text('href', '주소', { help: '주소를 바꾸면 메뉴가 엉뚱한 곳으로 갑니다. 이름만 바꾸는 것을 권합니다.' })],
+        { label: '', href: '/' }, { itemLabel: 'label', fixed: true }),
+      group('labels', '공통 이름표', [
+        section('버튼과 맺음', [
+          text('contact', '오른쪽 위 버튼'), text('closing', '맨 아래 큰 제목', { help: DISPLAY_HELP }),
+          text('email', '이메일 버튼'), text('github', 'GitHub 버튼'), text('resume', '이력서 버튼'), text('repo', '프로젝트 저장소 버튼'),
+        ], { open: true }),
+        section('프로젝트 페이지의 구역 이름', [
+          text('work', '작업 내역'), text('features', '기능'), text('verify', '검증'), text('aiSplit', 'AI 분담'), text('retro', '회고'),
+          text('problem', '기능: 문제'), text('choice', '기능: 선택'), text('result', '기능: 결과와 한계'),
+          text('code', '코드 펼침'), text('codeLink', '코드 링크'),
+          text('aiDelegated', 'AI 분담: 맡긴 것'), text('aiMine', 'AI 분담: 직접 한 것'), text('aiChecked', 'AI 분담: 검증'),
+          text('nextProject', '다음 프로젝트'),
+        ]),
+        section('프로젝트 요약 칸 이름', [
+          text('period', '기간'), text('teamRole', '인원·역할'), text('stack', '엔진·언어'), text('status', '상태'), text('awards', '출품·수상'),
+          text('groupGame', '묶음: 게임'), text('groupAi', '묶음: AI'), text('groupResearch', '묶음: 개인 연구'),
+        ]),
+        section('바닥글과 블로그', [
+          text('footProjects', '바닥글: 프로젝트'), text('footAi', '바닥글: AI'), text('footBlog', '바닥글: 블로그'), text('footContact', '바닥글: 연락'),
+          text('all', '전체 보기'), text('postList', '글 목록'), text('noPosts', '글이 없을 때'), text('draft', '초안 표시'),
+        ]),
+      ]),
+    ],
+  },
+
+  style: {
+    label: '글씨 크기·색·여백',
+    file: 'src/data/style.json',
+    url: null,
+    fields: [
+      section('글씨 크기', [
+        num('displayScale', '큰 제목(리틱체)', 0.6, 1.4, 0.05, { unit: '배' }),
+        num('h2Scale', '구역 제목', 0.7, 1.5, 0.05, { unit: '배' }),
+        num('cardTitleSize', '카드 제목', 15, 30, 1, { unit: 'px' }),
+        num('bodySize', '본문', 13, 20, 1, { unit: 'px' }),
+        num('proseSize', '긴 글 본문(소개, 블로그, 검증·회고)', 14, 21, 1, { unit: 'px' }),
+      ], { open: true }),
+      section('색과 사진', [
+        num('heroDim', '배경 사진 어둡게', 0, 0.85, 0.05, { help: '0 이면 사진 그대로. 글자가 안 읽히면 올립니다.' }),
+        color('dark1', '짙은 구역 색 1 (강점, 작업 내역)'),
+        color('dark2', '짙은 구역 색 2 (AI, 맺음 구역의 빛)'),
+      ], { open: true }),
+      section('여백과 모서리', [
+        num('pad', '좌우 여백(넓은 화면)', 20, 80, 2, { unit: 'px' }),
+        num('radius', '카드 모서리', 0, 24, 1, { unit: 'px' }),
+      ], { open: true }),
+    ],
+  },
+};
+
+export const PAGE_IDS = ['projects', 'ai', 'blog', 'about'];
+const PAGE_LABEL = { projects: '프로젝트 목록 페이지', ai: 'AI 페이지', blog: '블로그 목록 페이지', about: '소개 페이지' };
+const PAGE_URL = { projects: '/projects/', ai: '/ai/', blog: '/blog/', about: '/about/' };
+
+export const pageDoc = (id) => ({
+  label: PAGE_LABEL[id],
+  file: `src/content/pages/${id}.json`,
+  url: () => PAGE_URL[id],
+  fields: [
+    text('title', '제목', { help: `${DISPLAY_HELP} 맨 위 메뉴의 이름은 "사이트 공통"에서 따로 고칩니다.` }),
+    area('lede', '제목 아래 설명', { rows: 2, help: '비우면 나오지 않습니다.' }),
+    file('cover', '배경 사진', { accept: 'image' }),
+    ...(id === 'ai' || id === 'about'
+      ? [md('body', '본문', { rows: 22, help: 'Markdown. "## 제목" 한 줄이 구역 하나가 되고 떠 있는 메뉴에도 들어갑니다. 표는 | 로 그립니다.' })]
+      : []),
+  ],
+});
+
+const LANGS = [
+  ['cpp', 'C++'], ['csharp', 'C#'], ['hlsl', 'HLSL'], ['glsl', 'GLSL'], ['python', 'Python'],
+  ['json', 'JSON'], ['ini', 'INI'], ['plaintext', '그냥 글자'],
+];
+
+export const projectDoc = (slug) => ({
+  label: slug,
+  file: `src/content/projects/${slug}.json`,
+  url: (d) => (d.group === 'ai' ? `/ai/${slug}/` : `/projects/${slug}/`),
+  fields: [
+    section('기본 정보', [
+      text('title', '제목', { help: DISPLAY_HELP }),
+      area('summary', '한 줄 설명', { rows: 2 }),
+      select('group', '묶음', [['game', '게임 프로젝트'], ['ai', 'AI 프로젝트'], ['research', '개인 연구']],
+        { help: 'AI 로 두면 주소가 /ai/ 아래로 가고 첫 화면의 프로젝트 줄에서 빠집니다.' }),
+      num('order', '순서(작을수록 앞)', 1, 30, 1),
+      text('period', '기간'), text('team', '인원'), text('role', '역할'), text('stack', '엔진·언어'), text('status', '상태'),
+      text('awards', '출품·수상', { help: '비우면 나오지 않습니다.' }),
+      text('repo', 'GitHub 저장소 주소', { help: '비우면 버튼이 나오지 않습니다.' }),
+      bool('draft', '숨기기(사이트에 올리지 않음)'),
+    ], { open: true }),
+    section('사진·영상', [
+      file('cover', '대표 캡처', { accept: 'image', help: '맨 위 배경과 목록 카드에 같이 쓰입니다. 가로 2560px 이상 권장.' }),
+      text('video', 'YouTube 영상', { help: '영상 주소나 ID. 넣으면 화면 틀에 이 영상이 들어갑니다.' }),
+      file('clip', '화면 틀에 넣을 클립', { help: 'YouTube 영상이 없을 때 씁니다. mp4 또는 사진.' }),
+      file('clipPoster', '클립이 뜨기 전 정지 화면', { accept: 'image' }),
+      num('hue', '사진이 없을 때 쓰는 색', 0, 360, 1),
+    ]),
+    list('work', '작업 내역', [text('title', '제목'), area('desc', '설명'), file('image', '사진·클립')], { title: '', desc: '', image: '' }),
+    list('features', '기능', [
+      text('title', '기능 이름'),
+      md('problem', '문제', { rows: 4 }),
+      md('choice', '선택', { rows: 4 }),
+      md('result', '결과와 한계', { rows: 4 }),
+      file('clip', '클립', { help: 'mp4 3~8초, 소리 없음. 사진도 됩니다.' }),
+      { type: 'code', key: 'code', label: '코드', rows: 8, help: '30줄 안쪽으로. 저장하면 색이 입혀집니다.' },
+      select('codeLang', '코드 언어', LANGS),
+      text('link', '이 코드의 GitHub 주소'),
+    ], { title: '', problem: '', choice: '', result: '', clip: '', code: '', codeLang: 'cpp', link: '' }),
+    section('검증', [md('verify', '검증', { rows: 8, help: '수치와 측정 조건. Markdown, 표는 | 로 그립니다. 비우면 구역이 사라집니다.' })]),
+    group('aiSplit', 'AI 분담', [md('delegated', 'AI에 맡긴 것', { rows: 4 }), md('mine', '직접 설계·구현·디버깅한 것', { rows: 4 }), md('checked', '검증한 방법', { rows: 4 })]),
+    section('회고', [md('retro', '회고', { rows: 8, help: '비우면 구역이 사라집니다.' })]),
+  ],
+});
+
+export const blankProject = (title, groupId, order) => ({
+  title, summary: '', group: groupId, order,
+  period: '', team: '', role: '', stack: '', status: '', awards: '',
+  repo: '', video: '', cover: '', clip: '', clipPoster: '', hue: Math.floor(Math.random() * 360),
+  work: [], features: [], verify: '', aiSplit: { delegated: '', mine: '', checked: '' }, retro: '', draft: false,
+});
+
+/** style.json 을 CSS 변수로. 같은 식이 src/lib/site.ts 의 styleVars 에도 있다. */
+export function styleVars(s) {
+  return {
+    '--k-display': String(s.displayScale),
+    '--k-h2': String(s.h2Scale),
+    '--card-title': `${s.cardTitleSize}px`,
+    '--body-size': `${s.bodySize}px`,
+    '--prose-size': `${s.proseSize}px`,
+    '--hero-dim': String(s.heroDim),
+    '--dark1': s.dark1,
+    '--dark2': s.dark2,
+    '--pad-max': `${s.pad}px`,
+    '--radius': `${s.radius}px`,
+  };
+}

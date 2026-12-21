@@ -1,0 +1,39 @@
+---
+// 리틱체로 그린 큰 제목. 글꼴 파일은 싣지 않고 scripts/make_display_titles.py 가 만든 윤곽선 그림을 쓴다.
+// 그림이 없는 문구(리틱체가 없는 곳에서 고친 제목 등)는 본문 글꼴로 그냥 쓴다.
+import titles from '../data/display-titles.generated.json';
+
+interface Line { d: string; w: number; lo?: number; hi?: number }
+interface Entry { ascent: number; descent: number; lines: Line[] }
+interface Props { text: string; narrow?: string; weight?: string; as?: string; class?: string; edit?: Record<string, string> }
+
+const { text, narrow, weight = 'Light', as: Tag = 'h2', class: cls = '', edit = {} } = Astro.props;
+const all = titles as Record<string, Entry>;
+const wide = all[`${weight}|${(text ?? '').trim()}`];
+const slim = narrow ? all[`${weight}|${narrow.trim()}`] : undefined;
+const lines = (t: string) => t.split('\n').map((s) => s.trim()).filter(Boolean);
+
+// 줄마다 실제로 그려지는 범위만큼 상자를 잡는다(j, g 처럼 아래로 내려가는 글자가 잘리지 않게).
+function box(en: Entry, l: Line) {
+  const hi = l.hi ?? en.ascent;
+  const lo = l.lo ?? en.descent;
+  return { viewBox: `0 ${-hi} ${l.w} ${hi - lo}`, style: `height:${((hi - lo) / (en.ascent - en.descent)).toFixed(3)}em` };
+}
+---
+{wide ? (
+  <Tag class:list={['display', cls, { 'has-narrow': !!slim }]} {...edit}>
+    <span class="sr-only">{lines(text).join(' ')}</span>
+    <span class="wide" aria-hidden="true">
+      {wide.lines.map((l) => <span class="dl"><svg {...box(wide, l)}><path d={l.d} /></svg></span>)}
+    </span>
+    {slim && (
+      <span class="narrow" aria-hidden="true">
+        {slim.lines.map((l) => <span class="dl"><svg {...box(slim, l)}><path d={l.d} /></svg></span>)}
+      </span>
+    )}
+  </Tag>
+) : (
+  <Tag class:list={['display', 'plain', cls]} {...edit}>
+    {lines(text ?? '').map((t) => <span class="dl">{t}</span>)}
+  </Tag>
+)}

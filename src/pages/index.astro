@@ -1,0 +1,101 @@
+---
+// 첫 화면. 구역 순서는 설계안 3.3절의 표 그대로다.
+// 문구·사진은 src/data/home.json 에 있고 관리자 화면(/admin/)에서 고친다.
+import Base from '../layouts/Base.astro';
+import DisplayTitle from '../components/DisplayTitle.astro';
+import ScreenFrame from '../components/ScreenFrame.astro';
+import Shot from '../components/Shot.astro';
+import Rail from '../components/Rail.astro';
+import FeatureCards from '../components/FeatureCards.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { site, home, L, e, eImg, md } from '../lib/site';
+import { getProjects, getPosts, fmtDate } from '../lib/content';
+
+const games = await getProjects('game');
+const byId = Object.fromEntries((await getProjects()).map((p) => [p.id, p]));
+const posts = (await getPosts()).slice(0, 4);
+const H = (path: string, kind?: 'display' | 'md') => e('home', path, kind);
+
+const anchors = [
+  { id: 'projects', label: home.projects.label },
+  { id: 'strengths', label: home.strengths.label },
+  { id: 'ai', label: home.ai.label },
+  { id: 'posts', label: home.posts.label },
+].filter((a) => a.label);
+---
+<Base pageName={site.name} anchors={anchors}>
+  <!-- 1. 히어로 + 2. 화면 틀 -->
+  <section class="hero">
+    <div class="bg">
+      <Shot src={home.hero.cover} label="첫 화면 배경 사진 자리" hue={18} eager edit={eImg('home', 'hero.cover')} />
+    </div>
+    <p class="eyebrow" {...H('hero.eyebrow')}>{home.hero.eyebrow}</p>
+    <DisplayTitle as="h1" text={home.hero.title} narrow={home.hero.titleNarrow}
+      edit={{ ...H('hero.title', 'display'), 'data-e-narrow': 'home:hero.titleNarrow' }} />
+    <a class="btn solid" href="#projects" {...H('hero.button')}>{home.hero.button}</a>
+    <ScreenFrame src={home.hero.clip} poster={home.hero.clipPoster} label="대표 플레이 클립 자리 (mp4, 3MB 이하, 소리 없음)" hue={18}
+      edit={eImg('home', 'hero.clip')} />
+  </section>
+
+  <!-- 3. 프로젝트 -->
+  <section class="sec" data-tone="light" id="projects">
+    <div class="shead">
+      <h2 class="reveal" {...H('projects.title')}>{home.projects.title}</h2>
+      <div class="side end reveal late"><a class="btn" href="/projects/" {...H('projects.button')}>{home.projects.button}</a></div>
+    </div>
+    <Rail>
+      {games.map((p) => <ProjectCard p={p} />)}
+    </Rail>
+  </section>
+
+  <!-- 4. 강점 -->
+  <section class="sec" data-tone="dark1" id="strengths">
+    <div class="shead">
+      <h2 class="reveal" {...H('strengths.title')}>{home.strengths.title}</h2>
+      <div class="side end reveal late"><a class="btn" href="/projects/" {...H('strengths.button')}>{home.strengths.button}</a></div>
+    </div>
+    <FeatureCards cards={home.strengths.cards} doc="home" base="strengths.cards" byId={byId} />
+  </section>
+
+  <!-- 5. AI -->
+  <section class="sec" data-tone="dark2" id="ai">
+    <div class="shead">
+      <h2 class="reveal" {...H('ai.title')}>{home.ai.title}</h2>
+      <div class="side end reveal late"><a class="btn" href="/ai/" {...H('ai.button')}>{home.ai.button}</a></div>
+    </div>
+    <FeatureCards cards={home.ai.cards} doc="home" base="ai.cards" byId={byId} />
+  </section>
+
+  <!-- 6. 최근 글 -->
+  <section class="sec" data-tone="black" id="posts">
+    <div class="shead">
+      <h2 class="reveal" {...H('posts.title')}>{home.posts.title}</h2>
+      <div class="side end reveal late"><a class="btn" href="/blog/" {...H('posts.button')}>{home.posts.button}</a></div>
+    </div>
+    {posts.length > 0 ? (
+      <Rail>
+        {posts.map((p) => (
+          <a class="tcard" href={`/blog/${p.id}/`}>
+            <span class="tag">{p.data.tags.join(' · ')}</span>
+            <h3>{p.data.title}</h3>
+            <p>{p.data.summary}</p>
+            <span class="foot"><time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time><span aria-hidden="true">→</span></span>
+          </a>
+        ))}
+      </Rail>
+    ) : <p class="empty" {...e('site', 'labels.noPosts')}>{L.noPosts}</p>}
+  </section>
+
+  <!-- 7. 소개 -->
+  <section class="sec" data-tone="black" id="about">
+    {home.about.items.map((it, i) => (
+      <details class="acc">
+        <summary><span {...H(`about.items.${i}.title`)}>{it.title}</span></summary>
+        <div class="body">
+          <div set:html={md(it.body)} {...H(`about.items.${i}.body`, 'md')} />
+          <p><a href="/about/" {...H('about.button')}>{home.about.button}</a></p>
+        </div>
+      </details>
+    ))}
+  </section>
+</Base>

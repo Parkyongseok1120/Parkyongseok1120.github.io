@@ -1,0 +1,13 @@
+---
+// 페이지 맨 아래의 맺음 구역. 가운데 큰 제목과 연락 버튼.
+import DisplayTitle from './DisplayTitle.astro';
+import { site, L, e } from '../lib/site';
+---
+<section class="closing" id="contact">
+  <DisplayTitle text={L.closing} class="reveal" edit={e('site', 'labels.closing', 'display')} />
+  <div class="acts reveal late">
+    {site.email && <a class="btn solid" href={`mailto:${site.email}`} {...e('site', 'labels.email')}>{L.email}</a>}
+    {site.github && <a class:list={['btn', { solid: !site.email }]} href={site.github} {...e('site', 'labels.github')}>{L.github}</a>}
+    {site.resume && <a class="btn" href={site.resume} {...e('site', 'labels.resume')}>{L.resume}</a>}
+  </div>
+</section>

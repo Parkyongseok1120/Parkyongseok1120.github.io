@@ -1,0 +1,38 @@
+// 사이트 문구와 화면 값. 전부 데이터 파일에 있고 관리자 화면(/admin/)에서 고친다.
+import siteData from '../data/site.json';
+import homeData from '../data/home.json';
+import styleData from '../data/style.json';
+import { marked } from 'marked';
+
+export const site = siteData;
+export const home = homeData;
+export const style = styleData;
+export const L = siteData.labels;
+
+/** 미리보기에서 이 요소가 어느 칸의 글인지 알려 주는 표시. 관리자 화면이 이걸 보고 바로 바꿔 그린다. */
+export const e = (doc: string, path: string, kind?: 'display' | 'md') =>
+  ({ 'data-e': `${doc}:${path}`, ...(kind ? { 'data-e-kind': kind } : {}) });
+/** 사진·영상 자리 표시. */
+export const eImg = (doc: string, path: string) => ({ 'data-e-img': `${doc}:${path}` });
+
+/** style.json 을 CSS 변수로. 같은 식이 public/admin/admin.js 의 styleVars 에도 있다. */
+export function styleVars(s: typeof styleData) {
+  return {
+    '--k-display': String(s.displayScale),
+    '--k-h2': String(s.h2Scale),
+    '--card-title': `${s.cardTitleSize}px`,
+    '--body-size': `${s.bodySize}px`,
+    '--prose-size': `${s.proseSize}px`,
+    '--hero-dim': String(s.heroDim),
+    '--dark1': s.dark1,
+    '--dark2': s.dark2,
+    '--pad-max': `${s.pad}px`,
+    '--radius': `${s.radius}px`,
+  };
+}
+
+export const md = (text: string) => marked.parse(text ?? '', { async: false }) as string;
+export const mdInline = (text: string) => marked.parseInline(text ?? '', { async: false }) as string;
+
+/** 사진이면 false, 영상이면 true */
+export const isVideo = (src?: string) => !!src && /\.(mp4|webm)$/i.test(src);

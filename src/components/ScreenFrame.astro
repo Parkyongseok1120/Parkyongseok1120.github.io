@@ -1,0 +1,30 @@
+---
+// 모서리 둥근 기기 화면 틀. 정지 이미지를 먼저 보여 주고, 영상은 페이지 로드가 끝난 뒤에 받는다.
+// "동작 줄이기"나 데이터 절약 설정에서는 영상을 받지 않는다(설계안 7.4절).
+import { isVideo } from '../lib/site';
+interface Props { src?: string; poster?: string; label: string; hue?: number; edit?: Record<string, string> }
+const { src, poster, label, hue = 200, edit = {} } = Astro.props;
+const video = isVideo(src);
+---
+<div class="frame reveal">
+  <div class="screen">
+    <div class="shot" data-label={label} data-hue={hue} data-frame {...edit}>
+      {video ? (
+        <video data-afterload muted loop playsinline preload="none" poster={poster || undefined} aria-label={label}>
+          <source data-src={src} type={src!.endsWith('.webm') ? 'video/webm' : 'video/mp4'} />
+        </video>
+      ) : src ? (
+        <img src={src} alt={label} loading="lazy" decoding="async" />
+      ) : poster ? (
+        <img src={poster} alt={label} loading="lazy" decoding="async" />
+      ) : (
+        <div class="ph" style={`--h:${hue}`}><span>{label}</span></div>
+      )}
+    </div>
+    {video && (
+      <button class="pause" type="button" aria-label="영상 일시정지" aria-pressed="false">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor" /></svg>
+      </button>
+    )}
+  </div>
+</div>

@@ -1,0 +1,141 @@
+---
+// 프로젝트 상세 페이지 틀(설계안 3.4절). /projects/<이름>/ 과 /ai/<이름>/ 이 같이 쓴다.
+// 내용은 src/content/projects/<이름>.json 에 있고 관리자 화면(/admin/)에서 고친다.
+import { Code } from 'astro:components';
+import Base from '../layouts/Base.astro';
+import DisplayTitle from './DisplayTitle.astro';
+import ScreenFrame from './ScreenFrame.astro';
+import Shot from './Shot.astro';
+import { L, e, eImg, md } from '../lib/site';
+import { projectUrl, type Project } from '../lib/content';
+
+interface Props { entry: Project; next?: Project }
+const { entry, next } = Astro.props;
+const d = entry.data;
+const doc = `project/${entry.id}`;
+const E = (path: string, kind?: 'display' | 'md') => e(doc, path, kind);
+const groupKey = { game: 'groupGame', ai: 'groupAi', research: 'groupResearch' }[d.group] as 'groupGame';
+// YouTube 는 주소를 넣어도 되고 영상 ID 만 넣어도 된다
+const videoId = d.video.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)?.[1] ?? d.video.trim();
+const hasSplit = !!(d.aiSplit.delegated || d.aiSplit.mine || d.aiSplit.checked);
+
+const anchors = [
+  d.work.length > 0 && { id: 'work', label: L.work },
+  d.features.length > 0 && { id: 'features', label: L.features },
+  d.verify && { id: 'verify', label: L.verify },
+  hasSplit && { id: 'ai-split', label: L.aiSplit },
+  d.retro && { id: 'retro', label: L.retro },
+].filter(Boolean) as { id: string; label: string }[];
+
+const split = [
+  ['aiDelegated', 'delegated'],
+  ['aiMine', 'mine'],
+  ['aiChecked', 'checked'],
+] as const;
+---
+<Base title={d.title} description={d.summary} pageName={d.title} anchors={anchors}>
+  <section class="hero short">
+    <div class="bg"><Shot src={d.cover} label={`${d.title} 대표 캡처 자리`} hue={d.hue} eager edit={eImg(doc, 'cover')} /></div>
+    <p class="eyebrow" {...e('site', `labels.${groupKey}`)}>{L[groupKey]}</p>
+    <DisplayTitle as="h1" text={d.title} edit={E('title', 'display')} />
+    <p class="lede" {...E('summary')}>{d.summary}</p>
+    <ul class="fields">
+      <li><b>{L.period}</b><span {...E('period')}>{d.period}</span></li>
+      <li><b>{L.teamRole}</b><span {...E('team')}>{d.team}</span> · <span {...E('role')}>{d.role}</span></li>
+      <li><b>{L.stack}</b><span {...E('stack')}>{d.stack}</span></li>
+      <li><b>{L.status}</b><span {...E('status')}>{d.status}</span></li>
+      {d.awards && <li><b>{L.awards}</b><span {...E('awards')}>{d.awards}</span></li>}
+    </ul>
+    {d.repo && <a class="btn" href={d.repo} {...e('site', 'labels.repo')}>{L.repo}</a>}
+  </section>
+
+  <section class="sec" data-tone="black" style="padding-top: clamp(40px, 5vw, 72px)">
+    {videoId ? (
+      <div class="frame"><div class="screen">
+        <iframe src={`https://www.youtube-nocookie.com/embed/${videoId}`} title={`${d.title} 플레이 영상`} loading="lazy"
+          allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" style="border:0"></iframe>
+      </div></div>
+    ) : (
+      <ScreenFrame src={d.clip} poster={d.clipPoster} label={`${d.title} 대표 영상 자리 (YouTube 영상이나 mp4)`} hue={d.hue} edit={eImg(doc, 'clip')} />
+    )}
+  </section>
+
+  {d.work.length > 0 && (
+    <section class="sec" data-tone="dark1" id="work">
+      <div class="shead"><h2 class="reveal" {...e('site', 'labels.work')}>{L.work}</h2></div>
+      <div class="fgrid">
+        {d.work.map((w, i) => (
+          <div class="fcard reveal" style="min-height: clamp(300px, 28vw, 420px)">
+            <div class="txt"><h3 {...E(`work.${i}.title`)}>{w.title}</h3><p {...E(`work.${i}.desc`)}>{w.desc}</p></div>
+            <div class="media"><Shot src={w.image} label={`${w.title} 사진·클립 자리`} hue={d.hue + i * 14} edit={eImg(doc, `work.${i}.image`)} /></div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {d.features.length > 0 && (
+    <section class="sec" data-tone="light" id="features">
+      <div class="shead"><h2 class="reveal" {...e('site', 'labels.features')}>{L.features}</h2></div>
+      <div class="feats">
+        {d.features.map((f, i) => (
+          <article class="feat">
+            <div>
+              <h3 {...E(`features.${i}.title`)}>{f.title}</h3>
+              <dl>
+                {f.problem && <div><dt>{L.problem}</dt><dd set:html={md(f.problem)} {...E(`features.${i}.problem`, 'md')} /></div>}
+                {f.choice && <div><dt>{L.choice}</dt><dd set:html={md(f.choice)} {...E(`features.${i}.choice`, 'md')} /></div>}
+                {f.result && <div><dt>{L.result}</dt><dd set:html={md(f.result)} {...E(`features.${i}.result`, 'md')} /></div>}
+              </dl>
+            </div>
+            <div class="media"><Shot src={f.clip} label={`${f.title} 클립 자리 (mp4 3~8초)`} hue={d.hue + 30 + i * 14} edit={eImg(doc, `features.${i}.clip`)} /></div>
+            {(f.code || f.link) && (
+              <details class="code">
+                <summary>{L.code}</summary>
+                {f.code && <Code code={f.code} lang={(f.codeLang || 'plaintext') as any} theme="github-dark" />}
+                {f.link && <a class="src" href={f.link}>{L.codeLink}</a>}
+              </details>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {d.verify && (
+    <section class="sec" data-tone="light" id="verify">
+      <div class="shead"><h2 class="reveal" {...e('site', 'labels.verify')}>{L.verify}</h2></div>
+      <article class="prose" style="padding-top:0; margin-left:0" set:html={md(d.verify)} {...E('verify', 'md')} />
+    </section>
+  )}
+
+  {hasSplit && (
+    <section class="sec" data-tone="dark2" id="ai-split">
+      <div class="shead"><h2 class="reveal" {...e('site', 'labels.aiSplit')}>{L.aiSplit}</h2></div>
+      <div class="fgrid three">
+        {split.map(([label, key]) => (
+          <div class="fcard plain reveal">
+            <div class="txt">
+              <h3 {...e('site', `labels.${label}`)}>{L[label]}</h3>
+              <div class="md" set:html={md(d.aiSplit[key])} {...E(`aiSplit.${key}`, 'md')} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {d.retro && (
+    <section class="sec" data-tone="light" id="retro">
+      <div class="shead"><h2 class="reveal" {...e('site', 'labels.retro')}>{L.retro}</h2></div>
+      <article class="prose" style="padding-top:0; margin-left:0" set:html={md(d.retro)} {...E('retro', 'md')} />
+    </section>
+  )}
+
+  {next && (
+    <a class="closing" href={projectUrl(next)} style="padding-block: clamp(70px, 8vw, 120px); border-bottom: 1px solid rgba(255,255,255,.2)">
+      <p class="kicker" {...e('site', 'labels.nextProject')}>{L.nextProject}</p>
+      <DisplayTitle as="p" text={next.data.title} edit={e(`project/${next.id}`, 'title', 'display')} />
+    </a>
+  )}
+</Base>

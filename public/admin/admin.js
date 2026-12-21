@@ -1,0 +1,767 @@
+// 관리자 화면. 왼쪽은 사이트 미리보기(같은 사이트를 그대로 띄운 것), 오른쪽은 고치는 칸.
+//  - 칸을 고치면 미리보기에 바로 그려진다(저장 전).
+//  - 미리보기에서 글자나 사진 자리를 누르면 오른쪽의 그 칸으로 간다.
+//  - 저장: 로컬(npm run dev)에서는 이 PC 의 파일을, 배포본에서는 GitHub 저장소를 고친다(backends.js).
+import { marked } from './vendor/marked.esm.js';
+import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, styleVars } from './schema.js';
+import { detectLocal, makeLocal, makeGitHub } from './backends.js';
+import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js';
+
+const TITLES_FILE = 'src/data/display-titles.generated.json';
+const LOGIN_KEY = 'portfolio-admin-login';
+const MAX_UPLOAD = 25 * 1024 * 1024;
+
+const S = {
+  backend: null,
+  docs: new Map(),     // id → { id, def, data, orig, origData, shown, isNew }
+  current: 'home',
+  uploads: new Map(),  // '/shots/이름' → { blob, url, saved }
+  mode: 'edit',        // edit: 미리보기를 누르면 칸으로 감 / move: 링크를 따라감
+  open: new Set(),     // 펼쳐 둔 묶음
+  seen: new Set(),
+  stale: new Set(),    // 개수·순서가 바뀌어서 저장 전에는 미리보기에 못 그리는 목록
+  fonts: null,         // 연결한 리틱체 { Light, Regular }
+  titles: null,        // GitHub 에 올라가 있는 제목 그림
+  busy: false,
+  scrollY: null,
+};
+
+// ── 작은 도구 ───────────────────────────────────────
+const $ = (sel, root = document) => root.querySelector(sel);
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k in el) el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  el.append(...kids.flat(3).filter((x) => x != null && x !== false));
+  return el;
+}
+const getAt = (obj, path) => (path ? path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj) : obj);
+function setAt(obj, path, value) {
+  const keys = path.split('.');
+  const last = keys.pop();
+  keys.reduce((o, k) => o[k], obj)[last] = value;
+}
+const splitRef = (ref) => { const i = ref.indexOf(':'); return [ref.slice(0, i), ref.slice(i + 1)]; };
+const isVideo = (v) => /\.(mp4|webm)$/i.test(v ?? '');
+const fmtSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`);
+const isDirty = (d) => d.isNew || JSON.stringify(d.data) !== d.orig;
+const dirtyDocs = () => [...S.docs.values()].filter(isDirty);
+const docLabel = (d) => (d.id.startsWith('project/') ? d.data.title || d.id.slice(8) : d.def.label);
+const docUrl = (d) => (d.def.url ? d.def.url(d.data) : null);
+
+function say(text, kind = '', link) {
+  const el = $('#status');
+  el.className = kind;
+  el.replaceChildren(text, link ? h('a', { href: link.href, target: '_blank', rel: 'noopener', text: link.text }) : '');
+}
+
+/** 물어보는 창. buttons: [[값, 글자, 강조?]]. 누른 값을 돌려준다(Esc 는 마지막 버튼 값). */
+function ask(content, buttons) {
+  const dlg = $('#dlg');
+  return new Promise((done) => {
+    const close = (v) => { dlg.close(); done(v); };
+    dlg.replaceChildren(
+      h('div', { class: 'dbody' }, typeof content === 'string' ? content.split('\n').map((t) => h('p', { text: t })) : content),
+      h('div', { class: 'dacts' }, buttons.map(([v, label, primary]) =>
+        h('button', { type: 'button', class: primary ? 'primary' : '', text: label, onclick: () => close(v) }))),
+    );
+    dlg.oncancel = (ev) => { ev.preventDefault(); close(buttons[buttons.length - 1][0]); };
+    dlg.showModal();
+  });
+}
+const tell = (text) => ask(text, [['ok', '확인', true]]);
+
+// ── 읽기 ────────────────────────────────────────────
+async function loadDoc(id, def) {
+  const raw = await S.backend.read(def.file);
+  if (raw == null) return;
+  const data = JSON.parse(raw);
+  const orig = JSON.stringify(data);
+  S.docs.set(id, { id, def, data, orig, origData: JSON.parse(orig), shown: JSON.parse(orig), isNew: false });
+}
+
+async function loadAll() {
+  S.docs.clear();
+  const slugs = (await S.backend.list('src/content/projects/')).filter((n) => n.endsWith('.json')).map((n) => n.slice(0, -5));
+  await Promise.all([
+    ...Object.entries(DOCS).map(([id, def]) => loadDoc(id, def)),
+    ...PAGE_IDS.map((id) => loadDoc(`page/${id}`, pageDoc(id))),
+    ...slugs.map((s) => loadDoc(`project/${s}`, projectDoc(s))),
+  ]);
+  if (S.backend.kind === 'github') {
+    const t = await S.backend.read(TITLES_FILE);
+    S.titles = t ? JSON.parse(t) : {};
+  }
+}
+
+// ── 문서 고르기 ─────────────────────────────────────
+function projectIds() {
+  const rank = { game: 0, research: 1, ai: 2 };
+  return [...S.docs.values()].filter((d) => d.id.startsWith('project/'))
+    .sort((a, b) => (rank[a.data.group] - rank[b.data.group]) || (a.data.order - b.data.order))
+    .map((d) => d.id);
+}
+
+function renderDocSelect() {
+  const opt = (id) => {
+    const d = S.docs.get(id);
+    return d && h('option', { value: id, text: `${isDirty(d) ? '● ' : ''}${docLabel(d)}${d.data.draft ? ' (숨김)' : ''}` });
+  };
+  $('#doc').replaceChildren(
+    h('optgroup', { label: '화면' }, opt('home'), PAGE_IDS.map((p) => opt(`page/${p}`))),
+    h('optgroup', { label: '프로젝트' }, projectIds().map(opt), h('option', { value: '__new', text: '＋ 새 프로젝트…' })),
+    h('optgroup', { label: '공통' }, opt('site'), opt('style')),
+  );
+  $('#doc').value = S.current;
+}
+
+function updateStatus() {
+  const n = dirtyDocs().length;
+  $('#save').disabled = n === 0 || S.busy;
+  $('#discard').disabled = n === 0 || S.busy;
+  $('#dirty').textContent = n ? `저장 안 한 문서 ${n}개` : '';
+  renderDocSelect();
+}
+
+function openDoc(id, { navigate = true } = {}) {
+  const doc = S.docs.get(id);
+  if (!doc) return;
+  S.current = id;
+  $('#doc').value = id;
+  renderPanel();
+  const url = docUrl(doc);
+  if (navigate && url && !doc.isNew && framePath() !== url) $('#frame').src = url;
+}
+
+async function newProject() {
+  const slug = h('input', { type: 'text', placeholder: 'my-project' });
+  const title = h('input', { type: 'text', placeholder: '프로젝트 이름' });
+  const group = h('select', {}, h('option', { value: 'game', text: '게임 프로젝트' }), h('option', { value: 'ai', text: 'AI 프로젝트' }), h('option', { value: 'research', text: '개인 연구' }));
+  const form = h('div', { class: 'dform' },
+    h('h3', { text: '새 프로젝트' }),
+    h('label', {}, h('span', { text: '주소에 쓸 이름(영문 소문자, 숫자, -)' }), slug),
+    h('label', {}, h('span', { text: '제목' }), title),
+    h('label', {}, h('span', { text: '묶음' }), group));
+  if (await ask(form, [['ok', '만들기', true], ['cancel', '취소']]) !== 'ok') return renderDocSelect();
+  const s = slug.value.trim();
+  if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(s) || S.docs.has(`project/${s}`)) {
+    await tell('주소에 쓸 이름은 영문 소문자·숫자·- 로 2자 이상이어야 하고, 이미 있는 이름은 쓸 수 없습니다.');
+    return renderDocSelect();
+  }
+  const order = projectIds().length + 1;
+  const data = blankProject(title.value.trim() || s, group.value, order);
+  S.docs.set(`project/${s}`, { id: `project/${s}`, def: projectDoc(s), data, orig: '', origData: {}, shown: {}, isNew: true });
+  updateStatus();
+  openDoc(`project/${s}`, { navigate: false });
+  say('새 프로젝트는 저장한 뒤에 미리보기에 나옵니다.');
+}
+
+// ── 오른쪽 칸 그리기 ────────────────────────────────
+function renderPanel() {
+  const doc = S.docs.get(S.current);
+  const panel = $('.panel');
+  const top = panel.scrollTop;
+  $('#panelHead').replaceChildren(
+    h('h2', { text: docLabel(doc) }),
+    h('p', { class: 'file', text: doc.def.file }),
+    doc.isNew ? h('p', { class: 'note', text: '아직 저장하지 않은 새 문서입니다.' }) : '',
+  );
+  $('#form').replaceChildren(...doc.def.fields.map((f) => renderField(doc, f, '')));
+  panel.scrollTop = top;
+}
+
+function fold(key, summary, defaultOpen, kids, cls = '') {
+  if (defaultOpen && !S.seen.has(key)) S.open.add(key);
+  S.seen.add(key);
+  const d = h('details', { class: `g ${cls}`, open: S.open.has(key) }, h('summary', {}, summary), h('div', { class: 'gb' }, kids));
+  d.addEventListener('toggle', () => (d.open ? S.open.add(key) : S.open.delete(key)));
+  return d;
+}
+
+function renderField(doc, f, base) {
+  const path = f.key ? (base ? `${base}.${f.key}` : f.key) : base;
+  if (f.type === 'section') return fold(`${doc.id}:§${base}/${f.label}`, f.label, f.open, f.fields.map((x) => renderField(doc, x, base)));
+  if (f.type === 'group') return fold(`${doc.id}:${path}`, f.label, f.open, f.fields.map((x) => renderField(doc, x, path)));
+  if (f.type === 'list') return renderList(doc, f, path);
+  return renderInput(doc, f, path);
+}
+
+function setValue(doc, path, value) {
+  setAt(doc.data, path, value);
+  const ref = `${doc.id}:${path}`;
+  document.querySelectorAll(`[data-title-of="${ref}"]`).forEach((el) => { el.textContent = value || el.dataset.fallback; });
+  updateStatus();
+  applyRef(ref);
+}
+
+function renderInput(doc, f, path) {
+  const ref = `${doc.id}:${path}`;
+  const val = getAt(doc.data, path);
+  const set = (v) => setValue(doc, path, v);
+  let ctl;
+  if (f.type === 'file') return renderFile(doc, f, path);
+  if (f.type === 'text') {
+    ctl = h('input', { type: 'text', value: val ?? '', oninput: (e) => set(e.target.value) });
+  } else if (f.type === 'area' || f.type === 'md' || f.type === 'code') {
+    ctl = h('textarea', { rows: f.rows ?? 3, value: val ?? '', spellcheck: false, class: f.type === 'code' ? 'mono' : '', oninput: (e) => set(e.target.value) });
+  } else if (f.type === 'num') {
+    const range = h('input', { type: 'range', min: f.min, max: f.max, step: f.step, value: val ?? f.min });
+    const box = h('input', { type: 'number', min: f.min, max: f.max, step: f.step, value: val ?? f.min });
+    const on = (e) => {
+      const v = Number(e.target.value);
+      if (e.target.value === '' || Number.isNaN(v)) return;
+      range.value = v; if (e.target !== box) box.value = v;
+      set(v);
+    };
+    range.addEventListener('input', on);
+    box.addEventListener('input', on);
+    box.dataset.ref = ref;
+    ctl = h('div', { class: 'num' }, range, box, f.unit ? h('span', { class: 'unit', text: f.unit }) : '');
+  } else if (f.type === 'color') {
+    const pick = h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(val ?? '') ? val : '#000000' });
+    const box = h('input', { type: 'text', value: val ?? '' });
+    pick.addEventListener('input', () => { box.value = pick.value; set(pick.value); });
+    box.addEventListener('input', () => { if (/^#[0-9a-f]{6}$/i.test(box.value)) { pick.value = box.value; set(box.value); } });
+    box.dataset.ref = ref;
+    ctl = h('div', { class: 'num' }, pick, box);
+  } else if (f.type === 'bool') {
+    const box = h('input', { type: 'checkbox', checked: !!val, onchange: (e) => set(e.target.checked) });
+    box.dataset.ref = ref;
+    return h('div', { class: 'f' }, h('label', { class: 'chk' }, box, h('span', { text: f.label })), f.help ? h('small', { text: f.help }) : '');
+  } else if (f.type === 'select') {
+    const options = f.options === 'projects'
+      ? [['', '(없음)'], ...projectIds().map((id) => [id.slice(8), docLabel(S.docs.get(id))])]
+      : f.options;
+    ctl = h('select', { onchange: (e) => set(e.target.value) }, options.map(([v, label]) => h('option', { value: v, text: label })));
+    ctl.value = val ?? '';
+  }
+  if (!ctl.dataset.ref && !ctl.querySelector?.('[data-ref]')) ctl.dataset.ref = ref;
+  return h('div', { class: 'f' }, h('label', {}, h('span', { class: 'l', text: f.label }), ctl), f.help ? h('small', { text: f.help }) : '');
+}
+
+function renderList(doc, f, path) {
+  if (!Array.isArray(getAt(doc.data, path))) setAt(doc.data, path, []);
+  const arr = getAt(doc.data, path);
+  const key = `${doc.id}:${path}`;
+  const change = (fn) => { fn(); S.stale.add(key); updateStatus(); renderPanel(); };
+  const tool = (label, title, fn, disabled) => h('button', {
+    type: 'button', class: 'mini', text: label, title, disabled,
+    onclick: (e) => { e.preventDefault(); e.stopPropagation(); fn(); },
+  });
+  const items = arr.map((item, i) => {
+    const ipath = `${path}.${i}`;
+    const fallback = `${i + 1}번`;
+    const title = h('span', { class: 'it', text: item[f.itemLabel] || fallback, dataset: { titleOf: `${doc.id}:${ipath}.${f.itemLabel}`, fallback } });
+    const tools = h('span', { class: 'tools' },
+      tool('↑', '위로', () => change(() => arr.splice(i - 1, 0, arr.splice(i, 1)[0])), i === 0),
+      tool('↓', '아래로', () => change(() => arr.splice(i + 1, 0, arr.splice(i, 1)[0])), i === arr.length - 1),
+      f.fixed ? '' : tool('삭제', '이 항목 삭제', async () => {
+        if (await ask(`"${item[f.itemLabel] || fallback}" 항목을 지울까요?`, [['ok', '삭제', true], ['cancel', '취소']]) === 'ok') change(() => arr.splice(i, 1));
+      }));
+    return fold(`${doc.id}:${ipath}`, [title, tools], false, f.fields.map((x) => renderField(doc, x, ipath)), 'item');
+  });
+  return fold(key, `${f.label} (${arr.length})`, f.open, [
+    S.stale.has(key) ? h('p', { class: 'note', text: '개수나 순서를 바꿨습니다. 저장하면 미리보기에 반영됩니다.' }) : '',
+    items,
+    f.fixed ? '' : h('button', {
+      type: 'button', class: 'add', text: `＋ ${f.label} 추가`,
+      onclick: () => change(() => { arr.push(structuredClone(f.blank)); S.open.add(`${doc.id}:${path}.${arr.length - 1}`); }),
+    }),
+  ]);
+}
+
+// ── 사진·영상·PDF 칸 ────────────────────────────────
+const ACCEPT = {
+  image: { attr: 'image/png,image/jpeg,image/webp,image/avif', kinds: ['image'], say: '사진(png, jpg, webp, avif)' },
+  media: { attr: 'image/png,image/jpeg,image/webp,image/avif,video/mp4,video/webm', kinds: ['image', 'video'], say: '사진이나 영상(mp4, webm)' },
+  pdf: { attr: 'application/pdf', kinds: ['pdf'], say: 'PDF' },
+};
+const EXT_OK = ['webp', 'avif', 'png', 'jpg', 'jpeg', 'mp4', 'webm', 'pdf'];
+
+function mediaSrc(v) {
+  return S.uploads.get(v)?.url ?? v;
+}
+function rawFallback(el, v) {
+  // GitHub 에 올렸지만 아직 사이트에 반영되지 않은 파일은 저장소에서 바로 불러 본다(공개 저장소일 때만 된다).
+  if (S.backend.kind !== 'github' || !v.startsWith('/shots/')) return;
+  el.addEventListener('error', () => { el.src = `https://raw.githubusercontent.com/${S.backend.repo}/${S.backend.branch}/public${v}`; }, { once: true });
+}
+
+/** png/jpg 를 가로 2560px 이하 WebP 로 바꾼다. 못 바꾸면 null. */
+async function toWebp(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2560 / bmp.width);
+    const canvas = h('canvas', { width: Math.round(bmp.width * scale), height: Math.round(bmp.height * scale) });
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/webp', 0.86));
+    return blob && blob.type === 'image/webp' ? blob : null;
+  } catch {
+    return null;
+  }
+}
+
+async function addUpload(doc, f, path, file) {
+  const rule = ACCEPT[f.accept];
+  const kind = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : file.type === 'application/pdf' ? 'pdf' : '';
+  let ext = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
+  if (!rule.kinds.includes(kind) || !EXT_OK.includes(ext)) {
+    throw new Error(`이 칸에는 ${rule.say}만 넣을 수 있습니다.${ext === 'gif' ? ' GIF 는 mp4 로 바꿔 넣어 주세요.' : ''}`);
+  }
+  let blob = file;
+  let note = '';
+  if (file.type === 'image/png' || file.type === 'image/jpeg') {
+    const webp = await toWebp(file);
+    if (webp && webp.size < file.size) { blob = webp; ext = 'webp'; note = ` (원본 ${fmtSize(file.size)}을 WebP 로 바꿈)`; }
+  }
+  if (blob.size > MAX_UPLOAD) throw new Error(`파일이 너무 큽니다(${fmtSize(blob.size)}). 25MB 이하로 줄여 주세요. 긴 영상은 YouTube 에 올리고 주소를 넣는 편이 맞습니다.`);
+  if (kind === 'video' && blob.size > 8 * 1048576) note += ' · 영상이 8MB 를 넘습니다. 페이지가 무거워집니다.';
+  if (kind === 'image' && blob.size > 600 * 1024) note += ' · 사진이 600KB 를 넘습니다.';
+  const stem = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || path.split('.').pop();
+  const name = `${doc.id.split('/').pop()}-${stem}-${Date.now().toString(36).slice(-4)}.${ext}`;
+  const sitePath = `/shots/${name}`;
+  S.uploads.set(sitePath, { blob, url: URL.createObjectURL(blob), saved: false });
+  return { sitePath, info: `${fmtSize(blob.size)}${note}` };
+}
+
+function renderFile(doc, f, path) {
+  const ref = `${doc.id}:${path}`;
+  const thumb = h('div', { class: 'thumb' });
+  const info = h('small', { class: 'info' });
+  const box = h('input', { type: 'text', value: getAt(doc.data, path) ?? '', placeholder: '비어 있음', spellcheck: false });
+  box.dataset.ref = ref;
+  const paint = () => {
+    const v = getAt(doc.data, path) ?? '';
+    let node = h('span', { text: '없음' });
+    if (v && /\.pdf$/i.test(v)) node = h('span', { text: 'PDF' });
+    else if (v && isVideo(v)) node = h('video', { src: mediaSrc(v), muted: true, loop: true, autoplay: true, playsInline: true });
+    else if (v) { node = h('img', { src: mediaSrc(v), alt: '' }); rawFallback(node, v); }
+    thumb.replaceChildren(node);
+  };
+  const set = (v) => { box.value = v; setValue(doc, path, v); paint(); };
+  box.addEventListener('input', () => { setValue(doc, path, box.value.trim()); paint(); });
+  const picker = h('input', { type: 'file', accept: ACCEPT[f.accept].attr, hidden: true });
+  picker.addEventListener('change', async () => {
+    const file = picker.files[0];
+    picker.value = '';
+    if (!file) return;
+    try {
+      info.textContent = '올릴 준비를 하는 중…';
+      const up = await addUpload(doc, f, path, file);
+      info.textContent = `${up.info} · 저장하면 올라갑니다.`;
+      set(up.sitePath);
+    } catch (err) {
+      info.textContent = '';
+      tell(err.message);
+    }
+  });
+  paint();
+  return h('div', { class: 'f file' },
+    h('span', { class: 'l', text: f.label }),
+    h('div', { class: 'frow' }, thumb, h('div', { class: 'fcol' },
+      box,
+      h('div', { class: 'fbtn' },
+        h('button', { type: 'button', text: '파일 선택', onclick: () => picker.click() }),
+        h('button', { type: 'button', text: '비우기', onclick: () => { info.textContent = ''; set(''); } })),
+      picker)),
+    info, f.help ? h('small', { text: f.help }) : '');
+}
+
+// ── 미리보기 ────────────────────────────────────────
+const FRAME_CSS = `
+@font-face { font-family: "REATIC Local"; src: local("REATIC Light"), local("REATIC-Light"); }
+html.adm *, html.adm *::before, html.adm *::after { animation: none !important; }
+html.adm { scroll-behavior: auto !important; }
+.display.live { font-family: "REATIC Local", var(--font); letter-spacing: 0; word-spacing: -.22em; line-height: 1; }
+html.adm-edit [data-e] { cursor: text; }
+html.adm-edit [data-e]:hover { outline: 1px dashed #4cc2ff; outline-offset: 3px; }
+html.adm-edit [data-e-img] { cursor: pointer; }
+html.adm-slots [data-e-img] { outline: 2px dashed #4cc2ff; outline-offset: -2px; }
+html.adm-slots [data-e-img]::after {
+  content: "사진 자리"; position: absolute; left: 8px; top: 8px; z-index: 5; pointer-events: none;
+  font: 700 11px/1 system-ui, sans-serif; letter-spacing: 0; padding: 5px 7px; border-radius: 3px; background: #4cc2ff; color: #000;
+}
+html.adm-slots .hero .bg [data-e-img]::after { content: "배경 사진 자리"; top: auto; bottom: 12px; left: 12px; }
+html.adm-slots .frame [data-e-img]::after { content: "클립·사진 자리"; }
+html.adm-slots .hero .bg .ph span { display: none; }
+.adm-flash { outline: 3px solid #ffd54a !important; outline-offset: 3px !important; }
+`;
+
+const frame = () => $('#frame');
+function fdoc() {
+  try { return frame().contentDocument; } catch { return null; }
+}
+function framePath() {
+  try { return frame().contentWindow.location.pathname; } catch { return null; }
+}
+
+function syncFrameFlags() {
+  const root = fdoc()?.documentElement;
+  if (!root) return;
+  root.classList.add('adm');
+  root.classList.toggle('adm-edit', S.mode === 'edit');
+  root.classList.toggle('adm-slots', $('#slots').checked);
+}
+
+function onFrameLoad() {
+  const d = fdoc();
+  if (!d?.head) return;
+  if (!d.getElementById('adm-style')) d.head.append(Object.assign(d.createElement('style'), { id: 'adm-style', textContent: FRAME_CSS }));
+  syncFrameFlags();
+  d.addEventListener('click', onFrameClick, true);
+  applyAll();
+  if (S.scrollY != null) { frame().contentWindow.scrollTo(0, S.scrollY); S.scrollY = null; }
+  // 미리보기에서 다른 페이지로 갔으면 오른쪽도 그 문서로 바꾼다
+  const here = framePath();
+  const hit = [...S.docs.values()].find((x) => !x.isNew && docUrl(x) === here);
+  if (hit && hit.id !== S.current && S.current !== 'site' && S.current !== 'style') openDoc(hit.id, { navigate: false });
+}
+
+function onFrameClick(ev) {
+  if (S.mode !== 'edit') return;
+  const target = ev.target.closest?.('[data-e],[data-e-img]');
+  if (target) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    focusRef(target.dataset.e ?? target.dataset.eImg);
+    return;
+  }
+  const link = ev.target.closest?.('a[href]');
+  if (link && !link.getAttribute('href').startsWith('#')) {
+    ev.preventDefault();
+    say('링크를 따라가려면 위에서 "이동"을 고르세요.');
+  }
+}
+
+function flash(el, win = window) {
+  el.classList.add('adm-flash');
+  win.setTimeout(() => el.classList.remove('adm-flash'), 1100);
+}
+
+function focusRef(ref) {
+  const [id] = splitRef(ref);
+  if (!S.docs.has(id)) return;
+  if (id !== S.current) openDoc(id, { navigate: false });
+  const input = $(`#form [data-ref="${ref}"]`);
+  if (!input) return say('이 글자를 고치는 칸을 찾지 못했습니다.');
+  for (let p = input.parentElement; p && p.id !== 'form'; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+  const row = input.closest('.f');
+  row.scrollIntoView({ block: 'center' });
+  input.focus({ preventScroll: true });
+  flash(row);
+}
+
+/** 그 칸이 미리보기가 지금 보여 주는 것과 다른가 */
+function differs(ref) {
+  const [id, path] = splitRef(ref);
+  const doc = S.docs.get(id);
+  if (!doc) return false;
+  for (const s of S.stale) if (ref.startsWith(`${s}.`)) return false;
+  return getAt(doc.data, path) !== getAt(doc.shown, path);
+}
+const valueOf = (ref) => { const [id, path] = splitRef(ref); return getAt(S.docs.get(id)?.data, path) ?? ''; };
+
+function paintText(el) {
+  const d = el.ownerDocument;
+  const v = String(valueOf(el.dataset.e));
+  const kind = el.dataset.eKind;
+  if (kind === 'md') { el.innerHTML = marked.parse(v); return; }
+  if (kind !== 'display') { el.textContent = v; return; }
+  const narrow = el.dataset.eNarrow ? String(valueOf(el.dataset.eNarrow)).trim() : '';
+  const block = (cls, text) => {
+    const span = Object.assign(d.createElement('span'), { className: cls });
+    text.split('\n').map((t) => t.trim()).filter(Boolean)
+      .forEach((t) => span.append(Object.assign(d.createElement('span'), { className: 'dl', textContent: t })));
+    return span;
+  };
+  el.classList.add('plain', 'live');
+  el.classList.toggle('has-narrow', !!narrow);
+  el.replaceChildren(block('wide', v), ...(narrow ? [block('narrow', narrow)] : []));
+}
+
+function paintImage(el) {
+  const d = el.ownerDocument;
+  const v = String(valueOf(el.dataset.eImg));
+  let node;
+  if (!v) {
+    node = Object.assign(d.createElement('div'), { className: 'ph' });
+    node.style.setProperty('--h', el.dataset.hue ?? '200');
+    node.append(Object.assign(d.createElement('span'), { textContent: el.dataset.label ?? '' }));
+  } else if (isVideo(v)) {
+    node = Object.assign(d.createElement('video'), { src: mediaSrc(v), muted: true, loop: true, autoplay: true, playsInline: true });
+  } else {
+    node = Object.assign(d.createElement('img'), { src: mediaSrc(v), alt: '' });
+    rawFallback(node, v);
+  }
+  el.replaceChildren(node);
+}
+
+function applyStyle() {
+  const root = fdoc()?.documentElement;
+  const style = S.docs.get('style');
+  if (root && style) for (const [k, v] of Object.entries(styleVars(style.data))) root.style.setProperty(k, v);
+}
+
+function applyRef(ref) {
+  const d = fdoc();
+  if (!d) return;
+  if (ref.startsWith('style:')) return applyStyle();
+  for (const s of S.stale) if (ref.startsWith(`${s}.`)) return;
+  d.querySelectorAll(`[data-e="${ref}"],[data-e-narrow="${ref}"]`).forEach(paintText);
+  d.querySelectorAll(`[data-e-img="${ref}"]`).forEach(paintImage);
+}
+
+/** 미리보기가 새로 뜰 때마다, 아직 사이트에 없는 변경을 다시 그려 넣는다. */
+function applyAll() {
+  const d = fdoc();
+  if (!d) return;
+  const style = S.docs.get('style');
+  if (style && JSON.stringify(style.data) !== JSON.stringify(style.shown)) applyStyle();
+  d.querySelectorAll('[data-e]').forEach((el) => {
+    if (differs(el.dataset.e) || (el.dataset.eNarrow && differs(el.dataset.eNarrow))) paintText(el);
+  });
+  d.querySelectorAll('[data-e-img]').forEach((el) => {
+    if (differs(el.dataset.eImg) || S.uploads.has(valueOf(el.dataset.eImg))) paintImage(el);
+  });
+}
+
+function reloadFrame() {
+  try {
+    S.scrollY = frame().contentWindow.scrollY;
+    frame().contentWindow.location.reload();
+  } catch { /* 미리보기가 아직 없다 */ }
+}
+
+// ── 리틱체 제목 그림(GitHub 로 저장할 때만 여기서 만든다) ──
+function collectForTitles() {
+  const pick = (prefix) => Object.fromEntries([...S.docs.values()].filter((d) => d.id.startsWith(prefix)).map((d) => [d.id, d.data]));
+  return { site: S.docs.get('site')?.data, home: S.docs.get('home')?.data, pages: pick('page/'), projects: pick('project/') };
+}
+
+async function connectFonts() {
+  const ot = await import('./vendor/opentype.module.js');
+  const found = {};
+  const take = (buf) => {
+    try {
+      const font = ot.parse(buf);
+      // 이름표 어딘가에 PostScript 이름이 그대로 들어 있다. Narrow, Wide, Fixed 같은 다른 굵기·폭은 받지 않는다.
+      const names = JSON.stringify(font.names);
+      if (names.includes('"REATIC-Light"')) found.Light = font;
+      if (names.includes('"REATIC-Regular"')) found.Regular = font;
+    } catch { /* 글꼴 파일이 아니다 */ }
+  };
+  if (window.queryLocalFonts) {
+    try {
+      for (const fd of await window.queryLocalFonts({ postscriptNames: ['REATIC-Light', 'REATIC-Regular'] })) take(await (await fd.blob()).arrayBuffer());
+    } catch { /* 허락하지 않았거나 지원하지 않는다 */ }
+  }
+  if (!found.Light) {
+    const go = await ask('설치된 리틱체를 자동으로 찾지 못했습니다.\n글꼴 파일 REATIC-Light.ttf 와 REATIC-Regular.ttf 를 직접 골라 주세요. 파일은 이 브라우저 안에서만 쓰이고 어디에도 올라가지 않습니다.',
+      [['pick', '글꼴 파일 고르기', true], ['cancel', '취소']]);
+    if (go !== 'pick') return false;
+    const files = await new Promise((ok) => {
+      const input = h('input', { type: 'file', accept: '.ttf,.otf', multiple: true });
+      input.addEventListener('change', () => ok([...input.files]));
+      input.addEventListener('cancel', () => ok([]));
+      input.click();
+    });
+    for (const f of files) take(await f.arrayBuffer());
+  }
+  if (!found.Light) { await tell('리틱체(REATIC Light)를 찾지 못했습니다.'); return false; }
+  S.fonts = found;
+  return true;
+}
+
+/** 돌려주는 값: 올릴 파일 하나, 또는 null(올릴 것 없음), 또는 'cancel' */
+async function titlesForCommit() {
+  const wanted = wantedTitles(collectForTitles());
+  const have = S.titles ?? {};
+  const missing = wanted.filter((t) => !have[titleKey(t)]);
+  if (missing.length === 0) return null;
+  if (!S.fonts) {
+    const answer = await ask(
+      `큰 제목 ${missing.length}개가 바뀌었습니다: ${missing.map((t) => `"${t.text.replace(/\n/g, ' / ')}"`).join(', ')}\n` +
+      '리틱체로 그리려면 이 PC 에 설치된 리틱체를 연결해야 합니다(글꼴은 어디에도 올라가지 않고, 그린 그림만 올라갑니다).\n' +
+      '연결하지 않으면 바뀐 제목은 본문 글꼴(나눔스퀘어 네오)로 나옵니다.',
+      [['font', '리틱체 연결하고 저장', true], ['plain', '본문 글꼴로 저장'], ['cancel', '취소']]);
+    if (answer === 'cancel') return 'cancel';
+    if (answer === 'plain') return null;
+    if (!(await connectFonts())) return 'cancel';
+  }
+  const { titles, skipped } = buildTitles(S.fonts, wanted);
+  const merged = {};
+  for (const t of wanted) {
+    const k = titleKey(t);
+    if (titles[k]) merged[k] = titles[k]; else if (have[k]) merged[k] = have[k];
+  }
+  if (skipped.length) await tell(`리틱체에 없는 글자가 있어 본문 글꼴로 나오는 제목: ${skipped.join(', ')}`);
+  return { path: TITLES_FILE, text: serializeTitles(merged), merged };
+}
+
+// ── 저장과 되돌리기 ─────────────────────────────────
+function setBusy(on, text) {
+  S.busy = on;
+  document.body.classList.toggle('busy', on);
+  if (text) say(text);
+  updateStatus();
+}
+
+async function save() {
+  const dirty = dirtyDocs();
+  if (S.busy || dirty.length === 0) return;
+  setBusy(true, '저장하는 중…');
+  try {
+    const files = dirty.map((d) => ({ path: d.def.file, text: `${JSON.stringify(d.data, null, 2)}\n` }));
+    const everything = JSON.stringify([...S.docs.values()].map((d) => d.data));
+    const ups = [...S.uploads].filter(([p, u]) => !u.saved && everything.includes(`"${p}"`));
+    files.unshift(...ups.map(([p, u]) => ({ path: `public${p}`, blob: u.blob })));
+    let titles = null;
+    if (S.backend.kind === 'github') {
+      titles = await titlesForCommit();
+      if (titles === 'cancel') return say('저장하지 않았습니다.');
+      if (titles) files.push({ path: titles.path, text: titles.text });
+    }
+    const res = await S.backend.commit(files, `관리자 화면에서 수정: ${dirty.map(docLabel).join(', ')}`);
+    const local = S.backend.kind === 'local';
+    for (const d of dirty) {
+      d.orig = JSON.stringify(d.data);
+      d.origData = JSON.parse(d.orig);
+      d.isNew = false;
+      if (local) d.shown = JSON.parse(d.orig); // GitHub 쪽은 사이트가 다시 만들어질 때까지 미리보기에 계속 덧그린다
+    }
+    for (const [p, u] of ups) {
+      u.saved = true;
+      // 이 PC 에 저장했으면 진짜 파일이 있으니 임시 주소를 버린다. GitHub 쪽은 사이트에 반영될 때까지 임시 주소로 보여 준다.
+      if (local) { URL.revokeObjectURL(u.url); S.uploads.delete(p); }
+    }
+    if (titles) S.titles = titles.merged;
+    if (local) {
+      S.stale.clear();
+      renderPanel();
+      const want = docUrl(S.docs.get(S.current));
+      setTimeout(() => { if (want && framePath() !== want) frame().src = want; else reloadFrame(); }, 400);
+      say('저장했습니다. 이 PC 의 파일이 바뀌었습니다.', 'ok');
+    } else {
+      say('GitHub 에 올렸습니다. 사이트에는 1~2분 뒤에 반영됩니다. ', 'ok', { href: res.actions, text: '진행 상황 보기' });
+    }
+  } catch (err) {
+    say(`저장하지 못했습니다: ${err.message}`, 'err');
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function discard() {
+  const dirty = dirtyDocs();
+  if (dirty.length === 0) return;
+  if (await ask(`저장하지 않은 변경(${dirty.map(docLabel).join(', ')})을 버릴까요?`, [['ok', '버리기', true], ['cancel', '취소']]) !== 'ok') return;
+  for (const d of dirty) {
+    if (d.isNew) S.docs.delete(d.id);
+    else d.data = JSON.parse(d.orig);
+  }
+  S.stale.clear();
+  if (!S.docs.has(S.current)) S.current = 'home';
+  updateStatus();
+  const url = docUrl(S.docs.get(S.current));
+  openDoc(S.current, { navigate: false });
+  if (url && framePath() !== url) frame().src = url; else reloadFrame();
+  say('되돌렸습니다.');
+}
+
+// ── 시작 ────────────────────────────────────────────
+function wire() {
+  $('#doc').addEventListener('change', (e) => (e.target.value === '__new' ? newProject() : openDoc(e.target.value)));
+  $('#save').addEventListener('click', save);
+  $('#discard').addEventListener('click', discard);
+  $('#slots').addEventListener('change', syncFrameFlags);
+  const seg = (id, fn) => $(id).addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    fn(b.dataset.v);
+  });
+  seg('#mode', (v) => { S.mode = v; syncFrameFlags(); });
+  seg('#vp', (v) => { $('#stage').dataset.vp = v; });
+  frame().addEventListener('load', onFrameLoad);
+  // 칸에 들어가면 미리보기에서 그 자리를 보여 준다
+  $('#form').addEventListener('focusin', (e) => {
+    const ref = e.target.dataset?.ref;
+    const el = ref && fdoc()?.querySelector(`[data-e="${ref}"],[data-e-img="${ref}"]`);
+    if (el && el.getClientRects().length) { el.scrollIntoView({ block: 'nearest' }); flash(el, frame().contentWindow); }
+  });
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
+  addEventListener('beforeunload', (e) => { if (dirtyDocs().length) e.preventDefault(); });
+  $('#logout').addEventListener('click', () => {
+    sessionStorage.removeItem(LOGIN_KEY);
+    localStorage.removeItem(LOGIN_KEY);
+    location.reload();
+  });
+}
+
+async function boot() {
+  $('#login').hidden = true;
+  $('#app').hidden = false;
+  $('#where').textContent = S.backend.label;
+  $('#logout').hidden = S.backend.kind !== 'github';
+  say('읽는 중…');
+  await loadAll();
+  if (!S.docs.has('home') || !S.docs.has('site')) {
+    say('사이트 내용 파일(src/data/home.json 등)을 찾지 못했습니다. 저장소와 브랜치를 확인하세요.', 'err');
+    return;
+  }
+  wire();
+  updateStatus();
+  openDoc('home');
+  say(S.backend.kind === 'local'
+    ? '이 PC 의 파일을 고칩니다. 저장하면 미리보기가 새로 뜹니다.'
+    : '저장하면 GitHub 에 커밋되고, 1~2분 뒤 사이트에 반영됩니다.');
+}
+
+async function signIn(cred, keep) {
+  const backend = makeGitHub(cred);
+  await backend.check();
+  S.backend = backend;
+  sessionStorage.removeItem(LOGIN_KEY);
+  localStorage.removeItem(LOGIN_KEY);
+  (keep ? localStorage : sessionStorage).setItem(LOGIN_KEY, JSON.stringify({ ...cred, keep }));
+  await boot();
+}
+
+async function start() {
+  if (await detectLocal()) {
+    S.backend = makeLocal();
+    return boot();
+  }
+  const config = await fetch('./admin.config.json').then((r) => r.json()).catch(() => ({}));
+  const saved = JSON.parse(sessionStorage.getItem(LOGIN_KEY) ?? localStorage.getItem(LOGIN_KEY) ?? 'null');
+  if (saved?.token) {
+    try { return await signIn(saved, !!saved.keep); } catch { /* 토큰이 만료됐을 수 있다. 로그인 화면으로 간다 */ }
+  }
+  const form = $('#loginForm');
+  form.repo.value = saved?.repo ?? config.repo ?? '';
+  form.branch.value = saved?.branch ?? config.branch ?? 'main';
+  $('#login').hidden = false;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('#loginMsg');
+    msg.textContent = '확인하는 중…';
+    form.querySelector('button').disabled = true;
+    try {
+      await signIn({ repo: form.repo.value.trim(), branch: form.branch.value.trim() || 'main', token: form.token.value.trim() }, form.keep.checked);
+    } catch (err) {
+      msg.textContent = err.message;
+      form.querySelector('button').disabled = false;
+    }
+  });
+}
+
+start().catch((err) => {
+  document.body.append(h('pre', { class: 'fatal', text: `관리자 화면을 열지 못했습니다.\n${err.stack ?? err}` }));
+});

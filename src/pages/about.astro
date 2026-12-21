@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { e, md } from '../lib/site';
+import { getPage, headings, withIds } from '../lib/content';
+const page = await getPage('about');
+---
+<Base title={page.title} pageName={page.title} anchors={headings(page.body)}>
+  <PageHero id="about" page={page} hue={280} />
+  <section class="sec" data-tone="light">
+    <article class="prose" set:html={withIds(md(page.body))} {...e('page/about', 'body', 'md')} />
+  </section>
+</Base>

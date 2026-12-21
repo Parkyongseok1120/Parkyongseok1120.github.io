@@ -1,0 +1,23 @@
+{
+  "name": "site",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "titles": "python scripts/make_display_titles.py"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "^0.5.0",
+    "astro": "^7.5.2",
+    "marked": "^18.4.2"
+  },
+  "devDependencies": {
+    "opentype.js": "^2.0.2"
+  }
+}

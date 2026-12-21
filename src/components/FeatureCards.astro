@@ -1,0 +1,28 @@
+---
+// 첫 화면의 큰 카드 묶음(강점, AI). 카드에 프로젝트를 고르면 그 프로젝트 페이지로 이어진다.
+import Shot from './Shot.astro';
+import { e, eImg } from '../lib/site';
+import { projectUrl, type Project } from '../lib/content';
+
+interface Card { title: string; desc: string; project: string; image: string; tall: boolean }
+interface Props { cards: Card[]; doc: string; base: string; byId: Record<string, Project> }
+const { cards, doc, base, byId } = Astro.props;
+---
+<div class="fgrid">
+  {cards.map((c, i) => {
+    const p = byId[c.project];
+    const Tag = p ? 'a' : 'div';
+    return (
+      <Tag class:list={['fcard', 'reveal', { tall: c.tall }]} href={p ? projectUrl(p) : undefined}>
+        <div class="txt">
+          <h3 {...e(doc, `${base}.${i}.title`)}>{c.title}</h3>
+          <p {...e(doc, `${base}.${i}.desc`)}>{c.desc}</p>
+          {p && <span class="to"><span {...e(`project/${p.id}`, 'title')}>{p.data.title}</span> →</span>}
+        </div>
+        <div class="media">
+          <Shot src={c.image} label={`${c.title} 사진·클립 자리`} hue={p?.data.hue ?? 40 + i * 30} edit={eImg(doc, `${base}.${i}.image`)} />
+        </div>
+      </Tag>
+    );
+  })}
+</div>

@@ -1,0 +1,60 @@
+{
+  "title": "Project Luna",
+  "summary": "2D 바텐더 스토리 게임. 셰이딩과 연출",
+  "group": "game",
+  "order": 3,
+  "period": "2026",
+  "team": "11명",
+  "role": "클라이언트 · TA",
+  "stack": "Unity 6 URP 2D · C#",
+  "status": "진행 중",
+  "awards": "",
+  "repo": "https://github.com/Team-SimChung/Human-Bartender",
+  "video": "",
+  "cover": "",
+  "clip": "",
+  "clipPoster": "",
+  "hue": 280,
+  "work": [
+    {
+      "title": "림라이트·블룸·안개 조정",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "스프라이트 노말맵과 음영",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "튜토리얼 안내",
+      "desc": "작성 예정",
+      "image": ""
+    },
+    {
+      "title": "QA 수정",
+      "desc": "작성 예정",
+      "image": ""
+    }
+  ],
+  "features": [
+    {
+      "title": "기능 이름",
+      "problem": "작성 예정",
+      "choice": "작성 예정",
+      "result": "작성 예정",
+      "clip": "",
+      "code": "",
+      "codeLang": "cpp",
+      "link": ""
+    }
+  ],
+  "verify": "작성 예정",
+  "aiSplit": {
+    "delegated": "작성 예정",
+    "mine": "작성 예정",
+    "checked": "작성 예정"
+  },
+  "retro": "작성 예정",
+  "draft": false
+}

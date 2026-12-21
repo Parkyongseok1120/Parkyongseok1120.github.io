@@ -1,0 +1,66 @@
+{
+  "name": "박용석",
+  "role": "게임 클라이언트 프로그래머 · Unreal C++",
+  "tagline": "셰이더를 이해하는 Unreal C++ 클라이언트 프로그래머",
+  "description": "게임 클라이언트 프로그래머 박용석의 포트폴리오와 블로그",
+  "noindex": true,
+  "github": "https://github.com/Parkyongseok1120",
+  "email": "",
+  "resume": "",
+  "nav": [
+    {
+      "label": "프로젝트",
+      "href": "/projects/"
+    },
+    {
+      "label": "AI와 일하는 방식",
+      "href": "/ai/"
+    },
+    {
+      "label": "블로그",
+      "href": "/blog/"
+    },
+    {
+      "label": "소개",
+      "href": "/about/"
+    }
+  ],
+  "labels": {
+    "contact": "연락하기",
+    "closing": "연락처",
+    "email": "이메일",
+    "github": "GitHub",
+    "resume": "이력서 PDF",
+    "work": "작업 내역",
+    "features": "기능",
+    "verify": "검증",
+    "aiSplit": "AI 분담",
+    "retro": "회고",
+    "problem": "문제",
+    "choice": "선택",
+    "result": "결과와 한계",
+    "code": "코드 보기",
+    "codeLink": "GitHub에서 이 파일 보기",
+    "aiDelegated": "AI에 맡긴 것",
+    "aiMine": "직접 설계·구현·디버깅한 것",
+    "aiChecked": "검증한 방법",
+    "nextProject": "다음 프로젝트",
+    "repo": "GitHub 저장소",
+    "period": "기간",
+    "teamRole": "인원 · 역할",
+    "stack": "엔진 · 언어",
+    "status": "상태",
+    "awards": "출품 · 수상",
+    "groupGame": "게임 프로젝트",
+    "groupAi": "AI 프로젝트",
+    "groupResearch": "개인 연구",
+    "footProjects": "프로젝트",
+    "footAi": "AI",
+    "footBlog": "블로그",
+    "footContact": "연락",
+    "all": "전체 보기",
+    "postList": "글 목록",
+    "noPosts": "아직 글이 없습니다.",
+    "draft": "초안"
+  }
+}

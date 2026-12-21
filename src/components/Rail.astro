@@ -1,0 +1,14 @@
+---
+// 가로로 넘기는 카드 줄. 자동으로 넘어가지 않고 사람이 넘길 때만 움직인다.
+---
+<div class="rail" data-rail>
+  <div class="rail-track"><slot /></div>
+  <div class="rail-ctl">
+    <button type="button" data-dir="-1" aria-label="이전 카드">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+    </button>
+    <button type="button" data-dir="1" aria-label="다음 카드">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m5 2 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+    </button>
+  </div>
+</div>

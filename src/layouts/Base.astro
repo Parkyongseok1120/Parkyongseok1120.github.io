@@ -1,0 +1,75 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Closing from '../components/Closing.astro';
+import { site, style, styleVars } from '../lib/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  pageName?: string;
+  anchors?: { id: string; label: string }[];
+  closing?: boolean;
+}
+const { title, description = site.description, pageName = site.name, anchors = [], closing = true } = Astro.props;
+const vars = Object.entries(styleVars(style)).map(([k, v]) => `${k}:${v}`).join(';');
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.role}`;
+---
+<!doctype html>
+<html lang="ko" style={vars}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {site.noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#000000" />
+    <link rel="preload" href="/fonts/NanumSquareNeo-common.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <Header pageName={pageName} anchors={anchors} />
+    <main><slot /></main>
+    {closing && <Closing />}
+    <Footer />
+    <script>
+      // 가로 카드 줄의 이전·다음 버튼
+      document.querySelectorAll<HTMLElement>('[data-rail]').forEach((rail) => {
+        const track = rail.querySelector<HTMLElement>('.rail-track')!;
+        rail.querySelectorAll<HTMLButtonElement>('button[data-dir]').forEach((b) =>
+          b.addEventListener('click', () =>
+            track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.8, behavior: 'smooth' })),
+        );
+      });
+
+      // 영상: "동작 줄이기"와 데이터 절약에서는 받지 않고 정지 이미지로 둔다.
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator as any).connection?.saveData;
+      const arm = (v: HTMLVideoElement) => {
+        const s = v.querySelector<HTMLSourceElement>('source[data-src]');
+        if (s) { s.src = s.dataset.src!; s.removeAttribute('data-src'); v.load(); }
+        v.play().catch(() => {});
+      };
+      if (!calm) {
+        // 카드 안 클립은 화면에 들어왔을 때만
+        const io = new IntersectionObserver((es) => es.forEach((e) => {
+          const v = e.target as HTMLVideoElement;
+          if (e.isIntersecting) arm(v); else v.pause();
+        }), { threshold: 0.35 });
+        document.querySelectorAll<HTMLVideoElement>('video[data-inview]').forEach((v) => io.observe(v));
+        // 화면 틀의 클립은 페이지 로드가 끝난 뒤에
+        const after = () => document.querySelectorAll<HTMLVideoElement>('video[data-afterload]').forEach(arm);
+        if (document.readyState === 'complete') after(); else addEventListener('load', after, { once: true });
+      }
+      document.querySelectorAll<HTMLButtonElement>('.frame .pause').forEach((b) => {
+        const v = b.parentElement!.querySelector('video')!;
+        b.addEventListener('click', () => {
+          if (v.paused) { arm(v); b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', '영상 일시정지'); }
+          else { v.pause(); b.setAttribute('aria-pressed', 'true'); b.setAttribute('aria-label', '영상 재생'); }
+        });
+      });
+    </script>
+  </body>
+</html>

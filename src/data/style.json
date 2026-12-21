@@ -1,0 +1,12 @@
+{
+  "displayScale": 1,
+  "h2Scale": 1,
+  "cardTitleSize": 20,
+  "bodySize": 16,
+  "proseSize": 17,
+  "heroDim": 0.5,
+  "dark1": "#1b2622",
+  "dark2": "#2a1f1b",
+  "pad": 40,
+  "radius": 8
+}

@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import { L, e } from '../../lib/site';
+import { getPosts, getPage, fmtDate } from '../../lib/content';
+const page = await getPage('blog');
+const posts = await getPosts();
+---
+<Base title={page.title} pageName={page.title}>
+  <PageHero id="blog" page={page} hue={215} />
+  <section class="sec" data-tone="light">
+    <div class="plist">
+      {posts.length === 0 && <p class="empty" {...e('site', 'labels.noPosts')}>{L.noPosts}</p>}
+      {posts.map((p) => (
+        <a href={`/blog/${p.id}/`}>
+          <time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time>
+          <div>
+            <h3>{p.data.title}{p.data.draft && ` (${L.draft})`}</h3>
+            {p.data.summary && <p>{p.data.summary}</p>}
+            {p.data.tags.length > 0 && <p class="tags">{p.data.tags.join(' · ')}</p>}
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>

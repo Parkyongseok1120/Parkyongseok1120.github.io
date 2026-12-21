@@ -1,0 +1,14 @@
+---
+// 목록 페이지(프로젝트, AI, 블로그, 소개)의 맨 위. 제목·설명·배경 사진은 src/content/pages/<이름>.json 에 있다.
+import DisplayTitle from './DisplayTitle.astro';
+import Shot from './Shot.astro';
+import { e, eImg } from '../lib/site';
+interface Props { id: string; page: { title: string; lede: string; cover: string }; hue?: number }
+const { id, page, hue = 200 } = Astro.props;
+const doc = `page/${id}`;
+---
+<section class="hero short">
+  <div class="bg"><Shot src={page.cover} label={`${page.title} 배경 사진 자리`} hue={hue} eager edit={eImg(doc, 'cover')} /></div>
+  <DisplayTitle as="h1" text={page.title} edit={e(doc, 'title', 'display')} />
+  <p class="lede" {...e(doc, 'lede')}>{page.lede}</p>
+</section>

@@ -1,0 +1,14 @@
+---
+import ProjectPage from '../../components/ProjectPage.astro';
+import { getProjects } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const list = (await getProjects()).filter((p) => p.data.group !== 'ai');
+  return list.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: { entry, next: list.length > 1 ? list[(i + 1) % list.length] : undefined },
+  }));
+}
+const { entry, next } = Astro.props;
+---
+<ProjectPage entry={entry} next={next} />
