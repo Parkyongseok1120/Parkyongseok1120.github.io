@@ -1,6 +1,6 @@
 {
   "title": "Ariadne",
-  "summary": "언리얼 프로젝트의 C++과 블루프린트 호출 흐름을 에디터 안에서 그려 주는 플러그인",
+  "summary": "AI가 고친 코드 및 BP의 영향 범위 확인을 위한 UE5 플러그인",
   "group": "ai",
   "order": 5,
   "period": "2026.12 ~",
