@@ -76,7 +76,7 @@ button { font: inherit; color: inherit; }
 .sec[data-tone="black"] { --bg: #000; --fg: #fff; --sub: var(--grey); --line: rgba(255,255,255,.24); --card: #141414; }
 
 .shead {
-  display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap);
   padding: clamp(64px, 8vw, 110px) 0 clamp(36px, 4.6vw, 64px);
   align-items: start;
 }
@@ -207,7 +207,7 @@ button { font: inherit; color: inherit; }
 .shot { position: relative; width: 100%; height: 100%; }
 .shot > img, .shot > video { width: 100%; height: 100%; object-fit: cover; }
 .ph {
-  position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 140px; overflow: hidden;
+  position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; overflow: hidden;
   background:
     radial-gradient(120% 90% at 18% 12%, hsl(var(--h) 42% 34% / .95), transparent 62%),
     radial-gradient(90% 80% at 88% 92%, hsl(calc(var(--h) + 44) 46% 24% / .9), transparent 66%),
@@ -219,7 +219,7 @@ button { font: inherit; color: inherit; }
   background-image: linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px);
   background-size: 44px 44px;
 }
-.ph span { position: relative; font-family: var(--mono); font-size: 12px; padding: 6px 10px; border: 1px dashed rgba(255,255,255,.4); }
+.ph span { position: relative; font-family: var(--mono); font-size: 12px; padding: 6px 10px; border: 1px dashed rgba(255,255,255,.4); max-width: calc(100% - 24px); text-align: center; }
 
 /* ── 가로 카드 줄 ─────────────────────────────────── */
 .rail { margin: 0; }
@@ -237,8 +237,8 @@ button { font: inherit; color: inherit; }
 }
 .rail-ctl button:hover { background: var(--fg); color: var(--bg); }
 
-.pcard { width: clamp(280px, 36vw, 460px); text-decoration: none; display: block; }
-.pcard .media { position: relative; aspect-ratio: var(--media-ratio); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #111; }
+.pcard { width: clamp(260px, 76vw, 460px); max-width: 100%; min-width: 0; text-decoration: none; display: block; }
+.pcard .media { position: relative; width: 100%; aspect-ratio: var(--media-ratio); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #111; }
 .pcard .media > .shot { position: absolute; inset: 0; }
 .pcard .media > * { transition: transform .5s cubic-bezier(.2,.7,.2,1); }
 .pcard:hover .media > * { transform: scale(1.03); }
@@ -260,9 +260,9 @@ button { font: inherit; color: inherit; }
 .tcard .foot { margin-top: auto; padding-top: 24px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--sub); }
 
 /* ── 큰 카드 격자 ─────────────────────────────────── */
-.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
 .fcard {
-  display: flex; flex-direction: column; overflow: hidden;
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
   border-radius: var(--radius); background: var(--card); color: var(--fg); text-decoration: none;
 }
 .fcard.tall {
@@ -271,14 +271,14 @@ button { font: inherit; color: inherit; }
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
   align-items: center;
 }
-.fcard .txt { padding: 28px 28px 24px; max-width: 34rem; }
+.fcard .txt { padding: 28px 28px 24px; max-width: 34rem; min-width: 0; }
 .fcard.tall .txt { padding: 36px 0 36px 36px; max-width: none; }
 .fcard h3 { font-size: var(--card-title); font-weight: 500; letter-spacing: -0.02em; }
 .fcard p { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--sub); }
 .fcard .to { display: inline-block; margin-top: 14px; font-size: 13px; font-weight: 700; }
 .fcard .media {
   position: relative; aspect-ratio: var(--media-ratio); margin: auto 28px 28px;
-  border-radius: 6px; overflow: hidden; background: #111;
+  border-radius: 6px; overflow: hidden; background: #111; min-width: 0;
 }
 .fcard.tall .media { margin: 28px; }
 .fcard .media > .shot { position: absolute; inset: 0; }
@@ -289,13 +289,17 @@ a.fcard:hover .media > * { transform: scale(1.03); }
 .fcard .md { margin-top: 10px; font-size: 15px; line-height: 1.7; color: var(--sub); }
 .fcard .md p + p, .fcard .md ul { margin-top: .6em; }
 .fcard .md ul { padding-left: 1.2em; }
-.fgrid.three { grid-template-columns: repeat(3, 1fr); }
+.fgrid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 820px) {
-  .shead, .fgrid, .fgrid.three { grid-template-columns: 1fr; }
+  .shead, .fgrid, .fgrid.three { grid-template-columns: minmax(0, 1fr); }
   .shead .side.end { justify-self: start; }
-  .fcard.tall { grid-column: auto; display: flex; }
+  .fcard.tall { grid-column: auto; display: flex; align-items: stretch; }
   .fcard.tall .txt { padding: 28px 28px 24px; }
-  .fcard.tall .media { margin: auto 28px 28px; }
+  .fcard.tall .media { margin: auto 28px 28px; align-self: stretch; }
+}
+@media (max-width: 600px) {
+  .fcard .txt, .fcard.tall .txt { padding: 20px 18px 16px; }
+  .fcard .media, .fcard.tall .media { margin: auto 18px 18px; }
 }
 
 /* ── 펼침 목록 ────────────────────────────────────── */
@@ -328,14 +332,14 @@ a.fcard:hover .media > * { transform: scale(1.03); }
 a.closing { display: block; text-decoration: none; }
 
 .foot { background: #000; color: #fff; padding: clamp(40px, 5vw, 64px) var(--gutter) 28px; }
-.foot .cols { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: var(--gap); }
+.foot .cols { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(0, 1fr)); gap: var(--gap); }
 .foot .say { font-size: clamp(18px, 1.7vw, 24px); letter-spacing: -0.03em; line-height: 1.35; max-width: 15em; }
 .foot h4 { margin: 0 0 14px; font-size: 13px; font-weight: 700; }
 .foot ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
 .foot li a { font-size: 13px; color: rgba(255,255,255,.66); text-decoration: none; }
 .foot li a:hover { color: #fff; }
 .foot .base { margin-top: clamp(48px, 6vw, 90px); padding-top: 20px; border-top: 1px solid rgba(255,255,255,.2); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: rgba(255,255,255,.6); }
-@media (max-width: 820px) { .foot .cols { grid-template-columns: 1fr 1fr; } .foot .say { grid-column: 1 / -1; } }
+@media (max-width: 820px) { .foot .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .foot .say { grid-column: 1 / -1; } }
 
 /* ── 요약 필드 ────────────────────────────────────── */
 .fields { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 0; margin: 0; padding: 0; list-style: none; font-size: 14px; }
@@ -364,34 +368,35 @@ a.closing { display: block; text-decoration: none; }
 
 /* ── 글 목록 ──────────────────────────────────────── */
 .plist { max-width: 60rem; margin: 0 auto; padding-top: clamp(40px, 5vw, 72px); }
-.plist a { display: grid; grid-template-columns: 7.5rem 1fr; gap: 8px 24px; padding: 26px 0; border-top: 1px solid var(--line); text-decoration: none; }
+.plist a { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 8px 24px; padding: 26px 0; border-top: 1px solid var(--line); text-decoration: none; }
 .plist a:last-child { border-bottom: 1px solid var(--line); }
 .plist time, .plist .tags { font-size: 13px; color: var(--sub); }
 .plist h3 { font-size: 22px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.35; }
 .plist p { margin-top: 6px; font-size: 15px; color: var(--sub); }
 .plist a:hover h3 { text-decoration: underline; text-underline-offset: 6px; }
 .empty { padding: 40px 0; color: var(--sub); }
-@media (max-width: 720px) { .plist a { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .plist a { grid-template-columns: minmax(0, 1fr); } }
 
 /* ── 프로젝트 상세: 기능 ──────────────────────────── */
-.feats { display: grid; gap: clamp(44px, 5.4vw, 80px); }
+.feats { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(44px, 5.4vw, 80px); }
 .feat {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--gap); align-items: start;
   padding-top: clamp(28px, 3vw, 44px); border-top: 1px solid var(--line);
 }
+.feat > * { min-width: 0; }
 .feat h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.3; }
 .feat dl { margin: 20px 0 0; display: grid; gap: 18px; }
 .feat dt { font-size: 13px; font-weight: 700; color: var(--sub); }
 .feat dd { margin: 4px 0 0; line-height: 1.75; }
 .feat dd p + p, .feat dd ul { margin-top: .6em; }
 .feat dd ul { padding-left: 1.2em; }
-.feat .media { position: relative; aspect-ratio: var(--media-ratio); border-radius: var(--radius); overflow: hidden; background: #111; }
+.feat .media { position: relative; width: 100%; max-width: 100%; aspect-ratio: var(--media-ratio); border-radius: var(--radius); overflow: hidden; background: #111; }
 .feat .media > .shot { position: absolute; inset: 0; }
-.feat .code { grid-column: 1 / -1; }
+.feat .code { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
 .code summary { cursor: pointer; font-size: 14px; font-weight: 700; }
-.code pre { margin: 12px 0 0; padding: 18px 20px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.6; font-family: var(--mono); }
+.code pre { margin: 12px 0 0; padding: 18px 20px; border-radius: 8px; max-width: 100%; overflow-x: auto; font-size: 14px; line-height: 1.6; font-family: var(--mono); }
 .code .src { display: inline-block; margin-top: 10px; font-size: 13px; text-underline-offset: 4px; }
-@media (max-width: 820px) { .feat { grid-template-columns: 1fr; } }
+@media (max-width: 820px) { .feat { grid-template-columns: minmax(0, 1fr); } }
 
 /* 글자가 비어 있는 칸은 화면에서 뺀다. 관리자 화면에서 문구를 지우면 그 요소가 사라진다. */
 [data-e]:empty { display: none; }
