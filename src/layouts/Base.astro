@@ -40,6 +40,21 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.r
       const ICON_PLAY = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5 10.5 6 3 10.5z" fill="currentColor" /></svg>';
       const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+      // 리퀴드 글래스 카드: 포인터 위치에 따라 유리 테두리·표면 반사광을 부드럽게 이동
+      if (!reducedMotion) {
+        document.querySelectorAll<HTMLElement>('.sec[data-tone="dark1"] .fcard, .sec[data-tone="dark2"] .fcard').forEach((card) => {
+          card.addEventListener('pointermove', (e) => {
+            const r = card.getBoundingClientRect();
+            card.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
+            card.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
+            card.style.setProperty('--glow', '1');
+          });
+          card.addEventListener('pointerleave', () => {
+            card.style.setProperty('--glow', '0');
+          });
+        });
+      }
+
       // 가로 카드 줄: 이전·다음 버튼 + marquee(무한 우->좌 부드러운 자동 흐름)
       document.querySelectorAll<HTMLElement>('[data-rail]').forEach((rail) => {
         const track = rail.querySelector<HTMLElement>('.rail-track')!;

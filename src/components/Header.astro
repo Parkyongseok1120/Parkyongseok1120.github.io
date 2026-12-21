@@ -33,12 +33,15 @@ const mark = (titles as any)[`Regular|${site.name}`];
   <a class="pill cta" href="#contact">{L.contact}</a>
 </div>
 
+<svg id="lg-svg" aria-hidden="true" style="position:fixed;width:0;height:0;overflow:hidden;pointer-events:none"><defs id="lg-defs"></defs></svg>
+
 <script>
   const root = document.documentElement;
   root.classList.add('js');
   root.dataset.nav = 'top';
   const links = [...document.querySelectorAll<HTMLAnchorElement>('.pill.sub a')];
   const targets = links.map((a) => document.getElementById(a.dataset.anchor!));
+  const toneSecs = [...document.querySelectorAll<HTMLElement>('.sec[data-tone]')];
   let last = window.scrollY;
   let queued = false;
 
@@ -51,6 +54,17 @@ const mark = (titles as any)[`Regular|${site.name}`];
     else if (y < last - 6) root.dataset.nav = 'bar';
     last = y;
 
+    // 떠 있는 리퀴드 글래스 알약 뒤쪽 배경 톤(light/dark)을 감지해 글자·유리 톤 자동 전환
+    let pillTone = 'dark';
+    for (const s of toneSecs) {
+      const r = s.getBoundingClientRect();
+      if (r.top <= 42 && r.bottom >= 24) {
+        pillTone = s.dataset.tone === 'light' ? 'light' : 'dark';
+        break;
+      }
+    }
+    root.dataset.pillTone = pillTone;
+
     let current = -1;
     targets.forEach((el, i) => {
       if (el && el.getBoundingClientRect().top < window.innerHeight * 0.4) current = i;
@@ -62,4 +76,149 @@ const mark = (titles as any)[`Regular|${site.name}`];
   }
   window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
   update();
+
+  // 리퀴드 글래스 알약: 포인터 반사광 추적 + Chromium 전용 스넬의 법칙 SVG feDisplacementMap 굴절
+  const pills = [...document.querySelectorAll<HTMLElement>('.pills .pill')];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduced) {
+    pills.forEach((pill) => {
+      pill.addEventListener('pointermove', (e) => {
+        const r = pill.getBoundingClientRect();
+        pill.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
+        pill.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
+        pill.style.setProperty('--glow', '1');
+      });
+      pill.addEventListener('pointerleave', () => pill.style.setProperty('--glow', '0'));
+    });
+  }
+
+  // Chromium(Chrome/Edge)은 backdrop-filter: url(#svg-filter)로 실제 광학 굴절(스넬의 법칙) 지원
+  const supportsSvgBackdrop = /Chrome|Chromium|Edg\//.test(navigator.userAgent) && !/Firefox/.test(navigator.userAgent);
+  const defs = document.getElementById('lg-defs');
+
+  function makeSquircleRefractionFilter(id: string, w: number, h: number) {
+    const cw = Math.max(40, Math.round(w));
+    const ch = Math.max(28, Math.round(h));
+    const r = Math.min(cw / 2, ch / 2);
+    const bezel = Math.min(18, r * 0.82);
+    const n1 = 1.0, n2 = 1.5;
+
+    // Apple convex squircle 베젤 높이 프로필 y(t) = (1 - (1 - t)^4)^(1/4) -> 스넬의 법칙 변위 테이블
+    const samples = 128;
+    const disp = new Float32Array(samples);
+    const heightFn = (t: number) => Math.pow(Math.max(0, 1 - Math.pow(1 - t, 4)), 0.25);
+    let maxDisp = 1e-4;
+    for (let i = 0; i < samples; i++) {
+      const t = i / (samples - 1);
+      const dt = 0.004;
+      const t0 = Math.max(0, t - dt), t1 = Math.min(1, t + dt);
+      const slope = (heightFn(t1) - heightFn(t0)) / (t1 - t0);
+      const theta1 = Math.atan(Math.min(slope, 6));
+      const theta2 = Math.asin(Math.min(0.999, Math.max(-0.999, (n1 / n2) * Math.sin(theta1))));
+      const d = Math.tan(theta1 - theta2) * (0.35 + 0.65 * heightFn(t));
+      disp[i] = d;
+      if (Math.abs(d) > maxDisp) maxDisp = Math.abs(d);
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const img = ctx.createImageData(cw, ch);
+    const data = img.data;
+    const hx = cw / 2 - r;
+    const hy = ch / 2 - r;
+
+    for (let py = 0; py < ch; py++) {
+      const cy = py + 0.5 - ch / 2;
+      for (let px = 0; px < cw; px++) {
+        const cx = px + 0.5 - cw / 2;
+        const qx = Math.abs(cx) - hx;
+        const qy = Math.abs(cy) - hy;
+        let distIn: number;
+        let gx = 0, gy = 0;
+        if (qx > 0 && qy > 0) {
+          const len = Math.hypot(qx, qy);
+          distIn = r - len;
+          if (len > 1e-4) {
+            gx = -Math.sign(cx) * (qx / len);
+            gy = -Math.sign(cy) * (qy / len);
+          }
+        } else {
+          const edgeX = r - qx;
+          const edgeY = r - qy;
+          if (edgeX < edgeY) { distIn = edgeX; gx = -Math.sign(cx); }
+          else { distIn = edgeY; gy = -Math.sign(cy); }
+        }
+        let rv = 128, gv = 128;
+        if (distIn >= 0 && distIn < bezel) {
+          const idx = Math.min(samples - 1, Math.max(0, Math.round((distIn / bezel) * (samples - 1))));
+          const mag = disp[idx] / maxDisp;
+          rv = Math.round(128 + gx * mag * 127);
+          gv = Math.round(128 + gy * mag * 127);
+        }
+        const o = (py * cw + px) * 4;
+        data[o] = Math.max(0, Math.min(255, rv));
+        data[o + 1] = Math.max(0, Math.min(255, gv));
+        data[o + 2] = 128;
+        data[o + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const href = canvas.toDataURL('image/png');
+    const baseScale = Math.max(12, Math.min(22, bezel * 1.15));
+    const sR = (baseScale * 0.93).toFixed(2);
+    const sG = baseScale.toFixed(2);
+    const sB = (baseScale * 1.07).toFixed(2);
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const filter = document.createElementNS(ns, 'filter');
+    filter.setAttribute('id', id);
+    filter.setAttribute('color-interpolation-filters', 'sRGB');
+    filter.setAttribute('x', '0%');
+    filter.setAttribute('y', '0%');
+    filter.setAttribute('width', '100%');
+    filter.setAttribute('height', '100%');
+    filter.innerHTML = `
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.6" result="soft" />
+      <feImage href="${href}" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map" />
+      <feDisplacementMap in="soft" in2="map" scale="${sR}" xChannelSelector="R" yChannelSelector="G" result="dispR" />
+      <feColorMatrix in="dispR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red" />
+      <feDisplacementMap in="soft" in2="map" scale="${sG}" xChannelSelector="R" yChannelSelector="G" result="dispG" />
+      <feColorMatrix in="dispG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green" />
+      <feDisplacementMap in="soft" in2="map" scale="${sB}" xChannelSelector="R" yChannelSelector="G" result="dispB" />
+      <feColorMatrix in="dispB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue" />
+      <feBlend in="red" in2="green" mode="screen" result="rg" />
+      <feBlend in="rg" in2="blue" mode="screen" result="rgb" />
+      <feColorMatrix in="rgb" type="saturate" values="1.75" />
+    `;
+    return filter;
+  }
+
+  function applyPillRefraction() {
+    if (!supportsSvgBackdrop || !defs || pills.length === 0) return;
+    defs.replaceChildren();
+    pills.forEach((pill, i) => {
+      const r = pill.getBoundingClientRect();
+      if (r.width < 20 || r.height < 20) return;
+      const id = `lg-pill-${i}`;
+      const f = makeSquircleRefractionFilter(id, r.width, r.height);
+      if (f) {
+        defs.append(f);
+        pill.style.backdropFilter = `url(#${id})`;
+        (pill.style as any).webkitBackdropFilter = `url(#${id})`;
+      }
+    });
+  }
+
+  let resizeTimer: number | undefined;
+  if (supportsSvgBackdrop) {
+    if (document.readyState === 'complete') applyPillRefraction();
+    else addEventListener('load', applyPillRefraction, { once: true });
+    addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(applyPillRefraction, 180);
+    }, { passive: true });
+  }
 </script>
