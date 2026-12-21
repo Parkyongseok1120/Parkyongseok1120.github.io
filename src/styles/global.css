@@ -37,8 +37,8 @@
   --h2: calc(clamp(26px, 2.6vw, 40px) * var(--k-h2));
   --display: calc(clamp(30px, 4.6vw, 84px) * var(--k-display));
   --read: 44rem;
-  --dark1: #1b2622;
-  --dark2: #2a1f1b;
+  --dark1: #0b1024;
+  --dark2: #091812;
   --grey: rgb(137, 137, 137);
 }
 
@@ -80,8 +80,30 @@ code, pre { font-family: var(--mono); }
 main { container-type: inline-size; --gutter: max(var(--pad), calc((100cqi - var(--max-w)) / 2)); }
 .sec { position: relative; overflow-x: clip; padding: 0 var(--gutter) clamp(56px, 8vw, var(--sec-pb-max)); background: var(--bg); color: var(--fg); }
 .sec[data-tone="light"] { --bg: #fff; --fg: #000; --sub: #5c5c5c; --line: rgba(0,0,0,.16); --card: #f1f1ef; }
-.sec[data-tone="dark1"] { --bg: var(--dark1); --fg: #fff; --sub: rgba(255,255,255,.62); --line: rgba(255,255,255,.2); --card: rgba(0,0,0,.34); }
-.sec[data-tone="dark2"] { --bg: var(--dark2); --fg: #fff; --sub: rgba(255,255,255,.62); --line: rgba(255,255,255,.2); --card: rgba(0,0,0,.34); }
+.sec[data-tone="dark1"] {
+  --bg: var(--dark1);
+  --fg: #fff;
+  --sub: rgba(255,255,255,.78);
+  --line: rgba(255,255,255,.22);
+  --card: rgba(255,255,255,.07);
+  background:
+    radial-gradient(115% 85% at 14% 12%, hsla(224, 78%, 40%, .84), transparent 60%),
+    radial-gradient(92% 84% at 88% 88%, hsla(274, 66%, 36%, .82), transparent 62%),
+    radial-gradient(70% 60% at 58% 42%, hsla(246, 62%, 30%, .44), transparent 66%),
+    var(--dark1);
+}
+.sec[data-tone="dark2"] {
+  --bg: var(--dark2);
+  --fg: #fff;
+  --sub: rgba(255,255,255,.78);
+  --line: rgba(255,255,255,.22);
+  --card: rgba(255,255,255,.07);
+  background:
+    radial-gradient(115% 85% at 16% 14%, hsla(152, 64%, 29%, .86), transparent 60%),
+    radial-gradient(88% 78% at 88% 86%, hsla(48, 76%, 38%, .54), transparent 60%),
+    radial-gradient(72% 62% at 54% 46%, hsla(134, 48%, 22%, .46), transparent 66%),
+    var(--dark2);
+}
 .sec[data-tone="black"] { --bg: #000; --fg: #fff; --sub: var(--grey); --line: rgba(255,255,255,.24); --card: #141414; }
 
 .shead {
@@ -328,8 +350,87 @@ main { container-type: inline-size; --gutter: max(var(--pad), calc((100cqi - var
 /* ── 큰 카드 격자 ─────────────────────────────────── */
 .fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
 .fcard {
+  position: relative;
   display: flex; flex-direction: column; min-width: 0; overflow: hidden;
   border-radius: var(--radius); background: var(--card); color: var(--fg); text-decoration: none;
+}
+/* 애플 리퀴드 글래스 스타일 (강점·AI 등 짙은 그라데이션 구역의 블록) */
+.sec[data-tone="dark1"] .fcard,
+.sec[data-tone="dark2"] .fcard {
+  border-radius: max(var(--radius), 20px);
+  background: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, .15) 0%,
+    rgba(255, 255, 255, .055) 42%,
+    rgba(255, 255, 255, .025) 68%,
+    rgba(255, 255, 255, .09) 100%
+  );
+  -webkit-backdrop-filter: blur(26px) saturate(185%) brightness(1.06);
+  backdrop-filter: blur(26px) saturate(185%) brightness(1.06);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, .36),
+    0 2px 10px rgba(0, 0, 0, .2),
+    inset 0 1px 0 rgba(255, 255, 255, .42),
+    inset 0 -1px 0 rgba(255, 255, 255, .12),
+    inset 0 0 28px rgba(255, 255, 255, .045);
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s cubic-bezier(.2, .8, .2, 1), background .35s ease;
+}
+.sec[data-tone="dark1"] .fcard::before,
+.sec[data-tone="dark2"] .fcard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, .52) 0%,
+    rgba(255, 255, 255, .14) 36%,
+    rgba(255, 255, 255, .06) 64%,
+    rgba(255, 255, 255, .3) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+.sec[data-tone="dark1"] .fcard::after,
+.sec[data-tone="dark2"] .fcard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 58% at 14% 0%, rgba(255, 255, 255, .18), transparent 54%),
+    radial-gradient(80% 45% at 88% 100%, rgba(255, 255, 255, .08), transparent 58%);
+  pointer-events: none;
+  z-index: 1;
+}
+.sec[data-tone="dark1"] .fcard > *,
+.sec[data-tone="dark2"] .fcard > * { position: relative; z-index: 1; }
+.sec[data-tone="dark1"] a.fcard:hover,
+.sec[data-tone="dark2"] a.fcard:hover {
+  transform: translateY(-4px);
+  background: linear-gradient(
+    140deg,
+    rgba(255, 255, 255, .2) 0%,
+    rgba(255, 255, 255, .08) 42%,
+    rgba(255, 255, 255, .035) 68%,
+    rgba(255, 255, 255, .12) 100%
+  );
+  box-shadow:
+    0 28px 60px rgba(0, 0, 0, .44),
+    0 4px 14px rgba(0, 0, 0, .24),
+    inset 0 1px 0 rgba(255, 255, 255, .56),
+    inset 0 -1px 0 rgba(255, 255, 255, .16),
+    inset 0 0 34px rgba(255, 255, 255, .07);
+}
+.sec[data-tone="dark1"] .fcard .media,
+.sec[data-tone="dark2"] .fcard .media {
+  border-radius: max(calc(var(--radius) + 4px), 12px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .34), 0 0 0 1px rgba(255, 255, 255, .14);
 }
 .fcard.tall {
   grid-column: 1 / -1;
