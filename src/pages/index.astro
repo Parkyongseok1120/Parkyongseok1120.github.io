@@ -20,6 +20,7 @@ const hasHeroClip = Boolean(home.hero.clip || home.hero.clipPoster);
 const heroBgVideo = isVideo(home.hero.cover);
 
 const anchors = [
+  { id: 'intro', label: home.intro.label },
   { id: 'projects', label: home.projects.label },
   { id: 'strengths', label: home.strengths.label },
   { id: 'ai', label: home.ai.label },
@@ -45,6 +46,29 @@ const anchors = [
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor" /></svg>
       </button>
     )}
+  </section>
+
+  <!-- 소개 띠: 누구인지 첫 스크롤에 보이게 -->
+  <section class="sec intro" data-tone="black" id="intro">
+    <div class="intro-grid">
+      <div class="who reveal">
+        <h2 {...H('intro.title')}>{home.intro.title}</h2>
+        {home.intro.role && <p class="role" {...H('intro.role')}>{home.intro.role}</p>}
+      </div>
+      <div class="facts reveal late">
+        <dl>
+          {home.intro.facts.map((f, i) => (
+            <div class="row">
+              <dt {...H(`intro.facts.${i}.title`)}>{f.title}</dt>
+              <dd {...H(`intro.facts.${i}.body`)}>{f.body}</dd>
+            </div>
+          ))}
+        </dl>
+        {home.intro.button && (
+          <a class="btn" href="/about/"><span {...H('intro.button')}>{home.intro.button}</span><span aria-hidden="true">→</span></a>
+        )}
+      </div>
+    </div>
   </section>
 
   <!-- 3. 프로젝트 -->

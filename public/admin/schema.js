@@ -46,6 +46,13 @@ export const DOCS = {
         file('clip', '화면 틀에 넣을 클립 (선택)', { help: '비워 두면 아래 기기 화면 틀이 숨겨지고 배경 사진·영상이 전체로 보입니다. 넣으면 제목 아래 16:9 화면 틀에 표시됩니다.' }),
         file('clipPoster', '클립이 뜨기 전 정지 화면', { accept: 'image' }),
       ], { open: true }),
+      group('intro', '소개 띠 (맨 위 바로 아래)', [
+        text('title', '이름'),
+        text('role', '이름 아래 작은 글', { help: '비우면 나오지 않습니다.' }),
+        list('facts', '줄', [text('title', '구분'), text('body', '내용')], { title: '', body: '' }),
+        text('button', '버튼 글자', { help: '소개 페이지(/about/)로 갑니다. 비우면 버튼이 사라집니다.' }),
+        text('label', '떠 있는 메뉴에 쓰는 이름', { help: '스크롤하면 위에 뜨는 알약 메뉴의 이름. 비우면 메뉴에서 빠집니다.' }),
+      ]),
       group('projects', '프로젝트 구역', sectionHead()),
       group('strengths', '강점 구역', sectionHead([list('cards', '카드', cardFields, blankCard)])),
       group('ai', 'AI 구역', sectionHead([list('cards', '카드', cardFields, blankCard)])),
@@ -69,6 +76,9 @@ export const DOCS = {
         area('description', '검색·공유 설명', { rows: 2 }),
         bool('noindex', '검색에 나오지 않게 하기', { help: '내용을 채우는 동안 켜 둡니다. 지원서에 주소를 넣기 전에 끕니다. 주소를 아는 사람은 켜져 있어도 볼 수 있습니다.' }),
       ], { open: true }),
+      section('블로그', [
+        text('blogCategories', '기본 카테고리', { help: '쉼표로 나눕니다. 글이 없어도 글쓰기 화면의 카테고리 고르기에 나옵니다. 사이트의 카테고리 줄에는 글이 있는 카테고리만 나옵니다.' }),
+      ]),
       section('연락처', [
         text('github', 'GitHub 주소'),
         text('email', '이메일', { help: '비워 두면 이메일 버튼이 나오지 않습니다.' }),

@@ -3,7 +3,7 @@
 //  - 미리보기에서 글자나 사진 자리를 누르면 오른쪽의 그 칸으로 간다.
 //  - 저장: 로컬(npm run dev)에서는 이 PC 의 파일을, 배포본에서는 GitHub 저장소를 고친다(backends.js).
 import { Marked } from './vendor/marked.esm.js';
-import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=3';
+import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=4';
 import { detectLocal, makeLocal, makeGitHub } from './backends.js';
 import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js?v=3';
 import { passkeySupported, savedPasskey, forgetPasskey, lockWithPasskey, unlockWithPasskey, passkeyError } from './passkey.js';
@@ -365,6 +365,10 @@ function blogTagCounts() {
   const counts = new Map();
   for (const id of blogIds()) {
     for (const t of new Set(String(S.docs.get(id)?.data?.tags ?? '').split(',').map((x) => x.trim()).filter(Boolean))) counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
+  // 사이트 공통의 기본 카테고리는 글이 없어도 고를 수 있게 0개로 넣는다
+  for (const t of String(S.docs.get('site')?.data?.blogCategories ?? '').split(',').map((x) => x.trim()).filter(Boolean)) {
+    if (!counts.has(t)) counts.set(t, 0);
   }
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
 }
