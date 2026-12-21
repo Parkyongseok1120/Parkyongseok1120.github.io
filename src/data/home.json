@@ -54,7 +54,7 @@
         "tall": false
       },
       {
-        "title": "AI 변경 파급을 검수하는 에디터 도구 (개발 진행 중)",
+        "title": "AI 변경 영향 범위 검수 플러그인 (개발 진행 중)",
         "desc": "C++과 블루프린트의 호출 흐름을 에셋 로드 없이 추적하고 함수별 검토 상태를 관리하는 UE5 에디터 플러그인입니다. UI와 코어를 분리해 엔진 없이도 핵심 로직을 검증합니다.",
         "project": "ariadne",
         "image": "/shots/home-untitled-12-leiv.webp",
