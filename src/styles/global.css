@@ -176,6 +176,17 @@ main { container-type: inline-size; --gutter: max(var(--pad), calc((100cqi - var
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(rgb(0 0 0 / var(--hero-dim)), rgb(0 0 0 / calc(var(--hero-dim) * .56)) 45%, rgb(0 0 0 / min(1, calc(var(--hero-dim) * 1.24))));
 }
+.hero.short .bg::after {
+  background: linear-gradient(
+    rgb(0 0 0 / min(1, calc(var(--hero-dim) * 1.16))),
+    rgb(0 0 0 / min(1, calc(var(--hero-dim) * .96))) 48%,
+    rgb(0 0 0 / min(1, calc(var(--hero-dim) * 1.48)))
+  );
+}
+.hero.short .eyebrow,
+.hero.short .display,
+.hero.short .lede,
+.hero.short .fields { text-shadow: 0 2px 18px rgba(0,0,0,.45); }
 .hero .eyebrow { font-size: 15px; font-weight: 400; margin-bottom: 22px; opacity: .92; }
 .hero .lede { margin: 24px auto 0; max-width: 34em; font-size: 16px; color: rgba(255,255,255,.82); }
 .hero .btn { margin-top: 36px; }
