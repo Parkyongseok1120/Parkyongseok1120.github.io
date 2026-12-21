@@ -3,7 +3,7 @@
 //  - 미리보기에서 글자나 사진 자리를 누르면 오른쪽의 그 칸으로 간다.
 //  - 저장: 로컬(npm run dev)에서는 이 PC 의 파일을, 배포본에서는 GitHub 저장소를 고친다(backends.js).
 import { Marked } from './vendor/marked.esm.js';
-import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js';
+import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=2';
 import { detectLocal, makeLocal, makeGitHub } from './backends.js';
 import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js';
 import { passkeySupported, savedPasskey, forgetPasskey, lockWithPasskey, unlockWithPasskey, passkeyError } from './passkey.js';
@@ -72,6 +72,7 @@ const dirtyDocs = () => [...S.docs.values()].filter(isDirty);
 const totalPending = () => dirtyDocs().length + S.deleted.size;
 const docLabel = (d) => (d.id.startsWith('project/') || d.id.startsWith('blog/') ? d.data.title || d.id.split('/')[1] : d.def.label);
 const docUrl = (d) => (d.def.url ? d.def.url(d.data) : null);
+const frameUrl = (url) => (S.backend?.kind === 'github' ? `${url}${url.includes('?') ? '&' : '?'}_=${Date.now()}` : url);
 
 function say(text, kind = '', link) {
   const el = $('#status');
@@ -350,7 +351,7 @@ function openDoc(id, { navigate = true } = {}) {
   renderNav();
   renderPanel();
   const url = docUrl(doc);
-  if (navigate && url && !doc.isNew && framePath() !== url) frame().src = url;
+  if (navigate && url && !doc.isNew && framePath() !== url) frame().src = frameUrl(url);
   updateCrumb();
 }
 
@@ -1136,6 +1137,16 @@ function applyStyle() {
   if (root && style) for (const [k, v] of Object.entries(styleVars(style.data))) root.style.setProperty(k, v);
 }
 
+function syncHeroFrame(d) {
+  const hero = d?.querySelector('section.hero');
+  const home = S.docs.get('home')?.data;
+  if (!hero || !home?.hero) return;
+  const hasClip = Boolean(home.hero.clip || home.hero.clipPoster);
+  const fr = hero.querySelector('.frame');
+  if (fr) fr.hidden = !hasClip;
+  hero.classList.toggle('full', !hasClip);
+}
+
 function applyRef(ref) {
   const d = fdoc();
   if (!d) return;
@@ -1143,6 +1154,7 @@ function applyRef(ref) {
   for (const s of S.stale) if (ref.startsWith(`${s}.`)) return;
   d.querySelectorAll(`[data-e="${ref}"],[data-e-narrow="${ref}"]`).forEach(paintText);
   d.querySelectorAll(`[data-e-img="${ref}"]`).forEach(paintImage);
+  if (ref === 'home:hero.clip' || ref === 'home:hero.clipPoster') syncHeroFrame(d);
 }
 
 /** 미리보기가 새로 뜰 때마다, 아직 사이트에 반영되지 않은 최신 값까지 모두 맞춰 그린다. */
@@ -1160,12 +1172,15 @@ function applyAll() {
     for (const s of S.stale) if (ref.startsWith(`${s}.`)) return;
     if (differs(ref) || S.uploads.has(valueOf(ref)) || imgMismatch(el)) paintImage(el);
   });
+  syncHeroFrame(d);
 }
 
 function reloadFrame() {
   try {
     S.scrollY = frame().contentWindow.scrollY;
-    frame().contentWindow.location.reload();
+    const p = framePath();
+    if (S.backend?.kind === 'github' && p) frame().src = frameUrl(p);
+    else frame().contentWindow.location.reload();
   } catch { /* 미리보기가 아직 없다 */ }
 }
 
@@ -1316,7 +1331,7 @@ async function discard() {
   updateStatus();
   const url = docUrl(S.docs.get(S.current));
   openDoc(S.current, { navigate: false });
-  if (url && framePath() !== url) frame().src = url; else reloadFrame();
+  if (url && framePath() !== url) frame().src = frameUrl(url); else reloadFrame();
   say('되돌렸습니다.');
 }
 
