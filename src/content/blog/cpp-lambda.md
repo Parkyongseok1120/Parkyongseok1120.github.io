@@ -3,8 +3,9 @@ title: "C++ 람다(Lamda) 표현식"
 date: 2025-07-27
 tags: ["C++"]
 summary: ""
-cover: "/blog/cpp-lambda/01.webp"
+draft: false
 ---
+
 ## 람다 표현식이란?
 
 C++에서는 C++11에 도입된 람다 표현식(Lambda Expressions)은<br>코드를 더 간결하고 가독성 있게 작성할 수 있는 코딩 표현식중 하나이다.<br>특히 알고리즘, STL과 함께 사용 시 진가를 발휘 할 수 있는 기능.
