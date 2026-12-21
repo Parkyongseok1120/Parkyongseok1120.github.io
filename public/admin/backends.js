@@ -41,6 +41,11 @@ export function makeLocal() {
     },
     async commit(files) {
       for (const f of files) {
+        if (f.delete) {
+          const r = await fetch(`/__admin/file${q(f.path)}`, { method: 'DELETE', headers: LOCAL_HEAD });
+          if (!r.ok) throw new Error(`${f.path} 을 지우지 못했습니다 (${r.status})`);
+          continue;
+        }
         const body = f.blob ? { base64: await blobToBase64(f.blob) } : { text: f.text };
         const r = await fetch(`/__admin/file${q(f.path)}`, {
           method: 'PUT', headers: { ...LOCAL_HEAD, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -114,6 +119,10 @@ export function makeGitHub({ repo, branch, token }) {
       const base = (await api(`/git/commits/${parent}`)).tree.sha;
       const tree = [];
       for (const f of files) {
+        if (f.delete) {
+          tree.push({ path: f.path, mode: '100644', type: 'blob', sha: null });
+          continue;
+        }
         const blob = await api('/git/blobs', {
           method: 'POST',
           body: f.blob ? { content: await blobToBase64(f.blob), encoding: 'base64' } : { content: f.text, encoding: 'utf-8' },

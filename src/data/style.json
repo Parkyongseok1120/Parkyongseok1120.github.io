@@ -8,5 +8,9 @@
   "dark1": "#1b2622",
   "dark2": "#2a1f1b",
   "pad": 48,
+  "maxWidth": 1240,
+  "gap": 32,
+  "sectionSpace": 120,
+  "mediaRatio": "16 / 9",
   "radius": 8
 }

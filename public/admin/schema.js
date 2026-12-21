@@ -117,9 +117,18 @@ export const DOCS = {
         color('dark1', '짙은 구역 색 1 (강점, 작업 내역)'),
         color('dark2', '짙은 구역 색 2 (AI, 맺음 구역의 빛)'),
       ], { open: true }),
-      section('여백과 모서리', [
-        num('pad', '좌우 여백(넓은 화면)', 20, 80, 2, { unit: 'px' }),
-        num('radius', '카드 모서리', 0, 24, 1, { unit: 'px' }),
+      section('레이아웃·여백·비율', [
+        num('maxWidth', '콘텐츠 최대 폭 (좁힐수록 좌우 여백 증가)', 960, 1600, 20, { unit: 'px' }),
+        num('pad', '좌우 최소 여백', 16, 120, 2, { unit: 'px' }),
+        num('gap', '카드·요소 간격', 12, 56, 2, { unit: 'px' }),
+        num('sectionSpace', '구역 아래 여백', 48, 180, 4, { unit: 'px' }),
+        select('mediaRatio', '카드 이미지·클립 비율', [
+          ['16 / 9', '16:9 (와이드 기본)'],
+          ['16 / 10', '16:10'],
+          ['4 / 3', '4:3'],
+          ['21 / 9', '21:9 (시네마틱)'],
+        ]),
+        num('radius', '카드 모서리 둥글기', 0, 24, 1, { unit: 'px' }),
       ], { open: true }),
     ],
   },
@@ -195,6 +204,35 @@ export const blankProject = (title, groupId, order) => ({
   work: [], features: [], verify: '', aiSplit: { delegated: '', mine: '', checked: '' }, retro: '', draft: false,
 });
 
+export const blogDoc = (slug) => ({
+  label: slug,
+  file: `src/content/blog/${slug}.md`,
+  url: () => `/blog/${slug}/`,
+  fields: [
+    section('글 정보', [
+      text('title', '제목'),
+      text('date', '작성일 (YYYY-MM-DD)', { help: '예: 2026-12-21' }),
+      text('tags', '태그 (쉼표로 구분)', { help: '예: Unreal, C++, 셰이더, 공부 로그' }),
+      area('summary', '요약', { rows: 2 }),
+      file('cover', '대표 이미지 (선택)', { accept: 'image' }),
+      bool('draft', '초안(공개 사이트에 숨기기)', { help: '체크하면 로컬 미리보기에서만 보이고 배포 사이트에는 올라가지 않습니다.' }),
+    ], { open: true }),
+    section('본문', [
+      md('body', 'Markdown 본문', { rows: 18 }),
+    ], { open: true }),
+  ],
+});
+
+export const blankBlog = (title) => ({
+  title,
+  date: new Date().toISOString().slice(0, 10),
+  tags: '',
+  summary: '',
+  cover: '',
+  draft: true,
+  body: '## 소제목\n\n여기에 글을 작성하세요.\n',
+});
+
 /** style.json 을 CSS 변수로. 같은 식이 src/lib/site.ts 의 styleVars 에도 있다. */
 export function styleVars(s) {
   return {
@@ -207,6 +245,10 @@ export function styleVars(s) {
     '--dark1': s.dark1,
     '--dark2': s.dark2,
     '--pad-max': `${s.pad}px`,
+    '--max-w': `${s.maxWidth ?? 1240}px`,
+    '--gap-max': `${s.gap ?? 32}px`,
+    '--sec-pb-max': `${s.sectionSpace ?? 120}px`,
+    '--media-ratio': s.mediaRatio ?? '16 / 9',
     '--radius': `${s.radius}px`,
   };
 }

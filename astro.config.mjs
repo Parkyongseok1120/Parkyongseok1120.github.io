@@ -22,6 +22,7 @@ const WRITABLE = [
   { dir: 'src/data/', ext: ['.json'] },
   { dir: 'src/content/pages/', ext: ['.json'] },
   { dir: 'src/content/projects/', ext: ['.json'] },
+  { dir: 'src/content/blog/', ext: ['.md'] },
   { dir: 'public/shots/', ext: ['.webp', '.png', '.jpg', '.jpeg', '.avif', '.mp4', '.webm', '.pdf'] },
 ];
 function allowed(rel) {
@@ -96,6 +97,10 @@ function localAdmin() {
             if (req.method === 'GET') {
               if (!fs.existsSync(abs)) return send(404, { error: 'not found' });
               return send(200, { text: fs.readFileSync(abs, 'utf-8') });
+            }
+            if (req.method === 'DELETE') {
+              if (fs.existsSync(abs)) fs.unlinkSync(abs);
+              return send(200, { ok: true });
             }
             if (req.method === 'PUT') {
               const chunks = [];

@@ -27,6 +27,10 @@ export function styleVars(s: typeof styleData) {
     '--dark1': s.dark1,
     '--dark2': s.dark2,
     '--pad-max': `${s.pad}px`,
+    '--max-w': `${s.maxWidth ?? 1240}px`,
+    '--gap-max': `${s.gap ?? 32}px`,
+    '--sec-pb-max': `${s.sectionSpace ?? 120}px`,
+    '--media-ratio': s.mediaRatio ?? '16 / 9',
     '--radius': `${s.radius}px`,
   };
 }

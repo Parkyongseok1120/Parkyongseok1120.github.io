@@ -3,7 +3,7 @@
 //  - 미리보기에서 글자나 사진 자리를 누르면 오른쪽의 그 칸으로 간다.
 //  - 저장: 로컬(npm run dev)에서는 이 PC 의 파일을, 배포본에서는 GitHub 저장소를 고친다(backends.js).
 import { Marked } from './vendor/marked.esm.js';
-import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, styleVars } from './schema.js';
+import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js';
 import { detectLocal, makeLocal, makeGitHub } from './backends.js';
 import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js';
 import { passkeySupported, savedPasskey, forgetPasskey, lockWithPasskey, unlockWithPasskey, passkeyError } from './passkey.js';
@@ -21,12 +21,16 @@ const marked = new Marked({
 
 const TITLES_FILE = 'src/data/display-titles.generated.json';
 const LOGIN_KEY = 'portfolio-admin-login';
+const NAV_COLLAPSED_KEY = 'portfolio-admin-nav-collapsed';
 const MAX_UPLOAD = 25 * 1024 * 1024;
 
 const S = {
   backend: null,
-  docs: new Map(),     // id → { id, def, data, orig, origData, shown, isNew }
+  docs: new Map(),     // id → { id, def, data, orig, origData, shown, isNew, format }
+  deleted: new Map(),  // id → 삭제 예정인 기존 doc (저장 시 실제 삭제, 되돌리기로 복구)
   current: 'home',
+  navFilter: '',
+  navGroups: new Set(['pages', 'game', 'ai', 'research', 'blog', 'global']),
   uploads: new Map(),  // '/shots/이름' → { blob, url, saved }
   mode: 'edit',        // edit: 미리보기를 누르면 칸으로 감 / move: 링크를 따라감
   open: new Set(),     // 펼쳐 둔 묶음
@@ -65,7 +69,8 @@ const isVideo = (v) => /\.(mp4|webm)$/i.test(v ?? '');
 const fmtSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`);
 const isDirty = (d) => d.isNew || JSON.stringify(d.data) !== d.orig;
 const dirtyDocs = () => [...S.docs.values()].filter(isDirty);
-const docLabel = (d) => (d.id.startsWith('project/') ? d.data.title || d.id.slice(8) : d.def.label);
+const totalPending = () => dirtyDocs().length + S.deleted.size;
+const docLabel = (d) => (d.id.startsWith('project/') || d.id.startsWith('blog/') ? d.data.title || d.id.split('/')[1] : d.def.label);
 const docUrl = (d) => (d.def.url ? d.def.url(d.data) : null);
 
 function say(text, kind = '', link) {
@@ -75,10 +80,11 @@ function say(text, kind = '', link) {
 }
 
 /** 물어보는 창. buttons: [[값, 글자, 강조?]]. 누른 값을 돌려준다(Esc 는 마지막 버튼 값). */
-function ask(content, buttons) {
+function ask(content, buttons, { wide = false } = {}) {
   const dlg = $('#dlg');
+  dlg.classList.toggle('wide', wide);
   return new Promise((done) => {
-    const close = (v) => { dlg.close(); done(v); };
+    const close = (v) => { dlg.classList.remove('wide'); dlg.close(); done(v); };
     dlg.replaceChildren(
       h('div', { class: 'dbody' }, typeof content === 'string' ? content.split('\n').map((t) => h('p', { text: t })) : content),
       h('div', { class: 'dacts' }, buttons.map(([v, label, primary]) =>
@@ -99,13 +105,98 @@ async function loadDoc(id, def) {
   S.docs.set(id, { id, def, data, orig, origData: JSON.parse(orig), shown: JSON.parse(orig), isNew: false });
 }
 
+function unquoteYaml(s) {
+  const t = String(s ?? '').trim();
+  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
+    try { return t.startsWith('"') ? JSON.parse(t) : t.slice(1, -1).replace(/''/g, "'"); } catch { return t.slice(1, -1); }
+  }
+  return t;
+}
+
+function parseBlogMd(raw, slug) {
+  const text = String(raw ?? '').replace(/\r\n/g, '\n');
+  const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text);
+  const fm = m ? m[1] : '';
+  const body = m ? m[2].replace(/^\n+/, '') : text;
+  const lines = fm.split('\n');
+  let title = slug;
+  let date = new Date().toISOString().slice(0, 10);
+  let summary = '';
+  let cover = '';
+  let draft = false;
+  const tags = [];
+  let inTags = false;
+  for (const line of lines) {
+    if (inTags) {
+      const item = /^\s*-\s+(.+)$/.exec(line);
+      if (item) { tags.push(unquoteYaml(item[1])); continue; }
+      inTags = false;
+    }
+    const kv = /^([a-zA-Z0-9_-]+):\s*(.*)$/.exec(line);
+    if (!kv) continue;
+    const [, k, v] = kv;
+    if (k === 'title') title = unquoteYaml(v);
+    else if (k === 'date') date = unquoteYaml(v).slice(0, 10);
+    else if (k === 'summary') summary = unquoteYaml(v);
+    else if (k === 'cover') cover = unquoteYaml(v);
+    else if (k === 'draft') draft = unquoteYaml(v).toLowerCase() === 'true';
+    else if (k === 'tags') {
+      const trimmed = v.trim();
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        trimmed.slice(1, -1).split(',').map((x) => unquoteYaml(x)).filter(Boolean).forEach((x) => tags.push(x));
+      } else if (!trimmed) {
+        inTags = true;
+      } else {
+        tags.push(unquoteYaml(trimmed));
+      }
+    }
+  }
+  return { title, date, tags: tags.join(', '), summary, cover, draft, body };
+}
+
+function serializeBlogMd(d) {
+  const tags = String(d.tags ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+  const q = (v) => JSON.stringify(String(v ?? ''));
+  const fm = [
+    '---',
+    `title: ${q(d.title || '제목 없음')}`,
+    `date: ${(d.date || new Date().toISOString().slice(0, 10)).trim()}`,
+    `tags: [${tags.map(q).join(', ')}]`,
+    `summary: ${q(d.summary ?? '')}`,
+  ];
+  if (d.cover) fm.push(`cover: ${q(d.cover)}`);
+  fm.push(`draft: ${d.draft ? 'true' : 'false'}`);
+  fm.push('---', '');
+  return `${fm.join('\n')}\n${String(d.body ?? '').replace(/\r\n/g, '\n').trimEnd()}\n`;
+}
+
+function serializeDoc(d) {
+  return d.format === 'md' ? serializeBlogMd(d.data) : `${JSON.stringify(d.data, null, 2)}\n`;
+}
+
+async function loadBlogDoc(slug) {
+  const def = blogDoc(slug);
+  const raw = await S.backend.read(def.file);
+  if (raw == null) return;
+  const data = parseBlogMd(raw, slug);
+  const orig = JSON.stringify(data);
+  S.docs.set(`blog/${slug}`, { id: `blog/${slug}`, def, data, orig, origData: JSON.parse(orig), shown: JSON.parse(orig), isNew: false, format: 'md' });
+}
+
 async function loadAll() {
   S.docs.clear();
-  const slugs = (await S.backend.list('src/content/projects/')).filter((n) => n.endsWith('.json')).map((n) => n.slice(0, -5));
+  S.deleted.clear();
+  const [projFiles, blogFiles] = await Promise.all([
+    S.backend.list('src/content/projects/'),
+    S.backend.list('src/content/blog/').catch(() => []),
+  ]);
+  const slugs = projFiles.filter((n) => n.endsWith('.json')).map((n) => n.slice(0, -5));
+  const postSlugs = blogFiles.filter((n) => n.endsWith('.md')).map((n) => n.slice(0, -3));
   await Promise.all([
     ...Object.entries(DOCS).map(([id, def]) => loadDoc(id, def)),
     ...PAGE_IDS.map((id) => loadDoc(`page/${id}`, pageDoc(id))),
     ...slugs.map((s) => loadDoc(`project/${s}`, projectDoc(s))),
+    ...postSlugs.map((s) => loadBlogDoc(s)),
   ]);
   if (S.backend.kind === 'github') {
     const t = await S.backend.read(TITLES_FILE);
@@ -113,66 +204,344 @@ async function loadAll() {
   }
 }
 
-// ── 문서 고르기 ─────────────────────────────────────
-function projectIds() {
+// ── 왼쪽 사이드바 탐색 및 문서 고르기 ────────────────
+function projectIds(group) {
   const rank = { game: 0, research: 1, ai: 2 };
-  return [...S.docs.values()].filter((d) => d.id.startsWith('project/'))
+  return [...S.docs.values()]
+    .filter((d) => d.id.startsWith('project/') && (!group || d.data.group === group))
     .sort((a, b) => (rank[a.data.group] - rank[b.data.group]) || (a.data.order - b.data.order))
     .map((d) => d.id);
 }
 
-function renderDocSelect() {
-  const opt = (id) => {
-    const d = S.docs.get(id);
-    return d && h('option', { value: id, text: `${isDirty(d) ? '● ' : ''}${docLabel(d)}${d.data.draft ? ' (숨김)' : ''}` });
+function blogIds() {
+  return [...S.docs.values()]
+    .filter((d) => d.id.startsWith('blog/'))
+    .sort((a, b) => String(b.data.date ?? '').localeCompare(String(a.data.date ?? '')) || a.id.localeCompare(b.id))
+    .map((d) => d.id);
+}
+
+function docCategoryLabel(d) {
+  if (!d) return '';
+  if (d.id === 'home' || d.id.startsWith('page/')) return '화면';
+  if (d.id.startsWith('project/')) return { game: '게임 프로젝트', ai: 'AI 프로젝트', research: '개인 연구' }[d.data.group] ?? '프로젝트';
+  if (d.id.startsWith('blog/')) return '블로그 글';
+  return '사이트 설정';
+}
+
+function updateCrumb() {
+  const cur = S.docs.get(S.current);
+  const crumb = $('#crumb');
+  if (crumb && cur) {
+    crumb.replaceChildren(h('span', { class: 'cg', text: `${docCategoryLabel(cur)} /` }), h('span', { class: 'ct', text: docLabel(cur) }));
+  }
+  const live = $('#openLive');
+  if (live) {
+    const href = docUrl(cur) || framePath() || '/';
+    live.href = href;
+  }
+}
+
+function renderNav() {
+  const tree = $('#navtree');
+  if (!tree) return;
+  const q = S.navFilter.trim().toLowerCase();
+  const match = (text, extra = '') => !q || `${text} ${extra}`.toLowerCase().includes(q);
+
+  const navBtn = (id, label, { dirty = false, tag = '', active = false, sub = false, onclick } = {}) =>
+    h('button', {
+      type: 'button',
+      class: `ni${active ? ' active' : ''}${sub ? ' sub-item' : ''}`,
+      title: label,
+      onclick: onclick ?? (() => openDoc(id)),
+    },
+      dirty ? h('span', { class: 'ndot', title: '저장 안 한 변경 있음' }) : '',
+      h('span', { class: 'nl', text: label }),
+      tag ? h('span', { class: 'ntag', text: tag }) : '');
+
+  const groupBox = (key, title, items, { count, addGroup, onAdd, addLabel } = {}) => {
+    if (q && items.length === 0) return null;
+    const isOpen = !!q || S.navGroups.has(key);
+    const addBtn = (addGroup || onAdd)
+      ? h('button', {
+          type: 'button', class: 'ng-add', text: addLabel ?? '＋', title: `${title} 추가`,
+          onclick: (e) => { e.preventDefault(); e.stopPropagation(); if (onAdd) onAdd(); else newProject(addGroup); },
+        })
+      : '';
+    const d = h('details', { class: 'ng', open: isOpen },
+      h('summary', {},
+        h('span', { text: title }),
+        count != null ? h('span', { class: 'ncount', text: `(${count})` }) : '',
+        addBtn),
+      h('div', { class: 'ng-list' }, items));
+    d.addEventListener('toggle', () => {
+      if (q) return;
+      if (d.open) S.navGroups.add(key); else S.navGroups.delete(key);
+    });
+    return d;
   };
-  $('#doc').replaceChildren(
-    h('optgroup', { label: '화면' }, opt('home'), PAGE_IDS.map((p) => opt(`page/${p}`))),
-    h('optgroup', { label: '프로젝트' }, projectIds().map(opt), h('option', { value: '__new', text: '＋ 새 프로젝트…' })),
-    h('optgroup', { label: '공통' }, opt('site'), opt('style')),
-  );
-  $('#doc').value = S.current;
+
+  const docItem = (id, { reorderIds, sub = false } = {}) => {
+    const d = S.docs.get(id);
+    if (!d) return null;
+    const label = docLabel(d);
+    if (!match(label, `${d.id} ${d.data.summary ?? ''} ${d.data.tags ?? ''}`)) return null;
+    const tag = d.data.draft ? (id.startsWith('blog/') ? '초안' : '숨김') : d.isNew ? '새 글' : '';
+    const btn = navBtn(id, label, { dirty: isDirty(d), tag, active: S.current === id, sub });
+    if (!reorderIds || q || reorderIds.length < 2) return btn;
+    const idx = reorderIds.indexOf(id);
+    return h('div', { class: 'ni-row' },
+      btn,
+      h('span', { class: 'ni-ops' },
+        h('button', { type: 'button', text: '↑', title: '위로 이동', disabled: idx <= 0, onclick: (e) => { e.stopPropagation(); moveProject(id, -1); } }),
+        h('button', { type: 'button', text: '↓', title: '아래로 이동', disabled: idx >= reorderIds.length - 1, onclick: (e) => { e.stopPropagation(); moveProject(id, 1); } })));
+  };
+
+  const pageItems = ['home', ...PAGE_IDS.map((p) => `page/${p}`)].map((id) => docItem(id)).filter(Boolean);
+  const gameIds = projectIds('game');
+  const aiIds = projectIds('ai');
+  const researchIds = projectIds('research');
+  const bIds = blogIds();
+  const gameItems = gameIds.map((id) => docItem(id, { reorderIds: gameIds })).filter(Boolean);
+  const aiItems = aiIds.map((id) => docItem(id, { reorderIds: aiIds })).filter(Boolean);
+  const researchItems = researchIds.map((id) => docItem(id, { reorderIds: researchIds })).filter(Boolean);
+  const postItems = bIds.map((id) => docItem(id, { sub: true })).filter(Boolean);
+
+  const globalItems = ['site', 'style'].map((id) => docItem(id)).filter(Boolean);
+
+  const groups = [
+    groupBox('pages', '화면', pageItems, { count: pageItems.length }),
+    groupBox('game', '게임 프로젝트', gameItems, { count: gameIds.length, addGroup: 'game' }),
+    groupBox('ai', 'AI 프로젝트', aiItems, { count: aiIds.length, addGroup: 'ai' }),
+    (researchIds.length > 0 || !q)
+      ? groupBox('research', '개인 연구', researchItems.length ? researchItems : [
+          h('button', { type: 'button', class: 'ni action', text: '＋ 개인 연구 추가', onclick: () => newProject('research') }),
+        ], { count: researchIds.length, addGroup: 'research' })
+      : null,
+    groupBox('blog', '블로그 글', [
+      ...postItems,
+      !q ? h('button', { type: 'button', class: 'ni action', text: '＋ 새 블로그 글 작성', onclick: () => newBlogPost() }) : null,
+    ].filter(Boolean), { count: bIds.length, onAdd: () => newBlogPost() }),
+    groupBox('global', '사이트 설정', globalItems),
+  ].filter(Boolean);
+
+  if (groups.length === 0) {
+    tree.replaceChildren(h('p', { class: 'navempty', text: `"${S.navFilter}"와 일치하는 문서가 없습니다.` }));
+  } else {
+    tree.replaceChildren(...groups);
+  }
+  updateCrumb();
 }
 
 function updateStatus() {
-  const n = dirtyDocs().length;
+  const n = totalPending();
   $('#save').disabled = n === 0 || S.busy;
   $('#discard').disabled = n === 0 || S.busy;
-  $('#dirty').textContent = n ? `저장 안 한 문서 ${n}개` : '';
-  renderDocSelect();
+  const parts = [];
+  if (dirtyDocs().length) parts.push(`수정 ${dirtyDocs().length}`);
+  if (S.deleted.size) parts.push(`삭제 ${S.deleted.size}`);
+  $('#dirty').textContent = parts.length ? `저장 대기 (${parts.join(' · ')})` : '';
+  renderNav();
 }
 
 function openDoc(id, { navigate = true } = {}) {
   const doc = S.docs.get(id);
   if (!doc) return;
   S.current = id;
-  $('#doc').value = id;
+  renderNav();
   renderPanel();
   const url = docUrl(doc);
-  if (navigate && url && !doc.isNew && framePath() !== url) $('#frame').src = url;
+  if (navigate && url && !doc.isNew && framePath() !== url) frame().src = url;
+  updateCrumb();
 }
 
-async function newProject() {
+async function newBlogPost() {
+  const today = new Date().toISOString().slice(0, 10);
+  const slug = h('input', { type: 'text', placeholder: `${today}-post-slug` });
+  const title = h('input', { type: 'text', placeholder: '새 블로그 글 제목' });
+  const form = h('div', { class: 'dform' },
+    h('h3', { text: '새 블로그 글' }),
+    h('label', {}, h('span', { text: '주소에 쓸 이름(영문 소문자, 숫자, -)' }), slug),
+    h('label', {}, h('span', { text: '제목' }), title));
+  if (await ask(form, [['ok', '만들기', true], ['cancel', '취소']]) !== 'ok') return;
+  const s = slug.value.trim();
+  if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(s) || S.docs.has(`blog/${s}`) || S.deleted.has(`blog/${s}`)) {
+    return tell('주소에 쓸 이름은 영문 소문자·숫자·- 로 2자 이상이어야 하고, 이미 있는 이름은 쓸 수 없습니다.');
+  }
+  const data = blankBlog(title.value.trim() || s);
+  S.docs.set(`blog/${s}`, { id: `blog/${s}`, def: blogDoc(s), data, orig: '', origData: {}, shown: {}, isNew: true, format: 'md' });
+  S.navGroups.add('blog');
+  updateStatus();
+  openDoc(`blog/${s}`, { navigate: false });
+  say('새 블로그 글을 만들었습니다(초안). 저장하면 미리보기와 목록에 반영됩니다.');
+}
+
+async function newProject(defaultGroup = 'game') {
   const slug = h('input', { type: 'text', placeholder: 'my-project' });
   const title = h('input', { type: 'text', placeholder: '프로젝트 이름' });
   const group = h('select', {}, h('option', { value: 'game', text: '게임 프로젝트' }), h('option', { value: 'ai', text: 'AI 프로젝트' }), h('option', { value: 'research', text: '개인 연구' }));
+  group.value = defaultGroup;
   const form = h('div', { class: 'dform' },
     h('h3', { text: '새 프로젝트' }),
     h('label', {}, h('span', { text: '주소에 쓸 이름(영문 소문자, 숫자, -)' }), slug),
     h('label', {}, h('span', { text: '제목' }), title),
     h('label', {}, h('span', { text: '묶음' }), group));
-  if (await ask(form, [['ok', '만들기', true], ['cancel', '취소']]) !== 'ok') return renderDocSelect();
+  if (await ask(form, [['ok', '만들기', true], ['cancel', '취소']]) !== 'ok') return renderNav();
   const s = slug.value.trim();
   if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(s) || S.docs.has(`project/${s}`)) {
     await tell('주소에 쓸 이름은 영문 소문자·숫자·- 로 2자 이상이어야 하고, 이미 있는 이름은 쓸 수 없습니다.');
-    return renderDocSelect();
+    return renderNav();
   }
   const order = projectIds().length + 1;
   const data = blankProject(title.value.trim() || s, group.value, order);
   S.docs.set(`project/${s}`, { id: `project/${s}`, def: projectDoc(s), data, orig: '', origData: {}, shown: {}, isNew: true });
+  S.navGroups.add(group.value);
   updateStatus();
   openDoc(`project/${s}`, { navigate: false });
   say('새 프로젝트는 저장한 뒤에 미리보기에 나옵니다.');
+}
+
+function moveProject(id, dir) {
+  const doc = S.docs.get(id);
+  if (!doc || !id.startsWith('project/')) return;
+  const siblings = projectIds(doc.data.group);
+  const idx = siblings.indexOf(id);
+  const nextIdx = idx + dir;
+  if (idx < 0 || nextIdx < 0 || nextIdx >= siblings.length) return;
+  siblings.splice(nextIdx, 0, siblings.splice(idx, 1)[0]);
+  siblings.forEach((pid, i) => { S.docs.get(pid).data.order = i + 1; });
+  updateStatus();
+  renderPanel();
+  say('프로젝트 순서를 바꿨습니다. 저장하면 사이트에 반영됩니다.');
+}
+
+function toggleProjectDraft(id) {
+  const doc = S.docs.get(id);
+  if (!doc) return;
+  doc.data.draft = !doc.data.draft;
+  updateStatus();
+  renderPanel();
+  say(doc.data.draft ? `"${docLabel(doc)}" 을 숨김(초안) 상태로 바꿨습니다. 저장 시 반영됩니다.` : `"${docLabel(doc)}" 을 공개 상태로 바꿨습니다. 저장 시 반영됩니다.`);
+}
+
+async function duplicateProject(id) {
+  const src = S.docs.get(id);
+  if (!src) return;
+  const baseSlug = id.slice(8);
+  const slug = h('input', { type: 'text', value: `${baseSlug}-copy`, placeholder: 'my-project-copy' });
+  const title = h('input', { type: 'text', value: `${src.data.title || baseSlug} (복사본)` });
+  const group = h('select', {},
+    h('option', { value: 'game', text: '게임 프로젝트' }),
+    h('option', { value: 'ai', text: 'AI 프로젝트' }),
+    h('option', { value: 'research', text: '개인 연구' }));
+  group.value = src.data.group || 'game';
+  const form = h('div', { class: 'dform' },
+    h('h3', { text: '프로젝트 복제' }),
+    h('label', {}, h('span', { text: '새 주소 이름(영문 소문자, 숫자, -)' }), slug),
+    h('label', {}, h('span', { text: '새 제목' }), title),
+    h('label', {}, h('span', { text: '묶음' }), group));
+  if (await ask(form, [['ok', '복제', true], ['cancel', '취소']]) !== 'ok') return;
+  const s = slug.value.trim();
+  if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(s) || S.docs.has(`project/${s}`) || S.deleted.has(`project/${s}`)) {
+    return tell('주소에 쓸 이름은 영문 소문자·숫자·- 로 2자 이상이어야 하고, 이미 있는 이름은 쓸 수 없습니다.');
+  }
+  const cloned = structuredClone(src.data);
+  cloned.title = title.value.trim() || s;
+  cloned.group = group.value;
+  cloned.order = projectIds(group.value).length + 1;
+  cloned.draft = true;
+  S.docs.set(`project/${s}`, { id: `project/${s}`, def: projectDoc(s), data: cloned, orig: '', origData: {}, shown: {}, isNew: true });
+  S.navGroups.add(group.value);
+  updateStatus();
+  openDoc(`project/${s}`, { navigate: false });
+  say('프로젝트를 복제했습니다(숨김 상태). 저장하면 파일이 생성됩니다.');
+}
+
+async function deleteDoc(id) {
+  const doc = S.docs.get(id);
+  if (!doc) return;
+  const label = docLabel(doc);
+  const ok = await ask(
+    `"${label}" 을 삭제할까요?\n${doc.isNew ? '아직 저장하지 않은 문서이므로 즉시 목록에서 제거됩니다.' : `저장 버튼을 누르면 파일(${doc.def.file})이 삭제됩니다. 저장 전에는 "되돌리기"로 취소할 수 있습니다.`}`,
+    [['ok', '삭제', true], ['cancel', '취소']],
+  );
+  if (ok !== 'ok') return;
+  if (!doc.isNew) S.deleted.set(id, doc);
+  S.docs.delete(id);
+  const fallback = id.startsWith('project/')
+    ? (doc.data.group === 'ai' ? 'page/ai' : 'page/projects')
+    : id.startsWith('blog/') ? 'page/blog' : 'home';
+  updateStatus();
+  openDoc(S.docs.has(fallback) ? fallback : 'home');
+  say(doc.isNew ? `"${label}" 을 제거했습니다.` : `"${label}" 삭제가 대기 중입니다. 저장하면 반영됩니다.`);
+}
+
+function renderPanelExtra(doc) {
+  const box = $('#panelExtra');
+  if (!box) return;
+  if (doc.id === 'page/projects' || doc.id === 'page/ai') {
+    const groups = doc.id === 'page/ai'
+      ? [['AI 프로젝트', 'ai']]
+      : [['게임 프로젝트', 'game'], ['개인 연구', 'research'], ['AI 프로젝트', 'ai']];
+    const blocks = [];
+    for (const [gLabel, gKey] of groups) {
+      const ids = projectIds(gKey);
+      if (ids.length === 0 && doc.id === 'page/projects' && gKey === 'research') continue;
+      blocks.push(h('div', { class: 'relbox' },
+        h('h3', {},
+          h('span', { text: `${gLabel} (${ids.length})` }),
+          h('button', { type: 'button', class: 'mini', text: '＋ 추가', onclick: () => newProject(gKey) })),
+        h('div', { class: 'rellist' }, ids.map((pid, idx) => {
+          const p = S.docs.get(pid);
+          return h('div', { class: 'relrow' },
+            h('button', { type: 'button', class: 'relcard', onclick: () => openDoc(pid) },
+              h('span', { class: 'rt' },
+                h('b', { text: `${isDirty(p) ? '● ' : ''}${docLabel(p)}${p.data.draft ? ' (숨김)' : ''}` }),
+                h('small', { text: p.data.summary || `${p.data.period} · ${p.data.stack}` })),
+              h('span', { class: 'ra', text: '→' })),
+            h('div', { class: 'relops' },
+              h('button', { type: 'button', class: 'mini', text: '↑', title: '위로 이동', disabled: idx === 0, onclick: () => moveProject(pid, -1) }),
+              h('button', { type: 'button', class: 'mini', text: '↓', title: '아래로 이동', disabled: idx === ids.length - 1, onclick: () => moveProject(pid, 1) })),
+            h('div', { class: 'relops' },
+              h('button', {
+                type: 'button',
+                class: `pillbtn ${p.data.draft ? 'hid' : 'pub'}`,
+                text: p.data.draft ? '숨김' : '공개',
+                title: '클릭해 공개/숨김 전환',
+                onclick: () => toggleProjectDraft(pid),
+              })));
+        }))));
+    }
+    box.replaceChildren(...blocks);
+    return;
+  }
+  if (doc.id === 'page/blog') {
+    const bIds = blogIds();
+    box.replaceChildren(h('div', { class: 'relbox' },
+      h('h3', {},
+        h('span', { text: `블로그 글 (${bIds.length})` }),
+        h('span', { class: 'tools' },
+          h('button', { type: 'button', class: 'mini', text: '＋ 새 글', onclick: () => newBlogPost() }),
+          h('a', { class: 'sublink', href: './posts/', target: '_blank', rel: 'noopener', text: 'CMS ↗' }))),
+      h('div', { class: 'rellist' }, bIds.map((bid) => {
+        const b = S.docs.get(bid);
+        return h('div', { class: 'relrow' },
+          h('button', { type: 'button', class: 'relcard', onclick: () => openDoc(bid) },
+            h('span', { class: 'rt' },
+              h('b', { text: `${isDirty(b) ? '● ' : ''}${docLabel(b)}${b.data.draft ? ' (초안)' : ''}` }),
+              h('small', { text: [b.data.date, b.data.tags].filter(Boolean).join(' · ') || bid.slice(5) })),
+            h('span', { class: 'ra', text: '→' })),
+          h('div', { class: 'relops' },
+            h('button', {
+              type: 'button',
+              class: `pillbtn ${b.data.draft ? 'hid' : 'pub'}`,
+              text: b.data.draft ? '초안' : '공개',
+              title: '클릭해 공개/초안 전환',
+              onclick: () => toggleProjectDraft(bid),
+            })));
+      }))));
+    return;
+  }
+  box.replaceChildren();
 }
 
 // ── 오른쪽 칸 그리기 ────────────────────────────────
@@ -180,12 +549,34 @@ function renderPanel() {
   const doc = S.docs.get(S.current);
   const panel = $('.panel');
   const top = panel.scrollTop;
+  const actions = doc.id.startsWith('project/')
+    ? h('div', { class: 'pacts' },
+        h('button', {
+          type: 'button',
+          class: `pillbtn ${doc.data.draft ? 'hid' : 'pub'}`,
+          text: doc.data.draft ? '숨김(초안) · 클릭해 공개' : '공개 중 · 클릭해 숨김',
+          onclick: () => toggleProjectDraft(doc.id),
+        }),
+        h('button', { type: 'button', class: 'mini', text: '복제', onclick: () => duplicateProject(doc.id) }),
+        h('button', { type: 'button', class: 'mini danger', text: '삭제', onclick: () => deleteDoc(doc.id) }))
+    : doc.id.startsWith('blog/')
+      ? h('div', { class: 'pacts' },
+          h('button', {
+            type: 'button',
+            class: `pillbtn ${doc.data.draft ? 'hid' : 'pub'}`,
+            text: doc.data.draft ? '초안 · 클릭해 공개' : '공개 중 · 클릭해 초안',
+            onclick: () => toggleProjectDraft(doc.id),
+          }),
+          h('button', { type: 'button', class: 'mini danger', text: '삭제', onclick: () => deleteDoc(doc.id) }))
+      : '';
   $('#panelHead').replaceChildren(
     h('h2', { text: docLabel(doc) }),
     h('p', { class: 'file', text: doc.def.file }),
+    actions,
     doc.isNew ? h('p', { class: 'note', text: '아직 저장하지 않은 새 문서입니다.' }) : '',
   );
   $('#form').replaceChildren(...doc.def.fields.map((f) => renderField(doc, f, '')));
+  renderPanelExtra(doc);
   panel.scrollTop = top;
 }
 
@@ -213,6 +604,70 @@ function setValue(doc, path, value) {
   applyRef(ref);
 }
 
+function applyMdEdit(ta, fn) {
+  const s = ta.selectionStart ?? ta.value.length;
+  const e = ta.selectionEnd ?? ta.value.length;
+  const sel = ta.value.slice(s, e);
+  const res = fn(sel, ta.value, s, e);
+  if (!res) return;
+  ta.value = ta.value.slice(0, s) + res.text + ta.value.slice(e);
+  const start = s + (res.selStart ?? res.text.length);
+  const end = s + (res.selEnd ?? res.text.length);
+  ta.focus();
+  ta.setSelectionRange(start, end);
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function renderMdToolbar(doc, path, ta) {
+  const wrap = (pre, post, fallback) => () => applyMdEdit(ta, (sel) => {
+    const inner = sel || fallback;
+    return { text: `${pre}${inner}${post}`, selStart: pre.length, selEnd: pre.length + inner.length };
+  });
+  const linePrefix = (prefix, fallback) => () => applyMdEdit(ta, (sel) => {
+    const src = sel || fallback;
+    const out = src.split('\n').map((l) => `${prefix}${l}`).join('\n');
+    return { text: out, selStart: prefix.length, selEnd: out.length };
+  });
+  const insertTable = () => applyMdEdit(ta, () => {
+    const tbl = '\n| 항목 | 내용 | 비고 |\n|---|---|---|\n|  |  |  |\n';
+    return { text: tbl, selStart: tbl.length, selEnd: tbl.length };
+  });
+  const insertCode = () => applyMdEdit(ta, (sel) => {
+    if (sel.includes('\n')) {
+      const pre = '```cpp\n';
+      const post = '\n```';
+      return { text: `${pre}${sel}${post}`, selStart: pre.length, selEnd: pre.length + sel.length };
+    }
+    const inner = sel || 'code';
+    return { text: `\`${inner}\``, selStart: 1, selEnd: 1 + inner.length };
+  });
+  const insertLink = () => applyMdEdit(ta, (sel) => {
+    const label = sel || '링크 글자';
+    const text = `[${label}](https://)`;
+    return { text, selStart: label.length + 3, selEnd: text.length - 1 };
+  });
+  const insertMedia = async () => {
+    const picked = await openMediaLibrary('image', { doc, path });
+    if (!picked) return;
+    const name = picked.split('/').pop().replace(/\.[^.]+$/, '');
+    applyMdEdit(ta, (sel) => {
+      const alt = sel || name;
+      const text = `![${alt}](${picked})`;
+      return { text, selStart: 2, selEnd: 2 + alt.length };
+    });
+  };
+  const btn = (label, title, onclick) => h('button', { type: 'button', text: label, title, onclick });
+  return h('div', { class: 'mdbar', role: 'toolbar', 'aria-label': 'Markdown 서식' },
+    btn('H2', '구역 제목 (##)', linePrefix('## ', '소제목')),
+    btn('H3', '작은 제목 (###)', linePrefix('### ', '작은 제목')),
+    btn('B', '굵게', wrap('**', '**', '굵은 글자')),
+    btn('코드', '인라인 코드 / 코드 블록', insertCode),
+    btn('목록', '글머리 목록', linePrefix('- ', '항목')),
+    btn('표', '표 삽입', insertTable),
+    btn('링크', '링크 삽입', insertLink),
+    btn('사진', '미디어 라이브러리에서 이미지 삽입', insertMedia));
+}
+
 function renderInput(doc, f, path) {
   const ref = `${doc.id}:${path}`;
   const val = getAt(doc.data, path);
@@ -221,7 +676,11 @@ function renderInput(doc, f, path) {
   if (f.type === 'file') return renderFile(doc, f, path);
   if (f.type === 'text') {
     ctl = h('input', { type: 'text', value: val ?? '', oninput: (e) => set(e.target.value) });
-  } else if (f.type === 'area' || f.type === 'md' || f.type === 'code') {
+  } else if (f.type === 'md') {
+    const ta = h('textarea', { rows: f.rows ?? 7, value: val ?? '', spellcheck: false, oninput: (e) => set(e.target.value) });
+    ta.dataset.ref = ref;
+    ctl = h('div', { class: 'mdwrap' }, renderMdToolbar(doc, path, ta), ta);
+  } else if (f.type === 'area' || f.type === 'code') {
     ctl = h('textarea', { rows: f.rows ?? 3, value: val ?? '', spellcheck: false, class: f.type === 'code' ? 'mono' : '', oninput: (e) => set(e.target.value) });
   } else if (f.type === 'num') {
     const range = h('input', { type: 'range', min: f.min, max: f.max, step: f.step, value: val ?? f.min });
@@ -343,6 +802,124 @@ async function addUpload(doc, f, path, file) {
   return { sitePath, info: `${fmtSize(blob.size)}${note}` };
 }
 
+function mediaKind(p) {
+  if (/\.pdf$/i.test(p)) return 'pdf';
+  if (isVideo(p)) return 'video';
+  return 'image';
+}
+
+async function listAllMedia() {
+  const remote = await S.backend.list('public/shots/').catch(() => []);
+  const set = new Set(remote.filter((n) => !n.startsWith('.') && EXT_OK.includes((n.split('.').pop() ?? '').toLowerCase())).map((n) => `/shots/${n}`));
+  for (const p of S.uploads.keys()) set.add(p);
+  return [...set].sort((a, b) => a.localeCompare(b));
+}
+
+/** 미디어 라이브러리 창. acceptKind('image'|'media'|'pdf'|'all'), onPick 모드이면 고른 경로 문자열을 돌려준다. */
+async function openMediaLibrary(acceptKind = 'all', { doc, path, browseOnly = false } = {}) {
+  const allowedKinds = acceptKind === 'all' ? ['image', 'video', 'pdf'] : ACCEPT[acceptKind]?.kinds ?? ['image', 'video', 'pdf'];
+  let items = await listAllMedia();
+  let filter = '';
+  let kindTab = 'all';
+  const dlg = $('#dlg');
+  const grid = h('div', { class: 'mlib-grid' });
+  const msg = h('small', { class: 'info' });
+  const search = h('input', { type: 'search', placeholder: '파일 이름 검색…' });
+  const uploadInput = h('input', {
+    type: 'file',
+    accept: acceptKind === 'all' ? 'image/png,image/jpeg,image/webp,image/avif,video/mp4,video/webm,application/pdf' : ACCEPT[acceptKind].attr,
+    hidden: true,
+  });
+
+  return new Promise((done) => {
+    const finish = (v) => { dlg.classList.remove('wide'); dlg.close(); done(v); };
+
+    const draw = () => {
+      const q = filter.trim().toLowerCase();
+      const shown = items.filter((p) => {
+        const k = mediaKind(p);
+        if (!allowedKinds.includes(k)) return false;
+        if (kindTab !== 'all' && k !== kindTab) return false;
+        return !q || p.toLowerCase().includes(q);
+      });
+      if (shown.length === 0) {
+        grid.replaceChildren(h('div', { class: 'mlib-empty', text: '표시할 파일이 없습니다. 위 "＋ 파일 올리기"로 추가하세요.' }));
+        return;
+      }
+      grid.replaceChildren(...shown.map((p) => {
+        const k = mediaKind(p);
+        let thumb;
+        if (k === 'pdf') thumb = h('span', { text: 'PDF' });
+        else if (k === 'video') thumb = h('video', { src: mediaSrc(p), muted: true, playsInline: true, preload: 'metadata' });
+        else { thumb = h('img', { src: mediaSrc(p), alt: '', loading: 'lazy' }); rawFallback(thumb, p); }
+        const name = p.split('/').pop();
+        return h('button', {
+          type: 'button',
+          class: 'mlib-item',
+          title: p,
+          onclick: async () => {
+            if (browseOnly) {
+              try { await navigator.clipboard.writeText(p); msg.textContent = `경로 복사됨: ${p}`; } catch { msg.textContent = p; }
+              return;
+            }
+            finish(p);
+          },
+        },
+          h('div', { class: 'mlib-thumb' }, thumb),
+          h('span', { class: 'mlib-name', text: name }));
+      }));
+    };
+
+    search.addEventListener('input', () => { filter = search.value; draw(); });
+    uploadInput.addEventListener('change', async () => {
+      const file = uploadInput.files[0];
+      uploadInput.value = '';
+      if (!file) return;
+      try {
+        msg.textContent = '올릴 준비를 하는 중…';
+        const fk = file.type === 'application/pdf' ? 'pdf' : file.type.startsWith('video/') ? 'media' : 'image';
+        const up = await addUpload(doc ?? S.docs.get(S.current), { accept: acceptKind === 'all' ? fk : acceptKind }, path ?? 'shot', file);
+        items = await listAllMedia();
+        msg.textContent = `준비됨: ${up.sitePath} (${up.info})`;
+        if (!browseOnly) return finish(up.sitePath);
+        draw();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    });
+
+    const tabs = allowedKinds.length > 1
+      ? h('div', { class: 'seg' }, [['all', '전체'], ['image', '사진'], ['video', '영상'], ['pdf', 'PDF']]
+          .filter(([k]) => k === 'all' || allowedKinds.includes(k))
+          .map(([k, label]) => {
+            const b = h('button', { type: 'button', text: label, 'aria-pressed': String(k === 'all') });
+            b.addEventListener('click', () => {
+              kindTab = k;
+              b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+              draw();
+            });
+            return b;
+          }))
+      : '';
+
+    dlg.classList.add('wide');
+    dlg.replaceChildren(
+      h('div', { class: 'dbody' },
+        h('div', { class: 'mlib-head' },
+          h('h3', { text: browseOnly ? '미디어 라이브러리 (클릭해 경로 복사)' : '미디어 라이브러리에서 고르기' }),
+          h('button', { type: 'button', class: 'primary', text: '＋ 파일 올리기', onclick: () => uploadInput.click() }),
+          uploadInput),
+        h('div', { class: 'mlib-head' }, search, tabs),
+        msg,
+        grid),
+      h('div', { class: 'dacts' }, h('button', { type: 'button', text: '닫기', onclick: () => finish(null) })),
+    );
+    dlg.oncancel = (ev) => { ev.preventDefault(); finish(null); };
+    draw();
+    dlg.showModal();
+  });
+}
+
 function renderFile(doc, f, path) {
   const ref = `${doc.id}:${path}`;
   const thumb = h('div', { class: 'thumb' });
@@ -381,6 +958,13 @@ function renderFile(doc, f, path) {
       box,
       h('div', { class: 'fbtn' },
         h('button', { type: 'button', text: '파일 선택', onclick: () => picker.click() }),
+        h('button', {
+          type: 'button', text: '라이브러리',
+          onclick: async () => {
+            const picked = await openMediaLibrary(f.accept, { doc, path });
+            if (picked) { info.textContent = '라이브러리에서 선택했습니다.'; set(picked); }
+          },
+        }),
         h('button', { type: 'button', text: '비우기', onclick: () => { info.textContent = ''; set(''); } })),
       picker)),
     info, f.help ? h('small', { text: f.help }) : '');
@@ -430,14 +1014,18 @@ function onFrameLoad() {
   d.addEventListener('click', onFrameClick, true);
   applyAll();
   if (S.scrollY != null) { frame().contentWindow.scrollTo(0, S.scrollY); S.scrollY = null; }
-  // 미리보기에서 다른 페이지로 갔으면 오른쪽도 그 문서로 바꾼다
+  // 미리보기에서 다른 페이지로 갔으면 오른쪽과 왼쪽 목록도 그 문서로 바꾼다
   const here = framePath();
   const hit = [...S.docs.values()].find((x) => !x.isNew && docUrl(x) === here);
   if (hit && hit.id !== S.current && S.current !== 'site' && S.current !== 'style') openDoc(hit.id, { navigate: false });
+  else updateCrumb();
 }
 
 function onFrameClick(ev) {
   if (S.mode !== 'edit') return;
+  const link = ev.target.closest?.('a[href]');
+  // Ctrl 또는 Alt 를 누른 채 링크를 클릭하면 편집 모드에서도 바로 페이지 이동
+  if (link && (ev.ctrlKey || ev.metaKey || ev.altKey) && !link.getAttribute('href').startsWith('#')) return;
   const target = ev.target.closest?.('[data-e],[data-e-img]');
   if (target) {
     ev.preventDefault();
@@ -445,10 +1033,9 @@ function onFrameClick(ev) {
     focusRef(target.dataset.e ?? target.dataset.eImg);
     return;
   }
-  const link = ev.target.closest?.('a[href]');
   if (link && !link.getAttribute('href').startsWith('#')) {
     ev.preventDefault();
-    say('링크를 따라가려면 위에서 "이동"을 고르세요.');
+    say('다른 페이지로 가려면 왼쪽 목록에서 고르거나, Ctrl+클릭 / 위 "이동" 모드를 쓰세요.');
   }
 }
 
@@ -657,10 +1244,14 @@ function setBusy(on, text) {
 
 async function save() {
   const dirty = dirtyDocs();
-  if (S.busy || dirty.length === 0) return;
+  const dels = [...S.deleted.values()];
+  if (S.busy || (dirty.length === 0 && dels.length === 0)) return;
   setBusy(true, '저장하는 중…');
   try {
-    const files = dirty.map((d) => ({ path: d.def.file, text: `${JSON.stringify(d.data, null, 2)}\n` }));
+    const files = [
+      ...dirty.map((d) => ({ path: d.def.file, text: serializeDoc(d) })),
+      ...dels.map((d) => ({ path: d.def.file, delete: true })),
+    ];
     const everything = JSON.stringify([...S.docs.values()].map((d) => d.data));
     const ups = [...S.uploads].filter(([p, u]) => !u.saved && everything.includes(`"${p}"`));
     files.unshift(...ups.map(([p, u]) => ({ path: `public${p}`, blob: u.blob })));
@@ -670,7 +1261,10 @@ async function save() {
       if (titles === 'cancel') return say('저장하지 않았습니다.');
       if (titles) files.push({ path: titles.path, text: titles.text });
     }
-    const res = await S.backend.commit(files, `관리자 화면에서 수정: ${dirty.map(docLabel).join(', ')}`);
+    const summaryParts = [];
+    if (dirty.length) summaryParts.push(`수정: ${dirty.map(docLabel).join(', ')}`);
+    if (dels.length) summaryParts.push(`삭제: ${dels.map(docLabel).join(', ')}`);
+    const res = await S.backend.commit(files, `관리자 화면에서 ${summaryParts.join(' / ')}`);
     const local = S.backend.kind === 'local';
     for (const d of dirty) {
       d.orig = JSON.stringify(d.data);
@@ -678,6 +1272,7 @@ async function save() {
       d.isNew = false;
       if (local) d.shown = JSON.parse(d.orig); // GitHub 쪽은 사이트가 다시 만들어질 때까지 미리보기에 계속 덧그린다
     }
+    S.deleted.clear();
     for (const [p, u] of ups) {
       u.saved = true;
       // 이 PC 에 저장했으면 진짜 파일이 있으니 임시 주소를 버린다. GitHub 쪽은 사이트에 반영될 때까지 임시 주소로 보여 준다.
@@ -702,12 +1297,19 @@ async function save() {
 
 async function discard() {
   const dirty = dirtyDocs();
-  if (dirty.length === 0) return;
-  if (await ask(`저장하지 않은 변경(${dirty.map(docLabel).join(', ')})을 버릴까요?`, [['ok', '버리기', true], ['cancel', '취소']]) !== 'ok') return;
+  const dels = [...S.deleted.values()];
+  if (dirty.length === 0 && dels.length === 0) return;
+  const names = [...dirty.map(docLabel), ...dels.map((d) => `${docLabel(d)}(삭제)`)];
+  if (await ask(`저장하지 않은 변경(${names.join(', ')})을 버릴까요?`, [['ok', '버리기', true], ['cancel', '취소']]) !== 'ok') return;
   for (const d of dirty) {
     if (d.isNew) S.docs.delete(d.id);
     else d.data = JSON.parse(d.orig);
   }
+  for (const d of dels) {
+    d.data = JSON.parse(d.orig);
+    S.docs.set(d.id, d);
+  }
+  S.deleted.clear();
   S.stale.clear();
   if (!S.docs.has(S.current)) S.current = 'home';
   updateStatus();
@@ -718,8 +1320,19 @@ async function discard() {
 }
 
 // ── 시작 ────────────────────────────────────────────
+function setNavCollapsed(collapsed) {
+  $('#split').classList.toggle('nav-collapsed', collapsed);
+  $('#navToggle').setAttribute('aria-pressed', String(!collapsed));
+  try { localStorage.setItem(NAV_COLLAPSED_KEY, collapsed ? '1' : '0'); } catch { /* ignore */ }
+}
+
 function wire() {
-  $('#doc').addEventListener('change', (e) => (e.target.value === '__new' ? newProject() : openDoc(e.target.value)));
+  const initCollapsed = (() => { try { return localStorage.getItem(NAV_COLLAPSED_KEY) === '1'; } catch { return false; } })();
+  setNavCollapsed(initCollapsed);
+  $('#navToggle').addEventListener('click', () => setNavCollapsed(!$('#split').classList.contains('nav-collapsed')));
+  $('#navFilter').addEventListener('input', (e) => { S.navFilter = e.target.value; renderNav(); });
+  $('#openMedia').addEventListener('click', () => openMediaLibrary('all', { browseOnly: true }));
+  $('#reloadPreview').addEventListener('click', reloadFrame);
   $('#save').addEventListener('click', save);
   $('#discard').addEventListener('click', discard);
   $('#slots').addEventListener('change', syncFrameFlags);
@@ -739,7 +1352,7 @@ function wire() {
     if (el && el.getClientRects().length) { el.scrollIntoView({ block: 'nearest' }); flash(el, frame().contentWindow); }
   });
   addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
-  addEventListener('beforeunload', (e) => { if (dirtyDocs().length) e.preventDefault(); });
+  addEventListener('beforeunload', (e) => { if (totalPending()) e.preventDefault(); });
   // 로그아웃은 이 탭의 로그인만 끝낸다. 패스키로 잠가 둔 토큰은 남아서 다음에 패스키로 다시 들어온다.
   $('#logout').addEventListener('click', () => {
     sessionStorage.removeItem(LOGIN_KEY);

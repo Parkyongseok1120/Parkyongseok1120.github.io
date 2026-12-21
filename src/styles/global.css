@@ -27,8 +27,11 @@
   --radius: 8px;
   --pad: clamp(20px, 4vw, var(--pad-max));
   --max-w: 1240px;
+  --gap-max: 32px;
+  --sec-pb-max: 120px;
+  --media-ratio: 16 / 9;
   --gutter: max(var(--pad), calc((100% - var(--max-w)) / 2));
-  --gap: clamp(16px, 2.4vw, 32px);
+  --gap: clamp(16px, 2.4vw, var(--gap-max));
   --font: "NanumSquare Neo", "NanumSquare Neo Rest", "Malgun Gothic", system-ui, sans-serif;
   --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
   --h2: calc(clamp(26px, 2.6vw, 40px) * var(--k-h2));
@@ -66,7 +69,7 @@ button { font: inherit; color: inherit; }
 @view-transition { navigation: auto; }
 
 /* ── 구역 ─────────────────────────────────────────── */
-.sec { position: relative; padding: 0 var(--gutter) clamp(72px, 9vw, 130px); background: var(--bg); color: var(--fg); }
+.sec { position: relative; padding: 0 var(--gutter) clamp(56px, 8vw, var(--sec-pb-max)); background: var(--bg); color: var(--fg); }
 .sec[data-tone="light"] { --bg: #fff; --fg: #000; --sub: #5c5c5c; --line: rgba(0,0,0,.16); --card: #f1f1ef; }
 .sec[data-tone="dark1"] { --bg: var(--dark1); --fg: #fff; --sub: rgba(255,255,255,.62); --line: rgba(255,255,255,.2); --card: rgba(0,0,0,.34); }
 .sec[data-tone="dark2"] { --bg: var(--dark2); --fg: #fff; --sub: rgba(255,255,255,.62); --line: rgba(255,255,255,.2); --card: rgba(0,0,0,.34); }
@@ -235,7 +238,7 @@ button { font: inherit; color: inherit; }
 .rail-ctl button:hover { background: var(--fg); color: var(--bg); }
 
 .pcard { width: clamp(280px, 36vw, 460px); text-decoration: none; display: block; }
-.pcard .media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #111; }
+.pcard .media { position: relative; aspect-ratio: var(--media-ratio); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #111; }
 .pcard .media > .shot { position: absolute; inset: 0; }
 .pcard .media > * { transition: transform .5s cubic-bezier(.2,.7,.2,1); }
 .pcard:hover .media > * { transform: scale(1.03); }
@@ -274,7 +277,7 @@ button { font: inherit; color: inherit; }
 .fcard p { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--sub); }
 .fcard .to { display: inline-block; margin-top: 14px; font-size: 13px; font-weight: 700; }
 .fcard .media {
-  position: relative; aspect-ratio: 16 / 9; margin: auto 28px 28px;
+  position: relative; aspect-ratio: var(--media-ratio); margin: auto 28px 28px;
   border-radius: 6px; overflow: hidden; background: #111;
 }
 .fcard.tall .media { margin: 28px; }
@@ -382,7 +385,7 @@ a.closing { display: block; text-decoration: none; }
 .feat dd { margin: 4px 0 0; line-height: 1.75; }
 .feat dd p + p, .feat dd ul { margin-top: .6em; }
 .feat dd ul { padding-left: 1.2em; }
-.feat .media { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #111; }
+.feat .media { position: relative; aspect-ratio: var(--media-ratio); border-radius: var(--radius); overflow: hidden; background: #111; }
 .feat .media > .shot { position: absolute; inset: 0; }
 .feat .code { grid-column: 1 / -1; }
 .code summary { cursor: pointer; font-size: 14px; font-weight: 700; }
