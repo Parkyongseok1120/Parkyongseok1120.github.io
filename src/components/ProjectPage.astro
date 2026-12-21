@@ -65,7 +65,7 @@ const split = [
       <div class="shead"><h2 class="reveal" {...e('site', 'labels.work')}>{L.work}</h2></div>
       <div class="fgrid">
         {d.work.map((w, i) => (
-          <div class="fcard reveal" style="min-height: clamp(300px, 28vw, 420px)">
+          <div class="fcard reveal">
             <div class="txt"><h3 {...E(`work.${i}.title`)}>{w.title}</h3><p {...E(`work.${i}.desc`)}>{w.desc}</p></div>
             <div class="media"><Shot src={w.image} label={`${w.title} 사진·클립 자리`} hue={d.hue + i * 14} edit={eImg(doc, `work.${i}.image`)} /></div>
           </div>

@@ -20,7 +20,7 @@ const cardFields = [
   area('desc', '설명'),
   select('project', '이어질 프로젝트', 'projects', { help: '고르면 카드를 눌렀을 때 그 프로젝트 페이지로 갑니다.' }),
   file('image', '사진·클립'),
-  bool('tall', '세로로 긴 카드(두 칸 높이)'),
+  bool('tall', '넓은 대표 카드(가로 두 칸)'),
 ];
 const blankCard = { title: '', desc: '', project: '', image: '', tall: false };
 

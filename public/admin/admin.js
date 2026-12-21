@@ -480,11 +480,38 @@ function differs(ref) {
 }
 const valueOf = (ref) => { const [id, path] = splitRef(ref); return getAt(S.docs.get(id)?.data, path) ?? ''; };
 
+const normLines = (s) => String(s ?? '').split('\n').map((t) => t.trim()).filter(Boolean).join(' ');
+const slugId = (t) => t.trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
+const withHeadingIds = (html) => html.replace(/<h2>(.*?)<\/h2>/g, (_, t) => `<h2 id="${slugId(t.replace(/<[^>]+>/g, ''))}">${t}</h2>`);
+
+function textMismatch(el) {
+  const ref = el.dataset.e;
+  const v = String(valueOf(ref));
+  const kind = el.dataset.eKind;
+  if (kind === 'md') return S.backend?.kind === 'github';
+  if (kind === 'display') {
+    const sr = el.querySelector('.sr-only')?.textContent?.trim();
+    const built = sr ?? [...el.querySelectorAll('.wide .dl, :scope > .dl')].map((n) => n.textContent.trim()).join(' ');
+    return normLines(v) !== normLines(built);
+  }
+  return el.textContent !== v;
+}
+
+function imgMismatch(el) {
+  const v = String(valueOf(el.dataset.eImg));
+  if (!v && el.hasAttribute('data-frame')) return false;
+  const cur = el.querySelector('img')?.getAttribute('src')
+    ?? el.querySelector('video source')?.dataset?.src
+    ?? el.querySelector('video')?.getAttribute('src')
+    ?? '';
+  return cur !== v;
+}
+
 function paintText(el) {
   const d = el.ownerDocument;
   const v = String(valueOf(el.dataset.e));
   const kind = el.dataset.eKind;
-  if (kind === 'md') { el.innerHTML = marked.parse(v); return; }
+  if (kind === 'md') { el.innerHTML = withHeadingIds(marked.parse(v)); return; }
   if (kind !== 'display') { el.textContent = v; return; }
   const narrow = el.dataset.eNarrow ? String(valueOf(el.dataset.eNarrow)).trim() : '';
   const block = (cls, text) => {
@@ -530,17 +557,20 @@ function applyRef(ref) {
   d.querySelectorAll(`[data-e-img="${ref}"]`).forEach(paintImage);
 }
 
-/** 미리보기가 새로 뜰 때마다, 아직 사이트에 없는 변경을 다시 그려 넣는다. */
+/** 미리보기가 새로 뜰 때마다, 아직 사이트에 반영되지 않은 최신 값까지 모두 맞춰 그린다. */
 function applyAll() {
   const d = fdoc();
   if (!d) return;
-  const style = S.docs.get('style');
-  if (style && JSON.stringify(style.data) !== JSON.stringify(style.shown)) applyStyle();
+  applyStyle();
   d.querySelectorAll('[data-e]').forEach((el) => {
-    if (differs(el.dataset.e) || (el.dataset.eNarrow && differs(el.dataset.eNarrow))) paintText(el);
+    const ref = el.dataset.e;
+    for (const s of S.stale) if (ref.startsWith(`${s}.`)) return;
+    if (differs(ref) || (el.dataset.eNarrow && differs(el.dataset.eNarrow)) || textMismatch(el)) paintText(el);
   });
   d.querySelectorAll('[data-e-img]').forEach((el) => {
-    if (differs(el.dataset.eImg) || S.uploads.has(valueOf(el.dataset.eImg))) paintImage(el);
+    const ref = el.dataset.eImg;
+    for (const s of S.stale) if (ref.startsWith(`${s}.`)) return;
+    if (differs(ref) || S.uploads.has(valueOf(ref)) || imgMismatch(el)) paintImage(el);
   });
 }
 

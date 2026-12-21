@@ -29,13 +29,13 @@ export function makeLocal() {
     kind: 'local',
     label: '이 PC의 파일',
     async read(path) {
-      const r = await fetch(`/__admin/file${q(path)}`, { headers: LOCAL_HEAD });
+      const r = await fetch(`/__admin/file${q(path)}`, { headers: LOCAL_HEAD, cache: 'no-store' });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error(`${path} 을 읽지 못했습니다 (${r.status})`);
       return (await r.json()).text;
     },
     async list(dir) {
-      const r = await fetch(`/__admin/list${q(dir)}`, { headers: LOCAL_HEAD });
+      const r = await fetch(`/__admin/list${q(dir)}`, { headers: LOCAL_HEAD, cache: 'no-store' });
       if (!r.ok) throw new Error(`${dir} 목록을 읽지 못했습니다 (${r.status})`);
       return (await r.json()).files;
     },
@@ -62,6 +62,7 @@ export function makeGitHub({ repo, branch, token }) {
   async function api(path, opt = {}) {
     const r = await fetch(`https://api.github.com/repos/${repo}${path}`, {
       method: opt.method ?? 'GET',
+      cache: 'no-store',
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${token}`,
