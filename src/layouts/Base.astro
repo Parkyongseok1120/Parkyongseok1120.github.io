@@ -53,18 +53,19 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.r
         v.play().catch(() => {});
       };
       if (!calm) {
-        // 카드 안 클립은 화면에 들어왔을 때만
+        // 카드·배경 영상은 화면에 들어왔을 때만 재생
         const io = new IntersectionObserver((es) => es.forEach((e) => {
           const v = e.target as HTMLVideoElement;
           if (e.isIntersecting) arm(v); else v.pause();
-        }), { threshold: 0.35 });
+        }), { threshold: 0.1 });
         document.querySelectorAll<HTMLVideoElement>('video[data-inview]').forEach((v) => io.observe(v));
         // 화면 틀의 클립은 페이지 로드가 끝난 뒤에
         const after = () => document.querySelectorAll<HTMLVideoElement>('video[data-afterload]').forEach(arm);
         if (document.readyState === 'complete') after(); else addEventListener('load', after, { once: true });
       }
-      document.querySelectorAll<HTMLButtonElement>('.frame .pause').forEach((b) => {
-        const v = b.parentElement!.querySelector('video')!;
+      document.querySelectorAll<HTMLButtonElement>('.frame .pause, .hero .pause').forEach((b) => {
+        const v = b.parentElement?.querySelector<HTMLVideoElement>('video');
+        if (!v) return;
         b.addEventListener('click', () => {
           if (v.paused) { arm(v); b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', '영상 일시정지'); }
           else { v.pause(); b.setAttribute('aria-pressed', 'true'); b.setAttribute('aria-label', '영상 재생'); }

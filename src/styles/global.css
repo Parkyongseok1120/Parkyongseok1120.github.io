@@ -180,6 +180,15 @@ code, pre { font-family: var(--mono); }
 .hero .btn { margin-top: 36px; }
 .hero .fields { margin-top: 44px; }
 .hero.short { padding-bottom: clamp(48px, 6vw, 84px); }
+.hero.full {
+  min-height: clamp(540px, 84svh, 880px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: clamp(120px, 12vw, 160px);
+  padding-bottom: clamp(72px, 9vw, 120px);
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .hero .display .dl, .hero .eyebrow, .hero .btn, .hero .lede { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
@@ -205,10 +214,12 @@ code, pre { font-family: var(--mono); }
 }
 .frame .screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: clamp(7px, 1vw, 13px); background: #000; }
 .frame .screen > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.frame .pause {
+.frame .pause, .hero .pause {
   position: absolute; right: 14px; bottom: 14px; inset-inline-start: auto; top: auto; width: 34px; height: 34px;
   display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; cursor: pointer;
 }
+.hero .pause { right: var(--gutter); bottom: 20px; z-index: 2; }
+.frame .pause[aria-pressed="true"], .hero .pause[aria-pressed="true"] { background: rgba(255,255,255,.22); }
 .sec > .frame:first-child { margin-top: 0; }
 
 /* ── 사진·클립 자리 ───────────────────────────────── */

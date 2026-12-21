@@ -930,7 +930,7 @@ function renderFile(doc, f, path) {
     const v = getAt(doc.data, path) ?? '';
     let node = h('span', { text: '없음' });
     if (v && /\.pdf$/i.test(v)) node = h('span', { text: 'PDF' });
-    else if (v && isVideo(v)) node = h('video', { src: mediaSrc(v), muted: true, loop: true, autoplay: true, playsInline: true });
+    else if (v && isVideo(v)) { node = h('video', { src: mediaSrc(v), muted: true, loop: true, autoplay: true, playsInline: true }); rawFallback(node, v); }
     else if (v) { node = h('img', { src: mediaSrc(v), alt: '' }); rawFallback(node, v); }
     thumb.replaceChildren(node);
   };
@@ -984,7 +984,7 @@ html.adm-slots [data-e-img]::after {
   content: "사진 자리"; position: absolute; left: 8px; top: 8px; z-index: 5; pointer-events: none;
   font: 700 11px/1 system-ui, sans-serif; letter-spacing: 0; padding: 5px 7px; border-radius: 3px; background: #4cc2ff; color: #000;
 }
-html.adm-slots .hero .bg [data-e-img]::after { content: "배경 사진 자리"; top: auto; bottom: 12px; left: 12px; }
+html.adm-slots .hero .bg [data-e-img]::after { content: "배경 사진·영상 자리"; top: auto; bottom: 12px; left: 12px; }
 html.adm-slots .frame [data-e-img]::after { content: "클립·사진 자리"; }
 html.adm-slots .hero .bg .ph span { display: none; }
 .adm-flash { outline: 3px solid #ffd54a !important; outline-offset: 3px !important; }
@@ -1122,6 +1122,7 @@ function paintImage(el) {
     node.append(Object.assign(d.createElement('span'), { textContent: el.dataset.label ?? '' }));
   } else if (isVideo(v)) {
     node = Object.assign(d.createElement('video'), { src: mediaSrc(v), muted: true, loop: true, autoplay: true, playsInline: true });
+    rawFallback(node, v);
   } else {
     node = Object.assign(d.createElement('img'), { src: mediaSrc(v), alt: '' });
     rawFallback(node, v);

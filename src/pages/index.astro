@@ -8,13 +8,15 @@ import Shot from '../components/Shot.astro';
 import Rail from '../components/Rail.astro';
 import FeatureCards from '../components/FeatureCards.astro';
 import ProjectCard from '../components/ProjectCard.astro';
-import { site, home, L, e, eImg, md } from '../lib/site';
+import { site, home, L, e, eImg, md, isVideo } from '../lib/site';
 import { getProjects, getPosts, fmtDate } from '../lib/content';
 
 const projects = await getProjects();
 const byId = Object.fromEntries(projects.map((p) => [p.id, p]));
 const posts = (await getPosts()).slice(0, 4);
 const H = (path: string, kind?: 'display' | 'md') => e('home', path, kind);
+const hasHeroClip = Boolean(home.hero.clip || home.hero.clipPoster);
+const heroBgVideo = isVideo(home.hero.cover);
 
 const anchors = [
   { id: 'projects', label: home.projects.label },
@@ -25,16 +27,23 @@ const anchors = [
 ---
 <Base pageName={site.name} anchors={anchors}>
   <!-- 1. 히어로 + 2. 화면 틀 -->
-  <section class="hero">
+  <section class={`hero${hasHeroClip ? '' : ' full'}`}>
     <div class="bg">
-      <Shot src={home.hero.cover} label="첫 화면 배경 사진 자리" hue={18} eager edit={eImg('home', 'hero.cover')} />
+      <Shot src={home.hero.cover} label="첫 화면 배경 사진·영상 자리" hue={18} eager edit={eImg('home', 'hero.cover')} />
     </div>
     <p class="eyebrow" {...H('hero.eyebrow')}>{home.hero.eyebrow}</p>
     <DisplayTitle as="h1" text={home.hero.title} narrow={home.hero.titleNarrow}
       edit={{ ...H('hero.title', 'display'), 'data-e-narrow': 'home:hero.titleNarrow' }} />
     <a class="btn solid" href="#projects" {...H('hero.button')}>{home.hero.button}</a>
-    <ScreenFrame src={home.hero.clip} poster={home.hero.clipPoster} label="대표 플레이 클립 자리 (mp4, 12MB 이하, 소리 없음)" hue={18}
-      edit={eImg('home', 'hero.clip')} />
+    {hasHeroClip && (
+      <ScreenFrame src={home.hero.clip} poster={home.hero.clipPoster} label="대표 플레이 클립 자리 (mp4, 12MB 이하, 소리 없음)" hue={18}
+        edit={eImg('home', 'hero.clip')} />
+    )}
+    {heroBgVideo && (
+      <button class="pause" type="button" aria-label="배경 영상 일시정지" aria-pressed="false">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor" /></svg>
+      </button>
+    )}
   </section>
 
   <!-- 3. 프로젝트 -->
