@@ -390,7 +390,7 @@ a.pill:hover { transform: translateY(-1px); }
   mask-image: linear-gradient(to left, #000 32%, transparent 100%);
 }
 .rail-track {
-  display: flex; gap: var(--gap); overflow-x: auto; padding: 4px var(--gutter) 8px;
+  display: flex; gap: var(--gap); overflow-x: auto; padding: 10px var(--gutter) 14px;
   scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); scrollbar-width: none;
 }
 .rail[data-marquee] .rail-track {
@@ -414,10 +414,13 @@ a.pill:hover { transform: translateY(-1px); }
 }
 
 .pcard { width: clamp(260px, 76vw, 460px); max-width: 100%; min-width: 0; text-decoration: none; display: block; }
-.pcard .media { position: relative; width: 100%; aspect-ratio: var(--media-ratio); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #111; }
+.pcard .media {
+  position: relative; width: 100%; aspect-ratio: var(--media-ratio); overflow: hidden;
+  border: 1px solid var(--line); border-radius: var(--radius); background: #111;
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s cubic-bezier(.2, .8, .2, 1);
+}
 .pcard .media > .shot { position: absolute; inset: 0; }
-.pcard .media > * { transition: transform .5s cubic-bezier(.2,.7,.2,1); }
-.pcard:hover .media > * { transform: scale(1.03); }
+.pcard:hover .media { transform: translateY(-3px) scale(1.02); box-shadow: 0 14px 32px rgba(0, 0, 0, .14); }
 .pcard h3 { margin-top: 18px; font-size: calc(var(--card-title) + 2px); font-weight: 500; letter-spacing: -0.02em; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pcard p { margin-top: 6px; font-size: 15px; color: var(--sub); }
 .pcard .meta { margin-top: 10px; font-size: 13px; color: var(--sub); }
@@ -539,7 +542,7 @@ a.pill:hover { transform: translateY(-1px); }
 .sec[data-tone="dark2"] .fcard > * { position: relative; z-index: 2; }
 .sec[data-tone="dark1"] a.fcard:hover,
 .sec[data-tone="dark2"] a.fcard:hover {
-  transform: translateY(-5px);
+  transform: translateY(-5px) scale(1.018);
   background:
     radial-gradient(125% 55% at 16% 0%, rgba(255, 255, 255, .28), rgba(255, 255, 255, .07) 44%, transparent 68%),
     linear-gradient(
@@ -605,8 +608,8 @@ a.pill:hover { transform: translateY(-1px); }
 }
 .fcard.tall .media { margin: 28px; }
 .fcard .media > .shot { position: absolute; inset: 0; }
-.fcard .media > * { transition: transform .5s cubic-bezier(.2,.7,.2,1); }
-a.fcard:hover .media > * { transform: scale(1.03); }
+a.fcard { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+a.fcard:hover { transform: translateY(-4px) scale(1.018); }
 .fcard.plain { min-height: 0; }
 .fcard.plain .txt { max-width: none; padding-bottom: 28px; }
 .fcard .md { margin-top: 10px; font-size: 15px; line-height: 1.7; color: var(--sub); }
