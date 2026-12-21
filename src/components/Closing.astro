@@ -1,5 +1,6 @@
 ---
 // 페이지 맨 아래의 맺음 구역. 가운데 큰 제목과 연락 버튼.
+// Discord 는 아이디만으로 열 수 있는 주소가 없어서, 누르면 아이디를 복사하는 버튼으로 둔다.
 import DisplayTitle from './DisplayTitle.astro';
 import { site, L, e } from '../lib/site';
 ---
@@ -7,7 +8,13 @@ import { site, L, e } from '../lib/site';
   <DisplayTitle text={L.closing} class="reveal" edit={e('site', 'labels.closing', 'display')} />
   <div class="acts reveal late">
     {site.email && <a class="btn solid" href={`mailto:${site.email}`} {...e('site', 'labels.email')}>{L.email}</a>}
+    {site.discord && (
+      <button type="button" class="btn" data-copy={site.discord} data-copied={L.copied} aria-label={`${L.discord} ${site.discord} 복사`}>
+        <span {...e('site', 'labels.discord')}>{L.discord}</span><span class="id">{site.discord}</span>
+      </button>
+    )}
     {site.github && <a class:list={['btn', { solid: !site.email }]} href={site.github} {...e('site', 'labels.github')}>{L.github}</a>}
     {site.resume && <a class="btn" href={site.resume} {...e('site', 'labels.resume')}>{L.resume}</a>}
   </div>
+  {site.email && <p class="note">{site.email}</p>}
 </section>

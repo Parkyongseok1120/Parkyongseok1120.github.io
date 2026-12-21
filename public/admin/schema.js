@@ -72,6 +72,7 @@ export const DOCS = {
       section('연락처', [
         text('github', 'GitHub 주소'),
         text('email', '이메일', { help: '비워 두면 이메일 버튼이 나오지 않습니다.' }),
+        text('discord', 'Discord 아이디', { help: '누르면 아이디가 복사되는 버튼으로 나옵니다. 비워 두면 나오지 않습니다.' }),
         file('resume', '이력서 PDF', { accept: 'pdf', help: '비워 두면 이력서 버튼이 나오지 않습니다.' }),
       ]),
       list('nav', '맨 위 메뉴', [text('label', '이름'), text('href', '주소', { help: '주소를 바꾸면 메뉴가 엉뚱한 곳으로 갑니다. 이름만 바꾸는 것을 권합니다.' })],
@@ -79,7 +80,7 @@ export const DOCS = {
       group('labels', '공통 이름표', [
         section('버튼과 맺음', [
           text('contact', '오른쪽 위 버튼'), text('closing', '맨 아래 큰 제목', { help: DISPLAY_HELP }),
-          text('email', '이메일 버튼'), text('github', 'GitHub 버튼'), text('resume', '이력서 버튼'), text('repo', '프로젝트 저장소 버튼'),
+          text('email', '이메일 버튼'), text('discord', 'Discord 버튼'), text('copied', 'Discord 복사 알림'), text('github', 'GitHub 버튼'), text('resume', '이력서 버튼'), text('repo', '프로젝트 저장소 버튼'),
         ], { open: true }),
         section('프로젝트 페이지의 구역 이름', [
           text('work', '작업 내역'), text('features', '기능'), text('verify', '검증'), text('aiSplit', 'AI 분담'), text('retro', '회고'),

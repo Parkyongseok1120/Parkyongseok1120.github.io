@@ -5,7 +5,8 @@
   "description": "게임 클라이언트 프로그래머 박용석의 포트폴리오와 블로그",
   "noindex": true,
   "github": "https://github.com/Parkyongseok1120",
-  "email": "",
+  "email": "ssters999@outlook.kr",
+  "discord": "p.yongseok",
   "resume": "",
   "nav": [
     {
@@ -61,6 +62,8 @@
     "all": "전체 보기",
     "postList": "글 목록",
     "noPosts": "아직 글이 없습니다.",
-    "draft": "초안"
+    "draft": "초안",
+    "discord": "Discord",
+    "copied": "복사했습니다"
   }
 }

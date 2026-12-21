@@ -139,3 +139,53 @@ const split = [
     </a>
   )}
 </Base>
+
+<script>
+  // 작업 내역·기능·본문의 사진을 누르면 화면 가득 크게 본다. 좌우 화살표로 이 페이지의 다른 사진으로 넘어가고,
+  // Esc나 사진·바깥을 누르면 닫힌다. 관리자 미리보기에서 고치는 중에는 누르면 고칠 칸으로 가야 하므로 열지 않는다.
+  const imgs = [...document.querySelectorAll<HTMLImageElement>('#work .media img, #features .media img, main .prose img')];
+  if (imgs.length) {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'zoom';
+    dlg.setAttribute('aria-label', '사진 크게 보기');
+    dlg.innerHTML =
+      '<div class="bar"><button type="button" data-k="-1" aria-label="이전 사진">‹</button>' +
+      '<button type="button" data-k="1" aria-label="다음 사진">›</button>' +
+      '<button type="button" data-k="close" aria-label="닫기">×</button></div><img alt="" /><p class="cap"></p>';
+    document.body.append(dlg);
+    const big = dlg.querySelector('img')!;
+    const cap = dlg.querySelector<HTMLElement>('.cap')!;
+    dlg.querySelectorAll<HTMLButtonElement>('[data-k="-1"], [data-k="1"]').forEach((b) => { b.hidden = imgs.length < 2; });
+    let at = 0;
+    const show = (i: number) => {
+      at = (i + imgs.length) % imgs.length;
+      const img = imgs[at];
+      big.src = img.currentSrc || img.src;
+      big.alt = img.alt;
+      cap.textContent = img.alt || img.closest('.fcard, .feat')?.querySelector('h3')?.textContent || '';
+    };
+    const editing = () => document.documentElement.classList.contains('adm-edit');
+    imgs.forEach((img, i) => {
+      img.setAttribute('data-zoomable', '');
+      img.tabIndex = 0;
+      img.setAttribute('role', 'button');
+      const open = (e: Event) => {
+        if (editing()) return;
+        e.preventDefault();
+        show(i);
+        dlg.showModal();
+      };
+      img.addEventListener('click', open);
+      img.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') open(e); });
+    });
+    dlg.addEventListener('click', (e) => {
+      const k = (e.target as HTMLElement).closest<HTMLElement>('[data-k]')?.dataset.k;
+      if (k === '-1' || k === '1') show(at + Number(k));
+      else dlg.close();
+    });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(at - 1);
+      if (e.key === 'ArrowRight') show(at + 1);
+    });
+  }
+</script>

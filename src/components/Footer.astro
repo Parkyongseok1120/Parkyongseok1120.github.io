@@ -31,7 +31,8 @@ const ai = await getProjects('ai');
     <div>
       <h4 {...e('site', 'labels.footContact')}>{L.footContact}</h4>
       <ul>
-        {site.email && <li><a href={`mailto:${site.email}`}>{L.email}</a></li>}
+        {site.email && <li><a href={`mailto:${site.email}`}>{site.email}</a></li>}
+        {site.discord && <li><button type="button" class="copy" data-copy={site.discord} data-copied={L.copied}>{L.discord} · {site.discord}</button></li>}
         {site.github && <li><a href={site.github}>{L.github}</a></li>}
         {site.resume && <li><a href={site.resume}>{L.resume}</a></li>}
       </ul>

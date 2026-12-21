@@ -40,20 +40,113 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.r
       const ICON_PLAY = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5 10.5 6 3 10.5z" fill="currentColor" /></svg>';
       const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      // 리퀴드 글래스 카드: 포인터 위치에 따라 유리 테두리·표면 반사광을 부드럽게 이동
+      // 유리 카드의 입자. 카드 위에 14px 간격으로 작은 사각 입자를 깔아 두고,
+      // 마우스를 올리면 커서 주변 입자가 바깥으로 밀려나며 밝아진다. 마우스가 나가면 제자리로 돌아가며 사라진다.
+      // 카드에 마우스를 올린 동안과 입자가 멈출 때까지만 그린다.
+      const rgbOf = (v: string, fallback: string) => {
+        const m = v.match(/(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/);
+        return m ? `rgb(${m[1]},${m[2]},${m[3]})` : fallback;
+      };
+      const makeDots = (card: HTMLElement) => {
+        const STEP = 14, RADIUS = 140, PUSH = 26;
+        let canvas: HTMLCanvasElement | null = null;
+        let ctx: CanvasRenderingContext2D | null = null;
+        let w = 0, h = 0, dpr = 1, n = 0;
+        let pts = new Float32Array(0); // 입자마다 [집 x, 집 y, x, y, vx, vy]
+        let mx = -1e4, my = -1e4, on = 0, target = 0, raf = 0;
+        let colA = '', colB = '';
+        const setup = () => {
+          if (!canvas) {
+            canvas = document.createElement('canvas');
+            canvas.className = 'dots';
+            canvas.setAttribute('aria-hidden', 'true');
+            card.prepend(canvas);
+            ctx = canvas.getContext('2d');
+            const cs = getComputedStyle(card);
+            colA = rgbOf(cs.getPropertyValue('--glass-rim-a'), 'rgb(164,214,255)');
+            colB = rgbOf(cs.getPropertyValue('--glass-rim-b'), 'rgb(212,168,255)');
+          }
+          // 마우스를 올리면 카드가 살짝 커지므로 변형 전 크기(offsetWidth)로 잡는다
+          const nw = card.offsetWidth, nh = card.offsetHeight;
+          if (nw === w && nh === h) return;
+          w = nw; h = nh; dpr = Math.min(2, devicePixelRatio || 1);
+          canvas.width = w * dpr; canvas.height = h * dpr;
+          const cols = Math.ceil(w / STEP), rows = Math.ceil(h / STEP);
+          n = cols * rows;
+          pts = new Float32Array(n * 6);
+          for (let y = 0, i = 0; y < rows; y++) for (let x = 0; x < cols; x++, i += 6) {
+            const hx = (x + 0.5) * STEP, hy = (y + 0.5) * STEP;
+            pts[i] = hx; pts[i + 1] = hy; pts[i + 2] = hx; pts[i + 3] = hy;
+          }
+        };
+        const frame = () => {
+          raf = 0;
+          if (!ctx) return;
+          on += (target - on) * 0.12;
+          let busy = target > 0 || on > 0.01;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+          for (let i = 0; i < n * 6; i += 6) {
+            const hx = pts[i], hy = pts[i + 1];
+            const dx = hx - mx, dy = hy - my;
+            const d = Math.hypot(dx, dy) || 1;
+            const f = d < RADIUS ? 1 - d / RADIUS : 0;
+            const push = f * f * on * PUSH;
+            let vx = (pts[i + 4] + (hx + (dx / d) * push - pts[i + 2]) * 0.14) * 0.78;
+            let vy = (pts[i + 5] + (hy + (dy / d) * push - pts[i + 3]) * 0.14) * 0.78;
+            const x = pts[i + 2] + vx, y = pts[i + 3] + vy;
+            pts[i + 2] = x; pts[i + 3] = y; pts[i + 4] = vx; pts[i + 5] = vy;
+            if (Math.abs(vx) + Math.abs(vy) > 0.02) busy = true;
+            const a = (0.1 + 0.9 * f) * on;
+            if (a < 0.012) continue;
+            const s = 1.6 + 2.4 * f;
+            ctx.globalAlpha = a;
+            ctx.fillStyle = f > 0.6 ? '#fff' : (i / 6) % 2 ? colA : colB;
+            ctx.fillRect(x - s / 2, y - s / 2, s, s);
+          }
+          ctx.globalAlpha = 1;
+          if (busy) raf = requestAnimationFrame(frame);
+          else ctx.clearRect(0, 0, w, h);
+        };
+        const run = () => { if (!raf) raf = requestAnimationFrame(frame); };
+        return {
+          enter() { setup(); target = 1; run(); },
+          move(x: number, y: number) { mx = x; my = y; },
+          leave() { target = 0; run(); },
+        };
+      };
+
+      // 리퀴드 글래스 카드: 포인터 위치에 따라 유리 테두리·표면 반사광을 옮기고 입자를 움직인다.
       if (!reducedMotion) {
+        const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
         document.querySelectorAll<HTMLElement>('.sec[data-tone="dark1"] .fcard, .sec[data-tone="dark2"] .fcard').forEach((card) => {
+          const dots = finePointer ? makeDots(card) : null;
+          card.addEventListener('pointerenter', () => dots?.enter());
           card.addEventListener('pointermove', (e) => {
             const r = card.getBoundingClientRect();
             card.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
             card.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
             card.style.setProperty('--glow', '1');
+            dots?.move((e.clientX - r.left) * (card.offsetWidth / r.width), (e.clientY - r.top) * (card.offsetHeight / r.height));
           });
           card.addEventListener('pointerleave', () => {
             card.style.setProperty('--glow', '0');
+            dots?.leave();
           });
         });
       }
+
+      // 연락처의 Discord 아이디: 누르면 복사하고 잠깐 "복사했습니다"를 보여 준다.
+      document.querySelectorAll<HTMLButtonElement>('button[data-copy]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(b.dataset.copy!); } catch { return; }
+          const label = b.querySelector<HTMLElement>('.id') ?? b;
+          const old = label.textContent;
+          b.setAttribute('data-done', '');
+          label.textContent = b.dataset.copied || '복사했습니다';
+          setTimeout(() => { label.textContent = old; b.removeAttribute('data-done'); }, 1600);
+        });
+      });
 
       // 가로 카드 줄: 이전·다음 버튼 + marquee(무한 우->좌 부드러운 자동 흐름)
       document.querySelectorAll<HTMLElement>('[data-rail]').forEach((rail) => {
