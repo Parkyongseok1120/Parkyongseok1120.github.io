@@ -88,7 +88,7 @@ const split = [
                 {f.result && <div><dt>{L.result}</dt><dd set:html={md(f.result)} {...E(`features.${i}.result`, 'md')} /></div>}
               </dl>
             </div>
-            <div class="media"><Shot src={f.clip} label={`${f.title} 클립 자리 (mp4 3~8초)`} hue={d.hue + 30 + i * 14} edit={eImg(doc, `features.${i}.clip`)} /></div>
+            <div class="media"><Shot src={f.clip} label={`${f.title} 클립 자리 (mp4 5~15초)`} hue={d.hue + 30 + i * 14} edit={eImg(doc, `features.${i}.clip`)} /></div>
             {(f.code || f.link) && (
               <details class="code">
                 <summary>{L.code}</summary>

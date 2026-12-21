@@ -11,8 +11,8 @@ import ProjectCard from '../components/ProjectCard.astro';
 import { site, home, L, e, eImg, md } from '../lib/site';
 import { getProjects, getPosts, fmtDate } from '../lib/content';
 
-const games = await getProjects('game');
-const byId = Object.fromEntries((await getProjects()).map((p) => [p.id, p]));
+const projects = await getProjects();
+const byId = Object.fromEntries(projects.map((p) => [p.id, p]));
 const posts = (await getPosts()).slice(0, 4);
 const H = (path: string, kind?: 'display' | 'md') => e('home', path, kind);
 
@@ -33,7 +33,7 @@ const anchors = [
     <DisplayTitle as="h1" text={home.hero.title} narrow={home.hero.titleNarrow}
       edit={{ ...H('hero.title', 'display'), 'data-e-narrow': 'home:hero.titleNarrow' }} />
     <a class="btn solid" href="#projects" {...H('hero.button')}>{home.hero.button}</a>
-    <ScreenFrame src={home.hero.clip} poster={home.hero.clipPoster} label="대표 플레이 클립 자리 (mp4, 3MB 이하, 소리 없음)" hue={18}
+    <ScreenFrame src={home.hero.clip} poster={home.hero.clipPoster} label="대표 플레이 클립 자리 (mp4, 12MB 이하, 소리 없음)" hue={18}
       edit={eImg('home', 'hero.clip')} />
   </section>
 
@@ -44,7 +44,7 @@ const anchors = [
       <div class="side end reveal late"><a class="btn" href="/projects/" {...H('projects.button')}>{home.projects.button}</a></div>
     </div>
     <Rail>
-      {games.map((p) => <ProjectCard p={p} />)}
+      {projects.map((p) => <ProjectCard p={p} />)}
     </Rail>
   </section>
 

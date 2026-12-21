@@ -1,14 +1,14 @@
 {
   "title": "Project Luna",
-  "summary": "2D 바텐더 스토리 게임. 셰이딩과 연출",
+  "summary": "2D 바텐더 스토리 게임. 셰이더, 대사 연출, 에디터 도구",
   "group": "game",
   "order": 3,
-  "period": "2026",
+  "period": "2026.09 ~ 2026.11 (중도 합류)",
   "team": "11명",
   "role": "클라이언트 · TA",
-  "stack": "Unity 6 URP 2D · C#",
-  "status": "진행 중",
-  "awards": "",
+  "stack": "Unity 6 (URP 2D) · C# · HLSL",
+  "status": "전시 완료",
+  "awards": "비버락스 2026 전시 · 청강 크로니클 졸업작품 전시",
   "repo": "https://github.com/Team-SimChung/Human-Bartender",
   "video": "",
   "cover": "",
@@ -17,44 +17,84 @@
   "hue": 280,
   "work": [
     {
-      "title": "림라이트·블룸·안개 조정",
-      "desc": "작성 예정",
+      "title": "캐릭터 림라이트 셰이더",
+      "desc": "스프라이트 외곽 중 광원을 향한 변만 밝히고 반대쪽은 어둡게 합니다. 노말맵이 있으면 몸 안쪽 음영도 넣습니다.",
       "image": ""
     },
     {
-      "title": "스프라이트 노말맵과 음영",
-      "desc": "작성 예정",
+      "title": "물웅덩이 반사, 안개, 블룸",
+      "desc": "반사용 카메라를 두지 않고 2D 렌더러의 소팅 레이어 텍스처를 뒤집어 읽습니다. 빗방울 파문 16개가 반사를 흔듭니다. 배경 안개 셰이더와 HDR 블룸 볼륨을 같이 넣었습니다.",
       "image": ""
     },
     {
-      "title": "튜토리얼 안내",
-      "desc": "작성 예정",
+      "title": "액체 픽셀 셰이더",
+      "desc": "맥주 따르기 미니게임의 액체를 도트 격자에 맞춰 그립니다. 명암을 단계로 끊고 두께에 따라 색을 어둡게 합니다.",
       "image": ""
     },
     {
-      "title": "QA 수정",
-      "desc": "작성 예정",
+      "title": "대사 글자 연출",
+      "desc": "대사 CSV에 태그를 적으면 글자가 떨리거나 물결치거나 튀어나옵니다. 감정별 프리셋은 12개입니다. 떨림 대사에서는 카메라가 세로로 한 번 튑니다.",
+      "image": ""
+    },
+    {
+      "title": "타이틀 글리치 셰이더 이식",
+      "desc": "C# 스크립트가 매 프레임 로고 메시를 다시 만들던 띠 밀림 효과를 셰이더로 옮겼습니다. 바탕이 된 글리치 셰이더는 다른 팀원 작업입니다.",
+      "image": ""
+    },
+    {
+      "title": "CSV 데이터와 진행·저장",
+      "desc": "대사와 콘텐츠 데이터를 CSV 기준으로 읽게 바꾸고 인스펙터의 중복 설정을 뺐습니다. 진행과 저장을 합쳤습니다. 합친 시점에는 0~2일차까지 플레이로 확인했습니다.",
+      "image": ""
+    },
+    {
+      "title": "튜토리얼, 설정, Steam 데모 빌드",
+      "desc": "0~3일차 튜토리얼, 조작키·그래픽·음소거 설정, Steam 데모 빌드 스크립트를 만들었습니다.",
+      "image": ""
+    },
+    {
+      "title": "에셋 삭제 방지 에디터 플러그인",
+      "desc": "에셋을 지우려 하면 그 에셋을 참조하는 파일을 먼저 보여 줍니다. 검토 창에서 확인한 뒤에만 지워집니다.",
       "image": ""
     }
   ],
   "features": [
     {
-      "title": "기능 이름",
-      "problem": "작성 예정",
-      "choice": "작성 예정",
-      "result": "작성 예정",
+      "title": "캐릭터를 뒤집으면 림라이트 방향이 틀어지던 문제",
+      "problem": "림라이트는 스프라이트 외곽 중 광원 쪽 변만 밝힙니다. 처음에는 정점 셰이더에서 광원 방향을 오브젝트 공간으로 옮기고 스프라이트의 반전 값을 곱했습니다. 캐릭터가 좌우로 뒤집히면 림 방향이 맞지 않았습니다.",
+      "choice": "프래그먼트 셰이더에서 화면 미분(ddx, ddy)으로 uv와 월드 좌표의 변화량을 구해 월드 방향을 텍스처 방향으로 직접 바꿉니다. 좌우 반전, 음수 스케일, 아틀라스 회전이 모두 uv 미분에 들어 있어서 반전 여부를 따로 받지 않아도 됩니다.",
+      "result": "2026-10-26 커밋에 들어갔습니다. 정점에서 넘기던 광원 방향 보간값은 없앴습니다.\n\n한계: 노말맵 음영은 노말맵을 연결한 스프라이트에만 적용됩니다. 지금은 캐릭터 둘의 동작 5장에만 연결했습니다.",
       "clip": "",
-      "code": "",
-      "codeLang": "cpp",
-      "link": ""
+      "code": "// 화면 미분으로 월드 방향을 텍스처(텍셀) 방향으로 옮긴다.\n// flipX, 음수 스케일, 아틀라스 회전이 모두 uv 미분에 담겨 있어 반전 정보에 의존하지 않는다.\nfloat2 WorldToTexelDir(float2 dir, float2 uv, float2 world)\n{\n    float2 uvX = ddx(uv), uvY = ddy(uv), worldX = ddx(world), worldY = ddy(world);\n    float det = worldX.x * worldY.y - worldY.x * worldX.y;\n    float2 screen = float2(dir.x * worldY.y - dir.y * worldY.x, dir.y * worldX.x - dir.x * worldX.y) / (abs(det) > 1e-12 ? det : 1e-12);\n    float2 texel = (uvX * screen.x + uvY * screen.y) / max(_SpriteTexel.xy, 1e-6);\n    return texel / max(length(texel), 1e-6);\n}",
+      "codeLang": "hlsl",
+      "link": "https://github.com/Team-SimChung/Human-Bartender/blob/97be14f2257cee13d781c7cf27963ace78125ca0/HumanBartender/Assets/01.Game/03.Content/03.Vfx/03.Shaders/SH_CharacterSpriteLit.shader#L98-L107"
+    },
+    {
+      "title": "드럼통 불이 흰 사각형으로 보이던 문제",
+      "problem": "외부 씬의 드럼통 불이 흰 사각형과 검은 막대로 보였습니다.",
+      "choice": "원인은 NaN이었습니다. 불 셰이더 그래프는 UV의 y를 거듭제곱(지수 8.2)에 넣습니다. 머티리얼의 Y 오프셋(0.33) 때문에 쿼드 아래쪽은 y가 음수였습니다. 음수의 pow가 NaN을 내고 HDR 블룸이 그것을 주변으로 번지게 했습니다. 그래프가 쓰는 커스텀 함수 끝에서 y를 0 이상으로 잘랐습니다. 0은 불이 없는 자리입니다.",
+      "result": "2026-11-24 커밋에 들어갔습니다. 같은 입력을 검사하는 테스트(OutsideFireVfxTests)를 같이 넣었습니다. 이 커밋은 Claude와 같이 작성했습니다.\n\n불 이펙트 자체는 다른 팀원이 만들었습니다. 제 작업은 이 수정과, 병합 때 씬에서 빠진 불 오브젝트를 되돌린 것입니다.",
+      "clip": "",
+      "code": "void FirePixelUV_float(float4 UV0, float4 UV1, float3 PositionWS, float PixelSize, float Enable,\n                       out float4 OutUV0, out float4 OutUV1)\n{\n    OutUV0 = UV0;\n    OutUV1 = UV1;\n#if !defined(SHADERGRAPH_PREVIEW)\n    if (Enable >= 0.5 && PixelSize > 0.0)\n    {\n        float2 ws = PositionWS.xy;\n        float2 cell = (floor(ws / PixelSize) + 0.5) * PixelSize;\n        float2 dWs = cell - ws;\n\n        float2 wx = ddx(ws);\n        float2 wy = ddy(ws);\n        float det = wx.x * wy.y - wy.x * wx.y;\n        if (abs(det) >= 1e-12)\n        {\n            OutUV0.xy = UV0.xy + FirePixel_UVDelta(UV0.xy, wx, wy, dWs, det);\n            OutUV1.xy = UV1.xy + FirePixel_UVDelta(UV1.xy, wx, wy, dWs, det);\n        }\n    }\n#endif\n    // 그래프는 이 UV0의 y를 Power(지수 8.2, 2)에 넣는다. 머티리얼 Offset_Y(0.33)만큼 쿼드 아래쪽은 y가 음수라\n    // pow가 NaN을 내고, HDR 블룸이 그 NaN을 드럼통 위 흰 사각형 + 검은 막대로 번지게 한다. 음수는 0(불 없음)으로 둔다.\n    OutUV0.y = max(OutUV0.y, 0.0);\n}",
+      "codeLang": "hlsl",
+      "link": "https://github.com/Team-SimChung/Human-Bartender/blob/97be14f2257cee13d781c7cf27963ace78125ca0/HumanBartender/Assets/01.Game/03.Content/03.Vfx/03.Shaders/HL_FirePixelate.hlsl#L22-L47"
+    },
+    {
+      "title": "대사 글자 연출을 CSV 태그로",
+      "problem": "대사는 기획자가 CSV로 씁니다. 글자 연출도 같은 파일에서 지정할 수 있어야 했습니다.",
+      "choice": "대사 안에 `<fx=reproach>…</fx>`처럼 프리셋 이름을 적습니다. 컴파일러가 글자마다 스타일(떨림, 물결, 튀어나옴, 색, 크기, 타이핑 간격)로 풉니다. 애니메이터는 매 프레임 TextMeshPro 원본 정점에서 다시 계산합니다. 떨림에는 난수를 쓰지 않습니다. 글자 번호에 2.39996을 곱한 위상으로 글자마다 어긋나게 해서 게임플레이 쪽 난수 상태를 건드리지 않습니다.",
+      "result": "프리셋 12개, 기획자용 문서, 에디터 미리보기 창을 같이 만들었습니다. 기본값은 떨림 진폭 0.7에 18Hz, 물결 진폭 2에 2Hz입니다.\n\n이 기능은 develop에서 빠진 적이 있어 두 번 다시 적용했습니다(2026-10-18, 2026-11-06).",
+      "clip": "",
+      "code": "for (int i = 0; i < count; i++)\n{\n    TMP_CharacterInfo ch = info.characterInfo[i];\n    if (!ch.isVisible || ch.elementType == TMP_TextElementType.Sprite) continue;\n    int material = ch.materialReferenceIndex, vertex = ch.vertexIndex;\n    if (material < 0 || material >= original.Length || vertex < 0 ||\n        vertex + 3 >= original[material].Length) continue;\n    var style = line.Characters[i];\n    if (!style.Shake && !style.Wave && !style.Pop) continue;\n    Vector3[] target = info.meshInfo[material].vertices;\n    if (target == null || vertex + 3 >= target.Length) continue;\n    Vector3[] source = original[material];\n    Vector3 center = (source[vertex] + source[vertex + 2]) * 0.5f;\n    float scale = 1f;\n    if (style.Pop && revealedAt[i] >= 0f)\n    {\n        float age = now - revealedAt[i];\n        if (age >= 0f && age < style.PopDuration)\n        {\n            float t = age / style.PopDuration;\n            float shape = t < 0.35f ? t / 0.35f : (1f - t) / 0.65f;\n            scale += (style.PopPeak - 1f) * shape;\n        }\n    }\n    Vector3 offset = Vector3.zero;\n    if (style.Wave)\n        offset.y += style.WaveAmp * Mathf.Sin((now * style.WaveHz * Mathf.PI * 2f) + i * style.WavePhase);\n    if (style.Shake)\n    {\n        // Deterministic per glyph. Never consumes UnityEngine.Random's gameplay state.\n        float phase = now * style.ShakeHz * Mathf.PI * 2f + i * 2.39996f;\n        offset.x += style.ShakeAmp * Mathf.Sin(phase);\n        offset.y += style.ShakeAmp * Mathf.Sin(phase * 1.73f);\n    }\n    for (int corner = 0; corner < 4; corner++)\n        target[vertex + corner] = center + (source[vertex + corner] - center) * scale + offset;\n}",
+      "codeLang": "csharp",
+      "link": "https://github.com/Team-SimChung/Human-Bartender/blob/97be14f2257cee13d781c7cf27963ace78125ca0/HumanBartender/Assets/01.Game/02.Scripts/04.Features/05.Dialogue/DialogueTextAnimator.cs#L91-L127"
     }
   ],
-  "verify": "작성 예정",
+  "verify": "- 셰이더와 연출 쪽에 에디터 테스트를 붙였습니다. 불 셰이더의 음수 입력, 카메라 흔들림 파형, 일차 전환 화면의 글자가 폰트에 모두 있는지를 검사합니다.\n- 맥주 따르기 시뮬레이션은 이웃 탐색을 스텝당 한 번으로 줄였습니다. 벤치마크 테스트를 같이 넣었습니다.\n- 에셋 삭제 방지 플러그인에는 테스트 파일 3개가 있습니다. 문자열 경로나 코드로 읽는 리소스, Addressables 참조는 검사하지 못합니다.\n- 제 커밋은 91개이고 모두 develop 브랜치에 있습니다(2026-09-13 ~ 2026-11-24).",
   "aiSplit": {
-    "delegated": "작성 예정",
+    "delegated": "2026-11-03부터 QA 버그 수정, 튜토리얼 이식, 셰이더 조정 일부를 Claude와 같이 작성했습니다. 제 커밋 91개 중 17개에 공동 작성 표시가 있습니다. 위의 드럼통 불 수정과 노말맵 음영이 여기에 듭니다.",
     "mine": "작성 예정",
-    "checked": "작성 예정"
+    "checked": "공동 작성한 수정 중 불 셰이더와 글자 깨짐에는 테스트를 같이 넣었습니다. 2026-11-08에 에이전트 작업 규칙 문서(AGENTS.md)를 저장소에 넣었습니다."
   },
-  "retro": "작성 예정",
+  "retro": "",
   "draft": false
 }

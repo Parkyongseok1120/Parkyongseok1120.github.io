@@ -2,10 +2,22 @@
 //  - 칸을 고치면 미리보기에 바로 그려진다(저장 전).
 //  - 미리보기에서 글자나 사진 자리를 누르면 오른쪽의 그 칸으로 간다.
 //  - 저장: 로컬(npm run dev)에서는 이 PC 의 파일을, 배포본에서는 GitHub 저장소를 고친다(backends.js).
-import { marked } from './vendor/marked.esm.js';
+import { Marked } from './vendor/marked.esm.js';
 import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, styleVars } from './schema.js';
 import { detectLocal, makeLocal, makeGitHub } from './backends.js';
 import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js';
+import { passkeySupported, savedPasskey, forgetPasskey, lockWithPasskey, unlockWithPasskey, passkeyError } from './passkey.js';
+
+// 범위를 적는 물결표(19~22ms)가 취소선이 되지 않게 한다. src/lib/site.ts 와 같은 규칙.
+const marked = new Marked({
+  tokenizer: {
+    del(src) {
+      const m = /^~~(?=[^\s~])([\s\S]*?[^\s~])~~(?=[^~]|$)/.exec(src);
+      if (!m) return undefined;
+      return { type: 'del', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
+    },
+  },
+});
 
 const TITLES_FILE = 'src/data/display-titles.generated.json';
 const LOGIN_KEY = 'portfolio-admin-login';
@@ -322,7 +334,7 @@ async function addUpload(doc, f, path, file) {
     if (webp && webp.size < file.size) { blob = webp; ext = 'webp'; note = ` (원본 ${fmtSize(file.size)}을 WebP 로 바꿈)`; }
   }
   if (blob.size > MAX_UPLOAD) throw new Error(`파일이 너무 큽니다(${fmtSize(blob.size)}). 25MB 이하로 줄여 주세요. 긴 영상은 YouTube 에 올리고 주소를 넣는 편이 맞습니다.`);
-  if (kind === 'video' && blob.size > 8 * 1048576) note += ' · 영상이 8MB 를 넘습니다. 페이지가 무거워집니다.';
+  if (kind === 'video' && blob.size > 15 * 1048576) note += ' · 영상이 15MB 를 넘습니다. 휴대폰에서는 받는 데 오래 걸립니다.';
   if (kind === 'image' && blob.size > 600 * 1024) note += ' · 사진이 600KB 를 넘습니다.';
   const stem = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || path.split('.').pop();
   const name = `${doc.id.split('/').pop()}-${stem}-${Date.now().toString(36).slice(-4)}.${ext}`;
@@ -698,6 +710,7 @@ function wire() {
   });
   addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
   addEventListener('beforeunload', (e) => { if (dirtyDocs().length) e.preventDefault(); });
+  // 로그아웃은 이 탭의 로그인만 끝낸다. 패스키로 잠가 둔 토큰은 남아서 다음에 패스키로 다시 들어온다.
   $('#logout').addEventListener('click', () => {
     sessionStorage.removeItem(LOGIN_KEY);
     localStorage.removeItem(LOGIN_KEY);
@@ -724,14 +737,30 @@ async function boot() {
     : '저장하면 GitHub 에 커밋되고, 1~2분 뒤 사이트에 반영됩니다.');
 }
 
-async function signIn(cred, keep) {
+// remember: 'passkey'(패스키로 잠가 저장) | 'tab'(이 탭에만) | 'plain'(잠그지 않고 저장) | 'unlocked'(방금 패스키로 푼 것, 다시 저장하지 않음)
+async function signIn(cred, remember) {
   const backend = makeGitHub(cred);
   await backend.check();
   S.backend = backend;
   sessionStorage.removeItem(LOGIN_KEY);
   localStorage.removeItem(LOGIN_KEY);
-  (keep ? localStorage : sessionStorage).setItem(LOGIN_KEY, JSON.stringify({ ...cred, keep }));
+  let note = '';
+  if (remember === 'passkey') {
+    try {
+      await lockWithPasskey(cred);
+    } catch (err) {
+      // 패스키로 잠그지 못해도 로그인은 된다. 이 탭에서만 유지한다.
+      note = `패스키로 저장하지 못했습니다: ${passkeyError(err)} 이번에는 이 탭에서만 로그인합니다.`;
+      sessionStorage.setItem(LOGIN_KEY, JSON.stringify({ ...cred, keep: false }));
+    }
+  } else if (remember === 'plain') {
+    forgetPasskey();
+    localStorage.setItem(LOGIN_KEY, JSON.stringify({ ...cred, keep: true }));
+  } else if (remember === 'tab') {
+    sessionStorage.setItem(LOGIN_KEY, JSON.stringify({ ...cred, keep: false }));
+  }
   await boot();
+  if (note) say(note, 'err');
 }
 
 async function start() {
@@ -742,19 +771,54 @@ async function start() {
   const config = await fetch('./admin.config.json').then((r) => r.json()).catch(() => ({}));
   const saved = JSON.parse(sessionStorage.getItem(LOGIN_KEY) ?? localStorage.getItem(LOGIN_KEY) ?? 'null');
   if (saved?.token) {
-    try { return await signIn(saved, !!saved.keep); } catch { /* 토큰이 만료됐을 수 있다. 로그인 화면으로 간다 */ }
+    try { return await signIn(saved, saved.keep ? 'plain' : 'tab'); } catch { /* 토큰이 만료됐을 수 있다. 로그인 화면으로 간다 */ }
   }
   const form = $('#loginForm');
-  form.repo.value = saved?.repo ?? config.repo ?? '';
-  form.branch.value = saved?.branch ?? config.branch ?? 'main';
+  const pk = savedPasskey();
+  form.repo.value = saved?.repo ?? pk?.repo ?? config.repo ?? '';
+  form.branch.value = saved?.branch ?? pk?.branch ?? config.branch ?? 'main';
+  if (!passkeySupported()) {
+    const opt = form.remember.querySelector('option[value="passkey"]');
+    opt.disabled = true;
+    opt.textContent = '패스키로 잠가서 저장 (이 브라우저는 지원하지 않음)';
+    form.remember.value = 'tab';
+  }
   $('#login').hidden = false;
+
+  // 이 브라우저에 패스키로 잠근 토큰이 있으면 패스키 버튼을 먼저 보여 준다.
+  // 패스키 창은 버튼을 눌렀을 때만 띄운다(브라우저가 사용자 동작 없이는 막는다).
+  const pkCard = $('#pkLogin');
+  const showForm = () => { pkCard.hidden = true; form.hidden = false; };
+  if (pk && passkeySupported()) {
+    form.hidden = true;
+    pkCard.hidden = false;
+    $('#pkWhere').textContent = `${pk.repo} · ${pk.branch}`;
+    $('#pkUseToken').addEventListener('click', showForm);
+    $('#pkForget').addEventListener('click', async () => {
+      const go = await ask('이 브라우저에 패스키로 잠가 둔 토큰을 지웁니다.\n다음에는 토큰을 다시 넣어야 합니다.', [['yes', '지우기', true], ['no', '취소']]);
+      if (go !== 'yes') return;
+      forgetPasskey();
+      showForm();
+    });
+    $('#pkGo').addEventListener('click', async () => {
+      const msg = $('#pkMsg');
+      msg.textContent = '패스키를 확인하는 중…';
+      $('#pkGo').disabled = true;
+      try {
+        await signIn(await unlockWithPasskey(), 'unlocked');
+      } catch (err) {
+        msg.textContent = passkeyError(err);
+        $('#pkGo').disabled = false;
+      }
+    });
+  }
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = $('#loginMsg');
     msg.textContent = '확인하는 중…';
     form.querySelector('button').disabled = true;
     try {
-      await signIn({ repo: form.repo.value.trim(), branch: form.branch.value.trim() || 'main', token: form.token.value.trim() }, form.keep.checked);
+      await signIn({ repo: form.repo.value.trim(), branch: form.branch.value.trim() || 'main', token: form.token.value.trim() }, form.remember.value);
     } catch (err) {
       msg.textContent = err.message;
       form.querySelector('button').disabled = false;

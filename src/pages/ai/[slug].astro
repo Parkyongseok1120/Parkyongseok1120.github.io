@@ -3,8 +3,8 @@ import ProjectPage from '../../components/ProjectPage.astro';
 import { getProjects } from '../../lib/content';
 
 export async function getStaticPaths() {
-  const list = await getProjects('ai');
-  return list.map((entry, i) => ({
+  const list = await getProjects();
+  return list.map((entry, i) => ({ entry, i })).filter(({ entry }) => entry.data.group === 'ai').map(({ entry, i }) => ({
     params: { slug: entry.id },
     props: { entry, next: list.length > 1 ? list[(i + 1) % list.length] : undefined },
   }));

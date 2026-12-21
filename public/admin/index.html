@@ -10,15 +10,29 @@
   <body>
     <!-- 배포된 사이트에서 열었을 때만 나오는 로그인 -->
     <section id="login" hidden>
-      <form id="loginForm" autocomplete="off">
+      <div id="pkLogin" class="card" hidden>
+        <h1>관리자 화면</h1>
+        <p id="pkWhere"></p>
+        <button class="primary" type="button" id="pkGo">패스키로 로그인</button>
+        <p id="pkMsg" class="msg" role="status"></p>
+        <p class="row"><button type="button" class="mini" id="pkUseToken">토큰으로 로그인</button>
+          <button type="button" class="mini" id="pkForget">이 기기의 패스키 로그인 지우기</button></p>
+      </div>
+      <form id="loginForm" class="card" autocomplete="off">
         <h1>관리자 화면</h1>
         <p>GitHub 토큰으로 로그인합니다. 저장하면 저장소에 커밋되고, 1~2분 뒤 사이트에 반영됩니다.</p>
         <label><span>저장소 (주인/이름)</span><input name="repo" type="text" required spellcheck="false" /></label>
         <label><span>브랜치</span><input name="branch" type="text" required spellcheck="false" /></label>
         <label><span>GitHub 토큰</span><input name="token" type="password" required autocomplete="off" /></label>
-        <label class="chk"><input name="keep" type="checkbox" /><span>이 브라우저에 로그인 유지 (내 PC 에서만 켜세요)</span></label>
+        <label><span>다음 로그인</span>
+          <select name="remember">
+            <option value="passkey">패스키로 잠가서 저장 (다음부터 지문·얼굴·PIN 으로 로그인)</option>
+            <option value="tab">저장 안 함 (이 탭을 닫으면 다시 토큰 입력)</option>
+            <option value="plain">잠그지 않고 저장 (내 PC 에서만)</option>
+          </select>
+        </label>
         <button class="primary" type="submit">GitHub 로 로그인</button>
-        <p id="loginMsg" role="status"></p>
+        <p id="loginMsg" class="msg" role="status"></p>
         <details>
           <summary>토큰 만드는 법</summary>
           <ol>
@@ -26,6 +40,7 @@
             <li>Repository access: Only select repositories → 이 사이트의 저장소 하나만 고릅니다.</li>
             <li>Permissions → Repository permissions → Contents: Read and write. 나머지는 그대로 둡니다.</li>
             <li>만든 토큰을 위 칸에 붙여 넣습니다. 토큰은 이 브라우저에만 저장되고 GitHub 말고는 어디에도 보내지 않습니다.</li>
+            <li>"패스키로 잠가서 저장"을 고르면 로그인 직후 패스키를 만드는 창이 뜹니다. 토큰은 그 패스키로 암호화해 저장하고, 다음부터는 토큰 없이 패스키만 확인합니다. 기기마다 한 번씩 해야 하고, 토큰이 만료되면 새 토큰으로 다시 합니다.</li>
           </ol>
         </details>
       </form>

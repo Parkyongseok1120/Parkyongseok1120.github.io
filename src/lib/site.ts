@@ -2,7 +2,7 @@
 import siteData from '../data/site.json';
 import homeData from '../data/home.json';
 import styleData from '../data/style.json';
-import { marked } from 'marked';
+import { Marked } from 'marked';
 
 export const site = siteData;
 export const home = homeData;
@@ -31,6 +31,17 @@ export function styleVars(s: typeof styleData) {
   };
 }
 
+// "19~22ms" 처럼 범위를 적는 물결표가 취소선으로 바뀌지 않게, 취소선은 ~~두 개~~ 일 때만 받는다.
+// public/admin/admin.js 의 미리보기도 같은 규칙을 쓴다.
+const marked = new Marked({
+  tokenizer: {
+    del(src) {
+      const m = /^~~(?=[^\s~])([\s\S]*?[^\s~])~~(?=[^~]|$)/.exec(src);
+      if (!m) return undefined;
+      return { type: 'del', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
+    },
+  } as any,
+});
 export const md = (text: string) => marked.parse(text ?? '', { async: false }) as string;
 export const mdInline = (text: string) => marked.parseInline(text ?? '', { async: false }) as string;
 

@@ -1,13 +1,13 @@
 {
   "title": "Project MJS",
-  "summary": "스타일리시 액션. 타겟팅과 비동기 로딩",
+  "summary": "3D 스타일리시 액션. 컷신 재생 구조, VFX 실행기, 비동기 로딩 플러그인",
   "group": "game",
   "order": 2,
-  "period": "2026",
-  "team": "6명",
+  "period": "2026.06 ~ 2026.08",
+  "team": "10명 (프로그래머 3 · 아트 6 · 기획 1)",
   "role": "클라이언트 프로그래머",
-  "stack": "Unreal Engine 5.8 · C++",
-  "status": "중단 (2026-09)",
+  "stack": "Unreal Engine 5.8 · C++ · FMOD · Niagara",
+  "status": "개발 중단 (2026.09)",
   "awards": "",
   "repo": "https://github.com/True-Sync/Project_MJS",
   "video": "",
@@ -17,44 +17,84 @@
   "hue": 215,
   "work": [
     {
-      "title": "타겟팅",
-      "desc": "작성 예정",
+      "title": "컷신 재생 구조",
+      "desc": "컷신 재생 상태를 서브시스템 하나가 갖습니다. 자연 종료, 중단, 교체가 모두 같은 종료 함수를 거칩니다.",
       "image": ""
     },
     {
-      "title": "런타임 비동기 에셋 로딩",
-      "desc": "작성 예정",
+      "title": "컷신 입력 잠금",
+      "desc": "잠금마다 핸들을 발급합니다. 같은 플레이어에게 다른 잠금이 남아 있으면 입력을 풀지 않습니다.",
       "image": ""
     },
     {
-      "title": "GameplayTag 기반 VFX 실행",
-      "desc": "작성 예정",
+      "title": "캐릭터 VFX 실행기",
+      "desc": "게임플레이 태그로 나이아가라 이펙트를 찾아 실행합니다. 지속형 이펙트는 핸들을 돌려줘서 호출한 쪽이 끌 수 있습니다.",
       "image": ""
     },
     {
-      "title": "시퀀서 시네마틱",
-      "desc": "작성 예정",
+      "title": "비동기 로딩 플러그인",
+      "desc": "에셋 목록을 비동기로 읽습니다. 진행률 조회, 취소, 해제는 티켓으로 합니다. 메인 메뉴의 게임 시작에 연결했습니다.",
+      "image": ""
+    },
+    {
+      "title": "FMOD 사운드 서브시스템",
+      "desc": "BGM, 캐릭터에 붙는 효과음, 버스 볼륨, 일시정지를 한 서브시스템에서 다룹니다. 애니메이션 노티파이 3종을 붙였습니다.",
+      "image": ""
+    },
+    {
+      "title": "개발 콘솔",
+      "desc": "명령을 입력하면 플레이어 위치와 체력, 입력 잠금 여부, 공격·회피 상태를 출력합니다.",
       "image": ""
     }
   ],
   "features": [
     {
-      "title": "기능 이름",
-      "problem": "작성 예정",
-      "choice": "작성 예정",
-      "result": "작성 예정",
+      "title": "컷신을 끝내는 길을 하나로",
+      "problem": "디렉터 서브시스템 하나가 시퀀스 생성, 참가자 통지, 입력 잠금, 종료 후 레벨 로드를 모두 하고 있었습니다. 당시 커밋 메시지에 \"SSOT 위반, 갓 모듈\"이라고 적었습니다.",
+      "choice": "재생 상태는 디렉터만 갖게 하고 나머지를 세 클래스로 뺐습니다(시퀀스 생성, 참가자 통지, 종료 후 동작). 자연 종료, 중단, 교체는 전부 FinishCinematic 하나를 거칩니다. 종료 처리 중에 다시 들어오는 호출은 플래그로 막습니다. 재생 중에 다른 요청이 오면 거절합니다. 요청에 교체 허용을 켠 경우에만 기존 컷신을 끝내고 새로 시작합니다.",
+      "result": "2026-07-17 리팩토링 커밋은 15개 파일, +829줄 −452줄입니다. 새 클래스 3개가 504줄입니다.\n\n한계: 네트워크는 로컬 재생만 다룹니다. 종료 후 동작은 레벨 로드 하나뿐입니다.",
       "clip": "",
-      "code": "",
+      "code": "if (ActiveSequencePlayer)\n{\n    if (!Request.bStopPreviousCinematic)\n    {\n        UE_LOG(LogCinematicSystem, Warning, TEXT(\"PlayCinematic rejected: another cinematic is already active.\"));\n        return false;\n    }\n\n    FinishCinematic(true);\n}\n\n// ...\n\nvoid UCinematicDirectorSubsystem::FinishCinematic(bool bStopPlayback)\n{\n    if (bIsFinishing)\n    {\n        return;\n    }\n\n    if (!ActiveSequencePlayer && !ActiveSequenceActor)\n    {\n        if (bStopPlayback)\n        {\n            PostActionExecutor.Cancel(GetWorld());\n        }\n\n        return;\n    }\n\n    bIsFinishing = true;\n    const FCinematicPostActionConfig CompletedPostAction = PostActionExecutor.GetActiveConfig();\n    PostActionExecutor.Cancel(GetWorld());\n\n    if (ActiveSequencePlayer)\n    {\n        ActiveSequencePlayer->OnFinished.RemoveDynamic(this, &UCinematicDirectorSubsystem::HandleSequenceFinished);\n\n        if (bStopPlayback && ActiveSequencePlayer->IsPlaying())\n        {\n            ActiveSequencePlayer->Stop();\n        }\n    }\n\n    const bool bNaturalFinish = !bStopPlayback;",
       "codeLang": "cpp",
-      "link": ""
+      "link": "https://github.com/True-Sync/Project_MJS/blob/774e365a820576f25591a55fa217689337bedbe0/Source/Project_MJS/Private/Cinematic/CinematicDirectorSubsystem.cpp#L114-L198"
+    },
+    {
+      "title": "컷신이 끝나면 플레이어가 제자리로 돌아가던 문제",
+      "problem": "컷신에서 플레이어를 움직인 뒤 재생이 끝나면 시퀀서가 플레이어를 재생 전 위치로 되돌렸습니다.",
+      "choice": "시퀀스의 완료 모드를 상태 유지(ForceKeepState)로 덮어썼습니다. 자연 종료일 때는 그 시점의 폰 트랜스폼을 저장해 두었다가 다음 틱에 TeleportTo로 한 번 더 확정합니다. 중단이나 교체로 끝날 때는 위치를 건드리지 않습니다.",
+      "result": "2026-07-07 커밋에 들어갔습니다. 같은 커밋에서 바인딩 태그가 시퀀스에 없으면 경고 로그를 남기게 했습니다.\n\n한계: 서브시퀀스 안에 있는 바인딩 태그는 찾지 못합니다. 태그를 마스터 시퀀스로 옮겨야 합니다.",
+      "clip": "",
+      "code": "const bool bNaturalFinish = !bStopPlayback;\nTWeakObjectPtr<APawn> PawnToPreserve;\nFTransform CinematicEndTransform = FTransform::Identity;\n\nif (bNaturalFinish && ActivePlayerController)\n{\n    if (APawn* Pawn = ActivePlayerController->GetPawn())\n    {\n        if (IsValid(Pawn))\n        {\n            PawnToPreserve = Pawn;\n            CinematicEndTransform = Pawn->GetActorTransform();\n        }\n    }\n}\n\nParticipantCoordinator.NotifyParticipantsEnded(ActiveContext);\n\nif (PawnToPreserve.IsValid())\n{\n    if (UWorld* World = GetWorld())\n    {\n        World->GetTimerManager().SetTimerForNextTick([PawnToPreserve, CinematicEndTransform]()\n        {\n            if (APawn* Pawn = PawnToPreserve.Get())\n            {\n                Pawn->TeleportTo(CinematicEndTransform.GetLocation(), CinematicEndTransform.Rotator(), false, true);\n            }\n        });\n    }\n}",
+      "codeLang": "cpp",
+      "link": "https://github.com/True-Sync/Project_MJS/blob/774e365a820576f25591a55fa217689337bedbe0/Source/Project_MJS/Private/Cinematic/CinematicDirectorSubsystem.cpp#L145-L175"
+    },
+    {
+      "title": "지속형 이펙트를 켠 쪽이 끄게 하기",
+      "problem": "처음 만든 실행 함수는 반환값이 없었습니다. 이펙트를 켠 쪽이 그 이펙트를 다시 가리킬 방법이 없었습니다. 회피나 공격 트레일처럼 동작이 끝날 때 꺼야 하는 이펙트를 끌 수 없었습니다.",
+      "choice": "지속형(Persistent)만 GUID 핸들을 발급해 실행기 안의 맵에 등록합니다. 한 번 재생하고 사라지는 OneShot은 등록하지 않습니다. 자동으로 파괴되는 컴포넌트를 맵에 남기면 죽은 포인터가 되기 때문입니다. 회피와 공격 쪽에서는 루프 이펙트를 새로 켜기 전과 몽타주가 끝날 때 기존 핸들을 정리합니다.",
+      "result": "2026-08-05 ~ 08-08 커밋에 들어갔습니다.\n\n한계: 중복 정책(새 요청 무시, 같은 태그 교체, 전체 교체)은 타입만 선언했고 실행기가 아직 읽지 않습니다. 나이아가라 에셋은 동기 로드입니다. OneShot은 중간에 끌 수 없습니다.",
+      "clip": "",
+      "code": "if (Definition->LifetimePolicy == EVFXLifetimePolicy::Persistent)\n{\n    SpawnedComponent->OnSystemFinished.AddDynamic(this, &UVFXExecutorComponent::OnNiagaraFinished);\n\n    const FVFXHandle NewHandle(FGuid::NewGuid());\n    FVFXInstanceData InstanceData;\n    InstanceData.NiagaraComponent = SpawnedComponent;\n    InstanceData.Tag = Tag;\n\n    ActiveInstances.Add(NewHandle, InstanceData);\n    SpawnedComponent->Activate(true);\n\n    UE_LOG(LogTemp, Log, TEXT(\"[VFX] 실행 성공 | Tag: %s | Component: %s\"),*Tag.ToString(), *GetNameSafe(SpawnedComponent));\n    return NewHandle;\n}\n\n// OneShot은 핸들 발급 제외.(저장 안하고 바로 파괴임.) -> 잘못하다가 Map에 저장되어서 댕글링 포인터 발생.\nif (Definition->LifetimePolicy == EVFXLifetimePolicy::OneShot)\n{\n    SpawnedComponent->Activate(true);\n    UE_LOG(LogTemp,Log,TEXT(\"[VFX] OneShot 실행 성공 | Tag: %s | Component: %s\"),*Tag.ToString(),*GetNameSafe(SpawnedComponent));\n    return InvalidHandle;\n}",
+      "codeLang": "cpp",
+      "link": "https://github.com/True-Sync/Project_MJS/blob/774e365a820576f25591a55fa217689337bedbe0/Source/Project_MJS/Private/System/VFX/VFXExecutorComponent.cpp#L47-L69"
+    },
+    {
+      "title": "로딩이 실패해도 메뉴가 남게",
+      "problem": "게임 시작을 누르면 필요한 에셋을 미리 읽고 레벨로 넘어갑니다. 시작 요청을 보내기 전에 메뉴 위젯을 먼저 지웠기 때문에, 로딩이 실패하면 메뉴 없이 멈췄습니다. 로드 목록 에셋이 지정되지 않은 경우에는 시작 자체가 되지 않았습니다.",
+      "choice": "로딩은 플러그인의 서브시스템이 맡습니다. 요청마다 티켓(GUID)을 돌려주고 상태 조회, 취소, 해제를 티켓으로 합니다. 취소는 읽는 중인 작업을 멈춥니다. 해제는 핸들을 놓고 기록을 지웁니다. 메뉴 쪽은 시작 요청 경로를 위젯 → HUD → 컨트롤러 하나로 줄였습니다. 위젯을 미리 지우는 코드를 빼서 실패해도 메뉴가 남습니다. 로드 목록이 없으면 미리 읽기를 건너뛰고 레벨로 들어갑니다.",
+      "result": "2026-07-29 ~ 07-30 커밋에 들어갔습니다. 진행률은 0.05초마다 조회합니다.\n\n한계: PSO 대기 상태는 정의만 있고 동작하지 않습니다. 타임아웃과 재시도가 없습니다. 로드 목록은 하나만 받습니다.",
+      "clip": "",
+      "code": "void UTrueSyncLoadingSubsystem::CancelLoad(FGuid Ticket)\n{\n    FActiveLoad* Load = ActiveLoads.Find(Ticket);\n    if (!Load || Load->Status.State != ETrueSyncLoadState::LoadingAssets)\n        return;\n\n    if (Load->Handle.IsValid())\n        Load->Handle->CancelHandle();\n\n    Load->Status.State = ETrueSyncLoadState::Canceled;\n    Load->Status.ErrorMessage = TEXT(\"사용자 요청으로 로드를 취소했습니다.\");\n\n    BroadcastCompletionOnce(Ticket, *Load);\n}\n\nvoid UTrueSyncLoadingSubsystem::ReleaseLoad(FGuid Ticket)\n{\n    FActiveLoad* Load = ActiveLoads.Find(Ticket);\n    if (!Load)\n        return;\n    if (Load->Status.State == ETrueSyncLoadState::LoadingAssets)\n    {\n        CancelLoad(Ticket);\n        Load = ActiveLoads.Find(Ticket);\n    }\n\n    if (Load && Load->Handle.IsValid())\n        Load->Handle->ReleaseHandle();\n\n    ActiveLoads.Remove(Ticket);\n}",
+      "codeLang": "cpp",
+      "link": "https://github.com/True-Sync/Project_MJS/blob/774e365a820576f25591a55fa217689337bedbe0/Plugins/TrueSyncRuntimeLoading/Source/TrueSyncRuntimeLoading/Private/TrueSyncLoadingSubsystem.cpp#L128-L158"
     }
   ],
-  "verify": "작성 예정",
+  "verify": "- 자동화 테스트와 성능 측정 코드는 없습니다.\n- 개발 콘솔 명령으로 플레이어 상태, 입력 잠금, 공격·회피 상태를 출력해 확인했습니다.\n- 저장소 커밋 155개 중 87개를 작성했습니다(병합 커밋 포함, 2026-06-04 ~ 2026-11-20). 9월 이후 커밋은 병합과 캐릭터 셰이딩 작업입니다.",
   "aiSplit": {
-    "delegated": "작성 예정",
-    "mine": "작성 예정",
-    "checked": "작성 예정"
+    "delegated": "",
+    "mine": "",
+    "checked": ""
   },
-  "retro": "작성 예정",
+  "retro": "전체 제작 일정과 리소스 제작 일정이 맞지 않았습니다. 예정된 전시 일정 안에 목표 범위와 품질을 맞추기 어렵다고 보고 2026년 9월에 개발을 중단했습니다.\n\n게임플레이 시스템은 프로토타입 단계까지 만들었습니다. 아트 리소스 통합과 레벨 마무리는 하지 못했습니다.",
   "draft": false
 }

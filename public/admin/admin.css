@@ -107,14 +107,20 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 
 /* 로그인 */
 #login { height: 100%; overflow: auto; display: grid; place-items: center; padding: 24px; }
-#loginForm { width: min(460px, 100%); display: grid; gap: 12px; padding: 26px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); }
+#login .card { width: min(460px, 100%); display: grid; gap: 12px; padding: 26px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); }
+#login .card[hidden] { display: none; }
+#login .card h1 { margin: 0; font-size: 22px; }
+#login .card p { margin: 0; color: var(--sub); }
+#login .card > button { min-height: 42px; }
+#login .card .row { display: flex; gap: 8px; flex-wrap: wrap; }
+#login .msg { color: #ff8b7b !important; min-height: 1.5em; }
+#loginForm select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg3); color: inherit; }
 #loginForm h1 { margin: 0; font-size: 22px; }
 #loginForm p { margin: 0; color: var(--sub); }
 #loginForm label > span { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
 #loginForm input[type="text"], #loginForm input[type="password"] { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg3); }
 #loginForm .chk span { margin: 0; font-weight: 400; }
 #loginForm button { min-height: 42px; }
-#loginMsg { color: #ff8b7b !important; min-height: 1.5em; }
 #loginForm ol { margin: 8px 0 0; padding-left: 1.3em; color: var(--sub); font-size: 13px; }
 #loginForm li + li { margin-top: 6px; }
 .fatal { position: fixed; inset: 20px; padding: 20px; background: #300; color: #fff; white-space: pre-wrap; overflow: auto; }

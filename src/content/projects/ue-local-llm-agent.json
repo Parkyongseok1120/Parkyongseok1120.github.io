@@ -1,13 +1,13 @@
 {
   "title": "UE 로컬 LLM 에이전트",
-  "summary": "로컬 모델이 엔진 코드를 직접 찾아보고, 고친 뒤 빌드로 확인하게 만든 도구",
+  "summary": "로컬 모델이 엔진 코드를 직접 찾아보고 고친 뒤 빌드로 확인하게 만든 도구",
   "group": "ai",
-  "order": 1,
-  "period": "2026",
+  "order": 4,
+  "period": "2026.06 ~ 2026.11",
   "team": "1명",
   "role": "설계 · 구현",
-  "stack": "Unreal Engine · LM Studio",
-  "status": "유지보수 종료 (v1.4.7)",
+  "stack": "Node.js · Python · LM Studio · MCP · Unreal Engine 5",
+  "status": "유지보수 종료 (v1.4.7, 2026-11-13)",
   "awards": "",
   "repo": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio",
   "video": "",
@@ -18,43 +18,73 @@
   "work": [
     {
       "title": "프로젝트·엔진 소스 분리 검색",
-      "desc": "작성 예정",
+      "desc": "프로젝트 코드와 설치된 엔진 소스의 검색 자료를 따로 만듭니다. 작업 중인 .uproject의 엔진 버전에 맞는 쪽을 골라 검색합니다.",
       "image": ""
     },
     {
       "title": "읽은 뒤 파일이 바뀌면 편집 거부",
-      "desc": "작성 예정",
+      "desc": "파일을 읽을 때 버전 증표를 발급합니다. 편집할 때 디스크의 해시가 증표와 다르면 쓰지 않고 다시 읽으라고 돌려줍니다.",
+      "image": ""
+    },
+    {
+      "title": "여러 파일 묶음 수정과 롤백",
+      "desc": "파일 2개까지 한 묶음으로 고칩니다. 쓰기 전에 기록을 남깁니다. 중간에 실패하면 이미 쓴 파일을 되돌립니다.",
       "image": ""
     },
     {
       "title": "이전 입력 재사용과 대화 압축",
-      "desc": "작성 예정",
+      "desc": "한 번 보낸 블록은 같은 자리에 두고 뒤에만 덧붙여서 서버가 앞부분 계산을 다시 쓰게 했습니다. 남은 컨텍스트가 6,000토큰 아래로 내려가면 대화를 압축합니다.",
       "image": ""
     },
     {
-      "title": "빌드 오류 사전 검사",
-      "desc": "작성 예정",
+      "title": "빌드 실행과 사전 검사",
+      "desc": "UBT를 실행하고 로그에서 오류 줄만 추려 돌려줍니다. 빌드하기 전에 확정 오류를 찾으면 빌드를 건너뜁니다.",
+      "image": ""
+    },
+    {
+      "title": "오류 코드와 재시도 방식",
+      "desc": "실패 응답에 오류 코드와 재시도 방식을 넣습니다. 인자를 바꿔 다시 부를 것과 파일을 다시 읽은 뒤 부를 것을 구분합니다.",
       "image": ""
     }
   ],
   "features": [
     {
-      "title": "기능 이름",
-      "problem": "작성 예정",
-      "choice": "작성 예정",
-      "result": "작성 예정",
+      "title": "읽은 뒤에 바뀐 파일은 고치지 않기",
+      "problem": "모델은 몇 라운드 전에 읽은 내용을 기준으로 편집을 만듭니다. 그 사이에 사람이 파일을 고치거나 다른 도구 호출이 같은 파일을 바꾸면 옛 내용을 기준으로 만든 편집이 새 내용을 덮습니다.",
+      "choice": "읽기 결과에 버전 증표를 넣습니다. 편집 요청은 그 증표나 해시를 함께 보내야 받습니다. 쓰기 직전에 디스크의 해시와 비교해서 다르면 FILE_VERSION_CONFLICT로 거부합니다. 서버가 증표를 최신으로 바꿔 주지 않습니다. 모델이 파일을 다시 읽고 편집을 다시 계산해야 합니다. 여러 파일 묶음은 경로를 정렬한 순서로 잠근 다음, 쓰기 전에 모든 파일의 해시를 확인합니다.",
+      "result": "증표는 30분 동안 유효하고 512개까지 보관합니다. 묶음은 한 번에 파일 2개까지입니다. 외부에서 파일을 고쳤을 때 충돌이 나는지, 쓰기가 실패했을 때 전체가 되돌아가는지를 보는 테스트가 있습니다.\n\n처음 만든 묶음 수정은 쓰기 전 해시 수집이 깨져 있었고 롤백 여부를 사실과 다르게 보고했습니다. 2026-07-11 감사 뒤에 고쳤습니다.",
+      "clip": "",
+      "code": "function validateBundleBaselineHashes(bundle, baseline) {\n  for (const [relativePath, expectedHash] of initialExpectedHashes(bundle)) {\n    const snapshot = baseline.get(relativePath);\n    if (!snapshot || !snapshot.existedBefore || snapshot.preHash.toLowerCase() !== expectedHash) {\n      const error = new Error(\n        `FILE_VERSION_CONFLICT: ${relativePath} changed before the atomic bundle acquired all locks`,\n      );\n      error.mutationFailure = {\n        errorCode: \"FILE_VERSION_CONFLICT\",\n        relativePath,\n        expectedHash,\n        currentHash: snapshot?.preHash || \"\",\n      };\n      throw error;\n    }\n  }\n}",
+      "codeLang": "js",
+      "link": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio/blob/6d827e069f3836e629213f034aa8d43cb5123bfa/lmstudio-unreal-agent-mcp/src/direct-edit-bundle-preflight.js#L15-L31"
+    },
+    {
+      "title": "이전 입력을 서버가 다시 쓰게 하기",
+      "problem": "도구를 여러 번 부르는 작업은 라운드마다 전체 대화를 다시 보냅니다. LM Studio 런타임은 새 입력이 이전 입력으로 정확히 시작할 때만 앞부분 계산을 재사용합니다. 기존 코드는 참조 자료와 작업 메모처럼 바뀌는 데이터를 최신 사용자 메시지 앞에 끼워 넣었습니다. 라운드마다 앞부분이 달라졌습니다.",
+      "choice": "한 번 보낸 데이터 블록은 같은 자리에 두고 새 내용만 뒤에 덧붙이도록 프롬프트 조립을 바꿨습니다. 데이터 위치만 옮기는 안도 쟀는데 서버 처리 토큰이 125,238개로 거의 줄지 않았습니다.",
+      "result": "합성 7라운드 도구 루프에서 서버가 처리한 토큰의 중앙값이 126,818개에서 31,697개로, 입력 처리 시간의 중앙값이 132.6초에서 35.0초로 줄었습니다.\n\n조건: Swift 1.5(qwen35, Q4_K_S), 컨텍스트 84,224, 라운드당 도구 결과 약 4.4k 토큰, temperature 0, 출력 8토큰 제한, 순서를 바꿔 각 2회.\n\n한계: 실제 코딩 과제가 아니라 만들어 둔 도구 결과를 재생한 측정입니다. 장비 한 대, 모델 하나의 결과입니다. 전체 작업 시간이 얼마나 줄었는지는 재지 않았습니다.",
       "clip": "",
       "code": "",
-      "codeLang": "cpp",
-      "link": ""
+      "codeLang": "",
+      "link": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio/blob/6d827e069f3836e629213f034aa8d43cb5123bfa/docs/evidence/harness-prefix-replay-20261019.json"
+    },
+    {
+      "title": "빌드 전에 잡을 수 있는 오류",
+      "problem": "과거 대화 기록에서 빌드 호출 57회 중 51회가 실패였습니다. include 경로가 틀린 것처럼 빌드하지 않아도 알 수 있는 오류가 섞여 있었습니다.",
+      "choice": "실패 51회를 원인별 39개 사례로 묶어 작은 코드로 옮겼습니다. 사전 검사에 경고 8종을 더했습니다(잘못된 엔진 include 경로, 중복 리플렉션 타입, 부모 UPROPERTY 가림, RepNotify 선언 누락 등). 모든 엔진 버전에서 반드시 실패하는 것만 확정 오류로 보고 빌드를 건너뜁니다. 나머지는 경고로만 알리고 빌드는 그대로 돌립니다.",
+      "result": "사전 검사가 미리 알릴 수 있는 실패가 51회 중 5회에서 28회로 늘었습니다(UE 5.7.4 헤더, 변경 전 코드와 같은 사례 묶음으로 비교). 고친 쪽 코드에 경고가 남은 사례는 0건입니다.\n\n한계: 줄여서 옮긴 코드에서 오류 유형을 찾아내는지를 본 수치입니다. 실제 프로젝트의 빌드 실패가 줄었다는 뜻이 아닙니다.",
+      "clip": "",
+      "code": "",
+      "codeLang": "",
+      "link": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio/blob/6d827e069f3836e629213f034aa8d43cb5123bfa/docs/Harness_Second_Round_Completion_20261024.md"
     }
   ],
-  "verify": "작성 예정",
+  "verify": "- 테스트 파일은 354개입니다(Python 156개 포함). CI는 Windows, Ubuntu, macOS에서 돌게 설정했습니다.\n- 기록이 남은 실제 사용은 52라운드짜리 읽기 전용 작업입니다. 도구를 90번 호출했고 압축이 6번 일어났으며 도구 호출 누락과 컨텍스트 초과는 없었습니다(2026-11-01, 기존 대화 기록을 집계).\n- 도구 사용 지침을 자동으로 넣는 방식은 13개 사례 평가에서 통과 기준을 넘지 못했습니다. 정확도를 올린다는 근거를 얻지 못했습니다.\n- 실제 모델로 긴 작업을 다시 돌려 수정 전후를 비교하는 검증은 하지 못했습니다.",
   "aiSplit": {
-    "delegated": "작성 예정",
+    "delegated": "Cursor, Codex, Claude에게 구현을 맡겼습니다. 커밋 508개 중 37개에 공동 작성 표시가 있습니다(Cursor 25, Claude 12). 표시가 없는 커밋이 모두 직접 쓴 코드라는 뜻은 아닙니다.",
     "mine": "작성 예정",
-    "checked": "작성 예정"
+    "checked": "수치는 측정 조건과 원자료(JSON)를 저장소에 같이 넣었습니다. 릴리스 노트에는 확인하지 못한 범위를 따로 적었습니다."
   },
-  "retro": "작성 예정",
+  "retro": "",
   "draft": false
 }

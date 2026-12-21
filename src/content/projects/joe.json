@@ -1,14 +1,14 @@
 {
   "title": "JO:E",
-  "summary": "3D 해머 액션. 보스 AI와 전투 시스템",
+  "summary": "3D 해머 액션. 보스 패턴 시스템과 플레이어 전투 판정",
   "group": "game",
   "order": 1,
-  "period": "2025",
-  "team": "15명",
+  "period": "2025.09 ~ 2025.11",
+  "team": "15명 (프로그래머 2 · 아트 10 · 기획 3)",
   "role": "클라이언트 프로그래머",
   "stack": "Unreal Engine 5.3 · C++",
   "status": "전시 완료",
-  "awards": "크로니클 우수작 · 네오위즈 사옥 전시",
+  "awards": "2025 청강 크로니클 학기작 우수작 · 네오위즈 사옥 전시",
   "repo": "https://github.com/PosisonFrog/PoisonMainGame",
   "video": "",
   "cover": "",
@@ -18,43 +18,73 @@
   "work": [
     {
       "title": "보스 페이즈·패턴 관리",
-      "desc": "작성 예정",
+      "desc": "체력 비율로 페이즈를 넘깁니다. 쿨다운과 파워 조건을 통과한 패턴 중에서 가중치로 하나를 뽑습니다. 페이즈와 패턴 값은 데이터 에셋에 둡니다.",
       "image": ""
     },
     {
-      "title": "적 AI 상태 머신과 군집 추적 보정",
-      "desc": "작성 예정",
+      "title": "보스 패턴 4종",
+      "desc": "돌진, 내려찍기, 탄막, 기본 공격을 각각 액터 컴포넌트로 만들었습니다. 매니저가 태그로 찾아 실행합니다.",
       "image": ""
     },
     {
-      "title": "띄우기-내려찍기 커맨드 스킬",
-      "desc": "작성 예정",
+      "title": "공격 판정 구간",
+      "desc": "애니메이션 노티파이로 무기 판정을 켜고 끕니다. 구간이 겹치면 열린 구간 수를 세어 마지막 구간이 끝날 때만 끕니다.",
       "image": ""
     },
     {
-      "title": "콤보 랭크와 궁극기",
-      "desc": "작성 예정",
+      "title": "대시 입력 버퍼",
+      "desc": "공격 중에 누른 대시를 0.2초 동안 기억했다가 공격이 끝나면 실행합니다.",
+      "image": ""
+    },
+    {
+      "title": "콤보 랭크",
+      "desc": "D부터 S까지 다섯 단계 랭크를 관리하는 컴포넌트입니다. 단계 기준은 데이터 테이블에서 읽습니다.",
+      "image": ""
+    },
+    {
+      "title": "띄우기-내려찍기 스킬 보완",
+      "desc": "다른 프로그래머가 처음 만든 스킬에 주변 범위 피해, 쿨타임, 내려찍는 시점 조절, 히트스톱을 더했습니다.",
       "image": ""
     }
   ],
   "features": [
     {
-      "title": "기능 이름",
-      "problem": "작성 예정",
-      "choice": "작성 예정",
-      "result": "작성 예정",
+      "title": "거리에 맞지 않는 패턴 걸러내기",
+      "problem": "보스 패턴은 가중치 추첨으로 뽑습니다. 추첨 단계는 플레이어와의 거리를 보지 않습니다. 그대로 실행하면 멀리 있는 플레이어를 향해 근접 공격이 나갈 수 있습니다.",
+      "choice": "추첨은 그대로 두었습니다. 실행 직전에 패턴 매니저가 거리를 한 번 더 확인합니다. 기본 공격과 내려찍기는 500 이하, 탄막은 500 초과 2000 이하, 돌진은 500 초과에서만 통과합니다. 통과하지 못하면 지금 거리에 맞는 패턴으로 바꿉니다. 바꾼 패턴도 맞지 않으면 기본 공격으로 내립니다.",
+      "result": "2025-11-20 커밋에 들어갔습니다. 500과 2000은 C++ 헤더의 기본값이고 단위는 언리얼 유닛입니다.\n\n한계: 패턴 이름을 문자열로 비교합니다. 패턴을 추가하면 이 함수도 같이 고쳐야 합니다.",
       "clip": "",
-      "code": "",
+      "code": "bool UCBossPatternManager::ValidatePatternDistance(FName PatternId, float Distance) const\n{\n    if (PatternId == FName(\"BasicAttack\") || PatternId == FName(\"Slam\"))\n    {\n        return Distance <= CloseRangeThreshold;\n    }\n    if (PatternId == FName(\"Barrage\"))\n    {\n        return Distance > CloseRangeThreshold && Distance <= MidRangeThreshold;\n    }\n    if (PatternId == FName(\"Rush\"))\n    {\n        return Distance > CloseRangeThreshold;\n    }\n    return true;\n}\n\nFName UCBossPatternManager::GetFallbackPattern(FName OriginalPattern, float Distance) const\n{\n    if (Distance <= CloseRangeThreshold)\n    {\n        return (OriginalPattern == FName(\"Slam\")) ? FName(\"Slam\") : FName(\"BasicAttack\");\n    }\n    if (Distance <= MidRangeThreshold)\n    {\n        return (OriginalPattern == FName(\"Rush\")) ? FName(\"Rush\") : FName(\"Barrage\");\n    }\n    return FName(\"Rush\");\n}",
       "codeLang": "cpp",
-      "link": ""
+      "link": "https://github.com/PosisonFrog/PoisonMainGame/blob/8d08c2e0c6ebda336e728bc0b9ea1a1103fbe564/Source/PosisonFrog/00_Character/02_Component/01_EnemyComponent/CBossPatternManager.cpp#L428-L456"
+    },
+    {
+      "title": "리스폰 뒤 돌진이 맞지 않던 문제",
+      "problem": "보스에게 죽고 리스폰한 뒤에는 보스의 돌진에 닿아도 피해가 들어가지 않았습니다.",
+      "choice": "돌진 중 전방 스윕의 채널을 Pawn에서 WorldDynamic으로 바꿨습니다. 스윕에 플레이어가 걸리면 로그만 남기던 자리에서 피해 처리 함수를 부르게 했습니다. 나뉘어 있던 피해 코드도 하나로 합쳤습니다(돌진 cpp +61줄, −82줄).",
+      "result": "2025-11-22 커밋 이후 리스폰 뒤에도 돌진 피해가 들어갑니다. 이틀 뒤(2025-11-24)에는 리스타트 때 캐릭터들의 콜리전이 다시 설정되지 않는 버그를 따로 고쳤습니다.",
+      "clip": "",
+      "code": "void UCBossPattern_Rush::PerformCollisionTrace()\n{\n    if (!HasValidOwner()) return;\n\n    FHitResult Hit;\n\n    // [변경 1] 채널을 ECC_Pawn -> ECC_WorldDynamic으로 변경\n    // 이유: 리스폰 후 플레이어가 Pawn 채널은 Overlap하지만, WorldDynamic은 Block하므로 확실히 감지됨\n    bool bHit = GetWorld()->SweepSingleByChannel(\n        Hit,\n        OwnerBoss->GetActorLocation(),\n        OwnerBoss->GetActorLocation() + OwnerBoss->GetActorForwardVector() * CollisionTraceAhead,\n        FQuat::Identity,\n        ECC_WorldDynamic,  // <--- 여기를 변경\n        FCollisionShape::MakeSphere(CollisionRadius),\n        FCollisionQueryParams(SCENE_QUERY_STAT(RushTrace), false, OwnerBoss.Get())\n    );\n\n    if (bHit)\n    {\n        AActor* HitActor = Hit.GetActor();\n        // 플레이어(Character)이면서 AI가 아닌 경우만 처리\n        if (ACharacter* HitChar = Cast<ACharacter>(HitActor))\n        {\n            if (!Cast<AAIController>(HitChar->GetController()))\n            {\n                // [변경 2] 감지 시 데미지 함수 호출 (기존에는 로그만 있었음)\n                UE_LOG(LogTemp, Warning, TEXT(\"[Rush] Sweep Hit Player via WorldDynamic!\"));\n                ProcessPlayerHit(HitActor);\n            }\n        }\n    }\n}",
+      "codeLang": "cpp",
+      "link": "https://github.com/PosisonFrog/PoisonMainGame/blob/8d08c2e0c6ebda336e728bc0b9ea1a1103fbe564/Source/PosisonFrog/00_Character/02_Component/01_EnemyComponent/00_BossPattern/CBossPattern_Rush.cpp#L344-L376"
+    },
+    {
+      "title": "겹치는 공격 구간에서 판정이 먼저 꺼지지 않게",
+      "problem": "무기 판정은 애니메이션 노티파이 구간이 시작할 때 켜고 끝날 때 끕니다. 구간 두 개가 겹치면 먼저 끝난 구간이 판정을 끄게 됩니다. 뒤 구간이 남아 있어도 공격이 맞지 않습니다.",
+      "choice": "무기 컴포넌트마다 열린 구간 수를 셉니다. 0에서 1이 될 때만 판정을 켜고 다시 0이 될 때만 끕니다. 판정은 권한이 있는 쪽에서만 바꿉니다. 에디터 미리보기에서는 동작하지 않습니다.",
+      "result": "2025-09-14 커밋에 들어갔습니다. 디버그 로그 옵션을 켜면 켜짐과 건너뜀을 로그로 볼 수 있습니다.\n\n한계: 횟수 표가 클래스의 정적 맵입니다.",
+      "clip": "",
+      "code": "/* static */ void UCAnimNotifyState_PlayerAttack::EnableIfFirst(UCPlayerWeaponComponent* Comp, bool bDebug)\n{\n    if (!IsValid(Comp)) return;\n\n    const int32 After = IncRef(Comp);\n    if (After == 1)\n    {\n        Comp->EnableAttackBoxCollider();\n        if (bDebug)\n        {\n            UE_LOG(LogPF_PlayerAttackNotify, Log, TEXT(\"[Enable] %s (Ref=1)\"),\n                *GetNameSafe(Comp));\n        }\n    }\n    else if (bDebug)\n    {\n        UE_LOG(LogPF_PlayerAttackNotify, Verbose, TEXT(\"[Enable-Skip] %s (Ref=%d)\"),\n            *GetNameSafe(Comp), After);\n    }\n}\n\n/* static */ void UCAnimNotifyState_PlayerAttack::DisableIfNone(UCPlayerWeaponComponent* Comp, bool bDebug)\n{\n    if (!IsValid(Comp)) return;\n\n    const int32 After = DecRef(Comp);\n    if (After == 0)\n    {\n        Comp->DisableAttackBoxCollider();\n        if (bDebug)\n        {\n            UE_LOG(LogPF_PlayerAttackNotify, Log, TEXT(\"[Disable] %s (Ref=0)\"),\n                *GetNameSafe(Comp));\n        }\n    }\n    else if (bDebug)\n    {\n        UE_LOG(LogPF_PlayerAttackNotify, Verbose, TEXT(\"[Disable-Skip] %s (Ref=%d)\"),\n            *GetNameSafe(Comp), After);\n    }\n}",
+      "codeLang": "cpp",
+      "link": "https://github.com/PosisonFrog/PoisonMainGame/blob/8d08c2e0c6ebda336e728bc0b9ea1a1103fbe564/Source/PosisonFrog/00_Character/00_Player/00_Notify/CAnimNotifyState_PlayerAttack.cpp#L51-L91"
     }
   ],
-  "verify": "작성 예정",
+  "verify": "- 자동화 테스트는 만들지 않았습니다. 로그와 디버그 옵션을 켜고 플레이하면서 확인했습니다.\n- 보스 페이즈 데이터 에셋에는 에디터 검증(IsDataValid)을 구현했습니다.\n- 저장소 커밋 466개 중 290개를 작성했습니다(2025-09-02 ~ 2025-11-25, GitHub 기준). 마지막 커밋은 전시 첫날의 핫픽스 3차입니다.",
   "aiSplit": {
-    "delegated": "작성 예정",
-    "mine": "작성 예정",
-    "checked": "작성 예정"
+    "delegated": "",
+    "mine": "",
+    "checked": ""
   },
-  "retro": "작성 예정",
+  "retro": "코드에 남은 것:\n\n- 패턴 이름을 문자열로 비교하는 곳이 여러 군데입니다.\n- 보스 상태 enum이 두 개(EBossBattleState, EBossCombatState)로 나뉘어 있습니다.\n- 패턴 종료 알림이 두 경로입니다. 애니메이션 노티파이가 매니저를 직접 부르는 경로와 페이즈 컴포넌트의 델리게이트 경로가 같이 있습니다.\n- 주석으로 막아 둔 코드와 임시 return이 남아 있습니다.",
   "draft": false
 }
