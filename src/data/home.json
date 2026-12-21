@@ -22,21 +22,21 @@
         "title": "Unreal C++ 전투와 보스 AI",
         "desc": "DataAsset 기반 보스 페이즈·패턴 구조와 패턴 컴포넌트 4종을 설계했습니다. 플레이어 쪽에서는 겹치는 공격 노티파이 판정 안전성, 대시 물리 오버라이드와 입력 버퍼링으로 전투 손맛을 잡았습니다.",
         "project": "joe",
-        "image": "",
+        "image": "/shots/home-untitled-1-4mmt.webp",
         "tall": true
       },
       {
         "title": "게임플레이 시스템 아키텍처",
         "desc": "컷신 디렉터 서브시스템의 상태 소유권을 단일화하고, 핸들 기반 입력 잠금·GameplayTag VFX 수명 관리·티켓형 비동기 로딩 플러그인처럼 확장과 수명 안전성을 우선한 구조를 설계했습니다.",
         "project": "mjs",
-        "image": "",
+        "image": "/shots/home-432-wcpk.webp",
         "tall": false
       },
       {
         "title": "실시간 셰이딩과 2D 연출",
         "desc": "화면 편미분(ddx/ddy) 야코비안 역변환 기반 2D 림라이트, 별도 카메라 없는 4-tap 압축 물웅덩이 반사 셰이더, 결정론적 위상 기반 CSV 대사 연출을 HLSL과 C#으로 구현했습니다.",
         "project": "luna",
-        "image": "",
+        "image": "/shots/home-2026-11-24-12-59-21-wnjt.webp",
         "tall": false
       }
     ]
@@ -50,14 +50,14 @@
         "title": "로컬 LLM을 위한 엔진 코딩 하네스",
         "desc": "로컬 모델이 엔진 소스를 직접 찾아보고 빌드까지 검증하도록 MCP 서버와 실행 하네스를 설계했습니다. KV Cache 프리픽스 재사용 구조로 7라운드 테스트의 프롬프트 처리 토큰을 75% 줄였습니다.",
         "project": "ue-local-llm-agent",
-        "image": "",
+        "image": "/shots/home-543-osfa.webp",
         "tall": false
       },
       {
-        "title": "AI 변경 파급을 검수하는 에디터 도구",
+        "title": "AI 변경 파급을 검수하는 에디터 도구 (개발 진행 중)",
         "desc": "C++과 블루프린트의 호출 흐름을 에셋 로드 없이 추적하고 함수별 검토 상태를 관리하는 UE5 에디터 플러그인입니다. UI와 코어를 분리해 엔진 없이도 핵심 로직을 검증합니다.",
         "project": "ariadne",
-        "image": "",
+        "image": "/shots/home-untitled-12-leiv.webp",
         "tall": false
       }
     ]
