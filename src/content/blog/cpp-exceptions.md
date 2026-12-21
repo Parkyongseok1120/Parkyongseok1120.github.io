@@ -3,8 +3,9 @@ title: "C++ 예외 처리 Try Catch문"
 date: 2025-07-25
 tags: ["C++"]
 summary: ""
-cover: "/blog/cpp-exceptions/01.webp"
+draft: false
 ---
+
 ## C++ 예외 처리 : try-catch, throw, noexcept
 
 예외 처리는 C++ 프로그래밍에서 오류를 감지하고 대응하는 매커니즘.<br>적절히 활용한다면 안정적인 프로그램을 작성할 수 있으며,<br>오류 처리 로직을 메인코드와 분리해서 가독성을 높일 수 있다.
