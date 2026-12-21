@@ -23,7 +23,7 @@
     },
     {
       "title": "해시 기반 낙관적 동시성 제어(Optimistic Lock)",
-      "desc": "파일을 읽을 때 버전 토큰(해시)을 발급하고, 쓰기 직전 디스크 상태와 불일치하면 FILE_VERSION_CONFLICT로 거부해 낡은 컨텍스트의 덮어쓰기를 막았습니다.",
+      "desc": "파일을 읽을 때 내용 해시로 버전 근거(Version Receipt)를 발급합니다. 쓰기 직전 디스크 상태와 다르면 FILE_VERSION_CONFLICT로 거부해, 예전에 읽은 내용을 기준으로 덮어쓰지 않게 했습니다. 성공하면 새 Receipt를 돌려주고, 이전 Receipt는 다시 쓸 수 없습니다.",
       "image": ""
     },
     {
@@ -38,7 +38,7 @@
     },
     {
       "title": "정적 사전 검사와 UBT 빌드 루프",
-      "desc": "엔진 헤더 기준으로 확정 빌드 오류를 먼저 찾으면 UBT를 실행하지 않습니다. 빌드를 실행할 때는 로그에서 핵심 오류 줄만 추려 돌려줍니다.",
+      "desc": "엔진 헤더 기준으로 확정 빌드 오류를 먼저 찾으면 UBT를 실행하지 않습니다. 빌드 결과는 종료 코드, 첫 오류의 파일·위치, 로그 끝부분과 전체 로그 경로로 나눠 돌려줘 모델이 다음 수정을 정하게 했습니다.",
       "image": ""
     },
     {
@@ -51,8 +51,8 @@
     {
       "title": "낙관적 동시성 제어와 원자적 번들 롤백으로 파일 덮어쓰기 방지",
       "problem": "멀티턴 에이전트는 몇 라운드 전에 읽은 스냅샷을 근거로 편집 패치를 만듭니다. 그 사이 사람이 에디터에서 파일을 고치거나 직전 도구 호출이 파일을 바꾸면, 옛 줄 기준으로 만든 편집이 새 내용을 덮어쓸 수 있습니다.",
-      "choice": "읽기 시점에는 잠그지 않고 내용 해시 기반 버전 토큰(유효기간 30분, 최대 512개)을 발급하는 낙관적 동시성 제어(Optimistic Locking)를 택했습니다.\n\n쓰기 직전에 디스크의 현재 해시와 비교해 다르면 서버가 임의로 병합하지 않고 `FILE_VERSION_CONFLICT`를 돌려줍니다. 모델이 최신 파일을 다시 읽고 패치를 다시 계산해야 합니다. 헤더와 구현 파일(`.h`/`.cpp`)을 함께 고치는 번들 수정은 데드락을 피하려고 경로 정렬 순서로 락을 잡은 뒤 전체 해시를 사전 검증(`validateBundleBaselineHashes`)하고, 실패하면 기록해 둔 원본 스냅샷으로 되돌립니다.",
-      "result": "외부에서 파일을 고쳤을 때 충돌로 거부되는지, 쓰기 도중 실패하면 전체가 되돌아가는지를 단위 테스트로 확인합니다.\n\n처음 만든 번들 수정은 쓰기 전 해시 수집이 깨져 있었고 롤백 여부를 사실과 다르게 보고했습니다. 2026-07-11 코드 감사 뒤에 고쳤습니다.",
+      "choice": "읽기 시점에는 잠그지 않고 내용 해시 기반 버전 근거(Version Receipt, 유효기간 30분, 최대 512개)를 발급하는 낙관적 동시성 제어(Optimistic Locking)를 택했습니다.\n\n쓰기 직전에 디스크의 현재 해시와 비교해 다르면 서버가 임의로 병합하지 않고 `FILE_VERSION_CONFLICT`를 돌려줍니다. 모델이 최신 파일을 다시 읽고 패치를 다시 계산해야 합니다. 헤더와 구현 파일(`.h`/`.cpp`)을 함께 고치는 번들 수정은 데드락을 피하려고 경로 정렬 순서로 락을 잡은 뒤 전체 해시를 사전 검증(`validateBundleBaselineHashes`)하고, 실패하면 기록해 둔 원본 스냅샷으로 되돌립니다.",
+      "result": "회귀 테스트로 세 경우를 확인했습니다.\n\n- 외부에서 파일을 바꾼 뒤 이전 Receipt로 요청하면 충돌을 돌려주고, 외부에서 바꾼 내용을 유지합니다.\n- 이전 Receipt 재사용은 거부하고, 직전 성공 응답의 새 Receipt로 다음 수정을 적용합니다.\n- 여러 파일 중 하나가 오래된 상태면 쓰기 전 검사에서 요청을 중단하고, 두 파일 모두 요청 전 내용을 유지합니다.\n\n보장 범위: 서버 경로의 검사와 쓰기를 검증한 결과입니다. 다른 프로세스의 동시 쓰기를 OS 수준에서 막지는 않습니다. 충돌을 자동으로 병합하지 않으므로 다시 읽고 요청을 갱신해야 합니다.\n\n처음 만든 번들 수정은 쓰기 전 해시 수집이 깨져 있었고 롤백 여부를 사실과 다르게 보고했습니다. 2026-07-11 코드 감사 뒤에 고쳤습니다.",
       "clip": "",
       "code": "function validateBundleBaselineHashes(bundle, baseline) {\n  for (const [relativePath, expectedHash] of initialExpectedHashes(bundle)) {\n    const snapshot = baseline.get(relativePath);\n    if (!snapshot || !snapshot.existedBefore || snapshot.preHash.toLowerCase() !== expectedHash) {\n      const error = new Error(\n        `FILE_VERSION_CONFLICT: ${relativePath} changed before the atomic bundle acquired all locks`,\n      );\n      error.mutationFailure = {\n        errorCode: \"FILE_VERSION_CONFLICT\",\n        relativePath,\n        expectedHash,\n        currentHash: snapshot?.preHash || \"\",\n      };\n      throw error;\n    }\n  }\n}",
       "codeLang": "js",
@@ -79,12 +79,12 @@
       "link": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio/blob/6d827e069f3836e629213f034aa8d43cb5123bfa/docs/Harness_Second_Round_Completion_20261024.md"
     }
   ],
-  "verify": "- 테스트 파일은 354개입니다(Python 156개 포함). CI는 Windows, Ubuntu, macOS에서 돌게 설정했습니다.\n- 기록이 남은 실제 사용은 52라운드짜리 읽기 전용 작업입니다. 도구를 90번 호출했고 대화 압축이 6번 일어났으며 도구 호출 누락과 컨텍스트 초과는 없었습니다(2026-11-01, 기존 대화 기록 집계).\n- 도구 사용 지침을 자동으로 넣는 방식은 13개 사례 평가에서 통과 기준을 넘지 못했습니다.\n- 실제 모델로 긴 작업을 다시 돌려 수정 전후를 비교하는 검증은 하지 못했습니다.",
+  "verify": "- 테스트 파일은 354개입니다(Python 156개 포함). CI는 Windows, Ubuntu, macOS에서 돌게 설정했습니다.\n- 2~4인 오목 멀티 게임 제작에 썼습니다. 오목 쪽 Automation 테스트(2~4인 턴 순환, 아이템 사용 조건, 실패 시 상태 유지)로 빌드 성공과 게임 규칙 통과를 따로 확인했습니다.\n- 기록이 남은 실제 사용은 52라운드짜리 읽기 전용 작업입니다. 도구를 90번 호출했고 대화 압축이 6번 일어났으며 도구 호출 누락과 컨텍스트 초과는 없었습니다(2026-11-01, 기존 대화 기록 집계).\n- 도구 사용 지침을 자동으로 넣는 방식은 13개 사례 평가에서 통과 기준을 넘지 못했습니다.\n- 실제 모델로 긴 작업을 다시 돌려 수정 전후를 비교하는 검증은 하지 못했습니다.",
   "aiSplit": {
-    "delegated": "반복 구현과 테스트 코드 작성에 Cursor·Codex·Claude를 썼습니다. 커밋 508개 중 37개에 공동 작성 표시가 있습니다(Cursor 25, Claude 12). 표시가 없는 커밋이 모두 직접 쓴 코드라는 뜻은 아닙니다.",
-    "mine": "MCP 도구 프로토콜 설계, 낙관적 동시성·롤백 규약, KV Cache 프리픽스 실험 설계, 빌드 실패 코퍼스 분류와 품질 기준 수립을 직접 주도했습니다.",
+    "delegated": "반복 구현과 테스트 코드 작성에 Cursor·Codex·Claude를 썼습니다. 커밋 508개 중 37개에 공동 작성 표시가 있습니다(Cursor 25, Claude 12). 표시가 없는 커밋이 모두 직접 쓴 코드라는 뜻은 아닙니다.\n\n- MCP 도구 서버와 검증 흐름, 서버의 인자·경로·수정 조건 검사 (본인 설계 기여 + AI 보조)\n- 버전 근거, 충돌 거부, 갱신 구현 (본인과 AI)",
+    "mine": "- 파일 Snapshot·Receipt 검증 구현\n- 도구 실행 결과와 UBT·로그 연결",
     "checked": "모든 성능 수치는 측정 조건과 원자료(JSON)를 저장소에 함께 기록했고, 검증하지 못한 범위는 릴리스 노트에 분리해 적었습니다."
   },
-  "retro": "v1.4.7(2026-11-13)을 끝으로 유지보수를 마쳤습니다.",
+  "retro": "졸업작품에서 로컬 LLM을 쓰려고 시작했습니다. v1.4.7(2026-11-13)을 끝으로 유지보수를 마쳤습니다.",
   "draft": false
 }

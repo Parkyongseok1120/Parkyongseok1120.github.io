@@ -32,6 +32,8 @@ const split = [
   ['aiMine', 'mine'],
   ['aiChecked', 'checked'],
 ] as const;
+// 빈 칸은 사이트에 내지 않는다(관리자 화면의 입력 칸은 그대로 있다)
+const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
 ---
 <Base title={d.title} description={d.summary} pageName={d.title} anchors={anchors}>
   <section class="hero short">
@@ -112,8 +114,8 @@ const split = [
   {hasSplit && (
     <section class="sec" data-tone="dark2" id="ai-split">
       <div class="shead"><h2 class="reveal" {...e('site', 'labels.aiSplit')}>{L.aiSplit}</h2></div>
-      <div class="fgrid three">
-        {split.map(([label, key]) => (
+      <div class={`fgrid${splitShown.length === 3 ? ' three' : ''}`}>
+        {splitShown.map(([label, key]) => (
           <div class="fcard plain reveal">
             <div class="txt">
               <h3 {...e('site', `labels.${label}`)}>{L[label]}</h3>
