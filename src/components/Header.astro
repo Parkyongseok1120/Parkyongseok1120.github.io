@@ -96,69 +96,81 @@ const mark = (titles as any)[`Regular|${site.name}`];
   const supportsSvgBackdrop = /Chrome|Chromium|Edg\//.test(navigator.userAgent) && !/Firefox/.test(navigator.userAgent);
   const defs = document.getElementById('lg-defs');
 
-  function makeSquircleRefractionFilter(id: string, w: number, h: number) {
+  function makeConcaveLensFilter(id: string, w: number, h: number) {
     const cw = Math.max(40, Math.round(w));
     const ch = Math.max(28, Math.round(h));
-    const r = Math.min(cw / 2, ch / 2);
-    const bezel = Math.min(18, r * 0.82);
-    const n1 = 1.0, n2 = 1.5;
+    const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+    const pw = Math.round(cw * dpr);
+    const ph = Math.round(ch * dpr);
+    const r = Math.min(pw / 2, ph / 2);
+    const bezel = Math.min(r * 0.92, Math.round(20 * dpr));
+    const n1 = 1.0, n2 = 1.52;
 
-    // Apple convex squircle 베젤 높이 프로필 y(t) = (1 - (1 - t)^4)^(1/4) -> 스넬의 법칙 변위 테이블
+    // 오목렌즈(Concave) 베젤 프로필: y(t) = 1 - sqrt(1 - (1 - t)^2) -> 스넬의 법칙 광학 변위 테이블
     const samples = 128;
     const disp = new Float32Array(samples);
-    const heightFn = (t: number) => Math.pow(Math.max(0, 1 - Math.pow(1 - t, 4)), 0.25);
+    const concaveHeight = (t: number) => {
+      const u = 1 - t;
+      return 1 - Math.sqrt(Math.max(0, 1 - u * u));
+    };
     let maxDisp = 1e-4;
     for (let i = 0; i < samples; i++) {
       const t = i / (samples - 1);
       const dt = 0.004;
       const t0 = Math.max(0, t - dt), t1 = Math.min(1, t + dt);
-      const slope = (heightFn(t1) - heightFn(t0)) / (t1 - t0);
-      const theta1 = Math.atan(Math.min(slope, 6));
+      const slope = Math.abs((concaveHeight(t1) - concaveHeight(t0)) / (t1 - t0));
+      const theta1 = Math.atan(Math.min(slope, 4.5));
       const theta2 = Math.asin(Math.min(0.999, Math.max(-0.999, (n1 / n2) * Math.sin(theta1))));
-      const d = Math.tan(theta1 - theta2) * (0.35 + 0.65 * heightFn(t));
+      // 오목렌즈: 가장자리로 갈수록 강하게 바깥쪽으로 빛을 굴절시켜 주변 배경을 둥글게 모아줌
+      const d = Math.tan(theta1 - theta2) * (0.45 + 0.55 * (1 - t));
       disp[i] = d;
-      if (Math.abs(d) > maxDisp) maxDisp = Math.abs(d);
+      if (d > maxDisp) maxDisp = d;
     }
 
     const canvas = document.createElement('canvas');
-    canvas.width = cw;
-    canvas.height = ch;
+    canvas.width = pw;
+    canvas.height = ph;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
-    const img = ctx.createImageData(cw, ch);
+    const img = ctx.createImageData(pw, ph);
     const data = img.data;
-    const hx = cw / 2 - r;
-    const hy = ch / 2 - r;
+    const hx = pw / 2 - r;
+    const hy = ph / 2 - r;
 
-    for (let py = 0; py < ch; py++) {
-      const cy = py + 0.5 - ch / 2;
-      for (let px = 0; px < cw; px++) {
-        const cx = px + 0.5 - cw / 2;
+    for (let py = 0; py < ph; py++) {
+      const cy = py + 0.5 - ph / 2;
+      for (let px = 0; px < pw; px++) {
+        const cx = px + 0.5 - pw / 2;
         const qx = Math.abs(cx) - hx;
         const qy = Math.abs(cy) - hy;
         let distIn: number;
-        let gx = 0, gy = 0;
+        let ox = 0, oy = 0; // 경계 바깥쪽을 향하는 대칭 단위 법선 벡터 (오목렌즈 발산 방향)
         if (qx > 0 && qy > 0) {
           const len = Math.hypot(qx, qy);
           distIn = r - len;
           if (len > 1e-4) {
-            gx = -Math.sign(cx) * (qx / len);
-            gy = -Math.sign(cy) * (qy / len);
+            ox = Math.sign(cx) * (qx / len);
+            oy = Math.sign(cy) * (qy / len);
           }
         } else {
           const edgeX = r - qx;
           const edgeY = r - qy;
-          if (edgeX < edgeY) { distIn = edgeX; gx = -Math.sign(cx); }
-          else { distIn = edgeY; gy = -Math.sign(cy); }
+          if (edgeX < edgeY) { distIn = edgeX; ox = Math.sign(cx); }
+          else { distIn = edgeY; oy = Math.sign(cy); }
         }
-        let rv = 128, gv = 128;
+
+        // 중앙부에도 아주 미세한 연속 오목 곡률(6%)을 주어 렌즈가 끊기지 않게 연결
+        let dx = (cx / (pw / 2)) * 0.06;
+        let dy = (cy / (ph / 2)) * 0.06;
         if (distIn >= 0 && distIn < bezel) {
           const idx = Math.min(samples - 1, Math.max(0, Math.round((distIn / bezel) * (samples - 1))));
           const mag = disp[idx] / maxDisp;
-          rv = Math.round(128 + gx * mag * 127);
-          gv = Math.round(128 + gy * mag * 127);
+          dx += ox * mag * 0.94;
+          dy += oy * mag * 0.94;
         }
-        const o = (py * cw + px) * 4;
+        const rv = Math.round(128 + Math.max(-1, Math.min(1, dx)) * 127);
+        const gv = Math.round(128 + Math.max(-1, Math.min(1, dy)) * 127);
+        const o = (py * pw + px) * 4;
         data[o] = Math.max(0, Math.min(255, rv));
         data[o + 1] = Math.max(0, Math.min(255, gv));
         data[o + 2] = 128;
@@ -167,22 +179,26 @@ const mark = (titles as any)[`Regular|${site.name}`];
     }
     ctx.putImageData(img, 0, 0);
     const href = canvas.toDataURL('image/png');
-    const baseScale = Math.max(12, Math.min(22, bezel * 1.15));
-    const sR = (baseScale * 0.93).toFixed(2);
+    const baseScale = Math.max(14, Math.min(24, (bezel / dpr) * 1.25));
+    const sR = (baseScale * 0.97).toFixed(2);
     const sG = baseScale.toFixed(2);
-    const sB = (baseScale * 1.07).toFixed(2);
+    const sB = (baseScale * 1.03).toFixed(2);
 
     const ns = 'http://www.w3.org/2000/svg';
     const filter = document.createElementNS(ns, 'filter');
     filter.setAttribute('id', id);
     filter.setAttribute('color-interpolation-filters', 'sRGB');
-    filter.setAttribute('x', '0%');
-    filter.setAttribute('y', '0%');
-    filter.setAttribute('width', '100%');
-    filter.setAttribute('height', '100%');
+    filter.setAttribute('filterUnits', 'userSpaceOnUse');
+    filter.setAttribute('primitiveUnits', 'userSpaceOnUse');
+    filter.setAttribute('x', '0');
+    filter.setAttribute('y', '0');
+    filter.setAttribute('width', String(cw));
+    filter.setAttribute('height', String(ch));
     filter.innerHTML = `
-      <feGaussianBlur in="SourceGraphic" stdDeviation="2.6" result="soft" />
-      <feImage href="${href}" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map" />
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.35" edgeMode="duplicate" result="soft" />
+      <feFlood flood-color="rgb(128,128,128)" flood-opacity="1" result="neutral" />
+      <feImage href="${href}" x="0" y="0" width="${cw}" height="${ch}" preserveAspectRatio="none" result="rawMap" />
+      <feComposite in="rawMap" in2="neutral" operator="over" result="map" />
       <feDisplacementMap in="soft" in2="map" scale="${sR}" xChannelSelector="R" yChannelSelector="G" result="dispR" />
       <feColorMatrix in="dispR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red" />
       <feDisplacementMap in="soft" in2="map" scale="${sG}" xChannelSelector="R" yChannelSelector="G" result="dispG" />
@@ -191,7 +207,7 @@ const mark = (titles as any)[`Regular|${site.name}`];
       <feColorMatrix in="dispB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue" />
       <feBlend in="red" in2="green" mode="screen" result="rg" />
       <feBlend in="rg" in2="blue" mode="screen" result="rgb" />
-      <feColorMatrix in="rgb" type="saturate" values="1.75" />
+      <feColorMatrix in="rgb" type="saturate" values="1.65" />
     `;
     return filter;
   }
@@ -200,10 +216,11 @@ const mark = (titles as any)[`Regular|${site.name}`];
     if (!supportsSvgBackdrop || !defs || pills.length === 0) return;
     defs.replaceChildren();
     pills.forEach((pill, i) => {
-      const r = pill.getBoundingClientRect();
-      if (r.width < 20 || r.height < 20) return;
+      const w = Math.ceil(pill.offsetWidth || pill.getBoundingClientRect().width);
+      const h = Math.ceil(pill.offsetHeight || pill.getBoundingClientRect().height);
+      if (w < 20 || h < 20) return;
       const id = `lg-pill-${i}`;
-      const f = makeSquircleRefractionFilter(id, r.width, r.height);
+      const f = makeConcaveLensFilter(id, w, h);
       if (f) {
         defs.append(f);
         pill.style.backdropFilter = `url(#${id})`;
@@ -213,12 +230,18 @@ const mark = (titles as any)[`Regular|${site.name}`];
   }
 
   let resizeTimer: number | undefined;
+  const scheduleRefraction = () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(applyPillRefraction, 120);
+  };
   if (supportsSvgBackdrop) {
     if (document.readyState === 'complete') applyPillRefraction();
     else addEventListener('load', applyPillRefraction, { once: true });
-    addEventListener('resize', () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(applyPillRefraction, 180);
-    }, { passive: true });
+    document.fonts?.ready?.then(scheduleRefraction);
+    addEventListener('resize', scheduleRefraction, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(scheduleRefraction);
+      pills.forEach((p) => ro.observe(p));
+    }
   }
 </script>
