@@ -8,7 +8,7 @@
   src/data/home.json            hero.title, hero.titleNarrow
   src/data/site.json            labels.closing
   src/content/pages/*.json      title
-  src/content/projects/*.json   title
+  src/content/projects/*.json   title (큰 제목은 Light, 카드 이동 버튼은 Regular)
 출력: src/data/display-titles.generated.json   (열쇠는 "굵기|문구")
 
 npm run dev / npm run build 가 알아서 돌린다. 리틱체(REATIC-*.ttf)가 설치돼 있지 않은
@@ -81,6 +81,9 @@ def wanted():
     for d in ("pages", "projects"):
         for p in sorted(glob.glob(os.path.join(ROOT, "src", "content", d, "*.json"))):
             out.append(("Light", read(p).get("title", "")))
+    # 첫 화면 카드 안의 프로젝트 이동 버튼(작은 글자라 Regular)
+    for p in sorted(glob.glob(os.path.join(ROOT, "src", "content", "projects", "*.json"))):
+        out.append(("Regular", read(p).get("title", "")))
     return [(s, t.strip()) for s, t in out if t and t.strip()]
 
 if __name__ == "__main__":

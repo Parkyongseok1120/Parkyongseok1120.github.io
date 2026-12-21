@@ -1,0 +1,33 @@
+---
+// 블로그 글 목록과 카테고리(태그) 고르기 줄. /blog/ 와 /blog/tags/<태그>/ 가 같이 쓴다.
+import { L, e } from '../lib/site';
+import { fmtDate, tagSlug, type Post } from '../lib/content';
+interface Props { all: Post[]; posts: Post[]; active?: string }
+const { all, posts, active } = Astro.props;
+
+// 태그별 글 수. 많은 순, 같으면 이름 순.
+const counts = new Map<string, number>();
+for (const p of all) for (const t of p.data.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+---
+{tags.length > 0 && (
+  <nav class="tagbar" aria-label={L.categories}>
+    <a href="/blog/" aria-current={!active ? 'page' : undefined}><span {...e('site', 'labels.allPosts')}>{L.allPosts}</span> <span class="n">{all.length}</span></a>
+    {tags.map(([t, n]) => (
+      <a href={`/blog/tags/${tagSlug(t)}/`} aria-current={active === t ? 'page' : undefined}>{t} <span class="n">{n}</span></a>
+    ))}
+  </nav>
+)}
+<div class="plist">
+  {posts.length === 0 && <p class="empty" {...e('site', 'labels.noPosts')}>{L.noPosts}</p>}
+  {posts.map((p) => (
+    <a href={`/blog/${p.id}/`}>
+      <time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time>
+      <div>
+        <h3>{p.data.title}{p.data.draft && ` (${L.draft})`}</h3>
+        {p.data.summary && <p>{p.data.summary}</p>}
+        {p.data.tags.length > 0 && <p class="tags">{p.data.tags.join(' · ')}</p>}
+      </div>
+    </a>
+  ))}
+</div>

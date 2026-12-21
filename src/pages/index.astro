@@ -3,6 +3,7 @@
 // 문구·사진은 src/data/home.json 에 있고 관리자 화면(/admin/)에서 고친다.
 import Base from '../layouts/Base.astro';
 import DisplayTitle from '../components/DisplayTitle.astro';
+import PostCover from '../components/PostCover.astro';
 import ScreenFrame from '../components/ScreenFrame.astro';
 import Shot from '../components/Shot.astro';
 import Rail from '../components/Rail.astro';
@@ -85,10 +86,13 @@ const anchors = [
       <Rail>
         {posts.map((p) => (
           <a class="tcard" href={`/blog/${p.id}/`}>
-            <span class="tag">{p.data.tags.join(' · ')}</span>
-            <h3>{p.data.title}</h3>
-            <p>{p.data.summary}</p>
-            <span class="foot"><time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time><span aria-hidden="true">→</span></span>
+            <PostCover src={p.data.cover} seed={p.id} />
+            <div class="tbody">
+              <span class="tag">{p.data.tags.join(' · ')}</span>
+              <h3>{p.data.title}</h3>
+              {p.data.summary && <p>{p.data.summary}</p>}
+              <span class="tfoot"><time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time><span aria-hidden="true">→</span></span>
+            </div>
           </a>
         ))}
       </Rail>

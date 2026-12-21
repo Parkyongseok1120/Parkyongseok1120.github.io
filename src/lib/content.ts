@@ -17,6 +17,11 @@ export async function getPosts() {
   return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
+/** 태그 → 주소에 쓰는 이름. C++ → cpp, Unreal Engine → unreal-engine, 한글은 그대로. */
+export function tagSlug(tag: string) {
+  return tag.trim().toLowerCase().replace(/\+/g, 'p').replace(/#/g, 'sharp').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'tag';
+}
+
 /** 목록 페이지(프로젝트, AI, 블로그, 소개)의 제목·설명·본문 */
 export async function getPage(id: 'projects' | 'ai' | 'blog' | 'about') {
   const entry = await getEntry('pages', id);

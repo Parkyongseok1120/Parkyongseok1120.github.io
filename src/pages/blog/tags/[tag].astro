@@ -1,0 +1,22 @@
+---
+// 카테고리(태그) 하나만 모아 보는 목록. 주소는 /blog/tags/<태그 주소>/ (예: C++ → cpp, Unreal Engine → unreal-engine)
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
+import BlogList from '../../../components/BlogList.astro';
+import { getPosts, getPage, tagSlug } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const all = await getPosts();
+  const tags = [...new Set(all.flatMap((p) => p.data.tags))];
+  return tags.map((tag) => ({ params: { tag: tagSlug(tag) }, props: { tag, all } }));
+}
+const { tag, all } = Astro.props;
+const page = await getPage('blog');
+const posts = all.filter((p) => p.data.tags.includes(tag));
+---
+<Base title={`${tag} · ${page.title}`} pageName={page.title}>
+  <PageHero id="blog" page={page} hue={215} />
+  <section class="sec" data-tone="light">
+    <BlogList all={all} posts={posts} active={tag} />
+  </section>
+</Base>

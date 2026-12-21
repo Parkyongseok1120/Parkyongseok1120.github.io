@@ -14,6 +14,8 @@ export function wantedTitles({ site, home, pages, projects }) {
     ['Light', home?.hero?.titleNarrow],
     ...Object.values(pages ?? {}).map((p) => ['Light', p?.title]),
     ...Object.values(projects ?? {}).map((p) => ['Light', p?.title]),
+    // 첫 화면 카드 안의 프로젝트 이동 버튼(작은 글자라 Regular)
+    ...Object.values(projects ?? {}).map((p) => ['Regular', p?.title]),
   ];
   const seen = new Set();
   return out

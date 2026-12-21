@@ -3,10 +3,11 @@
 //  - 미리보기에서 글자나 사진 자리를 누르면 오른쪽의 그 칸으로 간다.
 //  - 저장: 로컬(npm run dev)에서는 이 PC 의 파일을, 배포본에서는 GitHub 저장소를 고친다(backends.js).
 import { Marked } from './vendor/marked.esm.js';
-import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=2';
+import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=3';
 import { detectLocal, makeLocal, makeGitHub } from './backends.js';
-import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js';
+import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js?v=3';
 import { passkeySupported, savedPasskey, forgetPasskey, lockWithPasskey, unlockWithPasskey, passkeyError } from './passkey.js';
+import { openWriter, tagPicker, orphanDrafts, readDraft, dropDraft, draftKey } from './writer.js?v=3';
 
 // 범위를 적는 물결표(19~22ms)가 취소선이 되지 않게 한다. src/lib/site.ts 와 같은 규칙.
 const marked = new Marked({
@@ -40,10 +41,13 @@ const S = {
   titles: null,        // GitHub 에 올라가 있는 제목 그림
   busy: false,
   scrollY: null,
+  writer: null,        // 열려 있는 블로그 글쓰기 화면
 };
 
 // ── 작은 도구 ───────────────────────────────────────
 const $ = (sel, root = document) => root.querySelector(sel);
+/** 이 PC 시각 기준 오늘(YYYY-MM-DD). toISOString 은 UTC 라 한국 새벽에는 어제가 된다. */
+const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -253,7 +257,7 @@ function renderNav() {
       type: 'button',
       class: `ni${active ? ' active' : ''}${sub ? ' sub-item' : ''}`,
       title: label,
-      onclick: onclick ?? (() => openDoc(id)),
+      onclick: onclick ?? (() => openDoc(id, { writer: true })),
     },
       dirty ? h('span', { class: 'ndot', title: '저장 안 한 변경 있음' }) : '',
       h('span', { class: 'nl', text: label }),
@@ -344,7 +348,7 @@ function updateStatus() {
   renderNav();
 }
 
-function openDoc(id, { navigate = true } = {}) {
+function openDoc(id, { navigate = true, writer = false } = {}) {
   const doc = S.docs.get(id);
   if (!doc) return;
   S.current = id;
@@ -353,27 +357,86 @@ function openDoc(id, { navigate = true } = {}) {
   const url = docUrl(doc);
   if (navigate && url && !doc.isNew && framePath() !== url) frame().src = frameUrl(url);
   updateCrumb();
+  if (writer && id.startsWith('blog/') && !S.writer) launchWriter(id);
+}
+
+/** 블로그 글의 카테고리별 글 수(많은 순) */
+function blogTagCounts() {
+  const counts = new Map();
+  for (const id of blogIds()) {
+    for (const t of new Set(String(S.docs.get(id)?.data?.tags ?? '').split(',').map((x) => x.trim()).filter(Boolean))) counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+}
+
+/** 아직 저장하지 않은 새 글의 주소(파일 이름)를 바꾼다. 문제가 있으면 그 문구를 돌려준다. */
+function renameNewBlog(doc, s) {
+  if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(s)) return '주소는 영문 소문자·숫자·- 로 2자 이상이어야 합니다.';
+  if (S.docs.has(`blog/${s}`) || S.deleted.has(`blog/${s}`)) return '이미 있는 주소입니다.';
+  const old = doc.id;
+  S.docs.delete(old);
+  doc.id = `blog/${s}`;
+  doc.def = blogDoc(s);
+  S.docs.set(doc.id, doc);
+  if (S.current === old) S.current = doc.id;
+  const st = readDraft(old);
+  if (st) { try { localStorage.setItem(draftKey(doc.id), JSON.stringify(st)); } catch { /* ignore */ } dropDraft(old); }
+  updateStatus();
+  return null;
+}
+
+/** 블로그 글쓰기 화면(writer.js)을 연다. */
+function launchWriter(id) {
+  const doc = S.docs.get(id);
+  if (!doc || S.writer) return;
+  S.writer = openWriter({
+    doc,
+    set: (path, v) => setValue(doc, path, v),
+    marked,
+    mediaSrc,
+    upload: async (file) => {
+      const up = await addUpload(doc, { accept: 'image' }, 'body', file);
+      return { ...up, url: mediaSrc(up.sitePath) };
+    },
+    pickMedia: () => openMediaLibrary('image', { doc, path: 'body' }),
+    knownTags: blogTagCounts,
+    save,
+    rename: (s) => renameNewBlog(doc, s),
+    ask,
+    tell,
+    mdToolbar: (ta) => renderMdToolbar(doc, 'body', ta),
+    canPreview: () => !doc.isNew,
+    onClose: ({ saved } = {}) => {
+      S.writer = null;
+      openDoc(doc.id, { navigate: !doc.isNew });
+      if (saved) say(S.backend.kind === 'local' ? '글을 저장했습니다.' : '글을 GitHub 에 올렸습니다. 사이트에는 1~2분 뒤에 반영됩니다.', 'ok');
+    },
+  });
 }
 
 async function newBlogPost() {
-  const today = new Date().toISOString().slice(0, 10);
-  const slug = h('input', { type: 'text', placeholder: `${today}-post-slug` });
-  const title = h('input', { type: 'text', placeholder: '새 블로그 글 제목' });
-  const form = h('div', { class: 'dform' },
-    h('h3', { text: '새 블로그 글' }),
-    h('label', {}, h('span', { text: '주소에 쓸 이름(영문 소문자, 숫자, -)' }), slug),
-    h('label', {}, h('span', { text: '제목' }), title));
-  if (await ask(form, [['ok', '만들기', true], ['cancel', '취소']]) !== 'ok') return;
-  const s = slug.value.trim();
-  if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(s) || S.docs.has(`blog/${s}`) || S.deleted.has(`blog/${s}`)) {
-    return tell('주소에 쓸 이름은 영문 소문자·숫자·- 로 2자 이상이어야 하고, 이미 있는 이름은 쓸 수 없습니다.');
+  const today = localToday();
+  let slug = '';
+  let restore = null;
+  const left = orphanDrafts((id) => S.docs.has(id));
+  if (left.length) {
+    const o = left[0];
+    const r = await ask(`저장하지 않은 새 글 "${o.title || '제목 없음'}"(${new Date(o.at).toLocaleString('ko-KR')})이 이 브라우저에 남아 있습니다.`,
+      [['cont', '이어서 쓰기', true], ['new', '새 글 쓰기'], ['cancel', '취소']]);
+    if (r === 'cancel') return;
+    if (r === 'cont' && !S.docs.has(o.id) && !S.deleted.has(o.id)) { slug = o.slug; restore = o; }
   }
-  const data = blankBlog(title.value.trim() || s);
-  S.docs.set(`blog/${s}`, { id: `blog/${s}`, def: blogDoc(s), data, orig: '', origData: {}, shown: {}, isNew: true, format: 'md' });
+  if (!slug) {
+    let i = 1;
+    while (S.docs.has(`blog/${today}-${i}`) || S.deleted.has(`blog/${today}-${i}`)) i++;
+    slug = `${today}-${i}`;
+  }
+  const data = { ...blankBlog(''), date: today, body: '', draft: false };
+  if (restore) for (const k of ['title', 'body', 'tags', 'summary', 'date', 'cover', 'draft']) if (restore[k] !== undefined) data[k] = restore[k];
+  S.docs.set(`blog/${slug}`, { id: `blog/${slug}`, def: blogDoc(slug), data, orig: '', origData: {}, shown: {}, isNew: true, format: 'md' });
   S.navGroups.add('blog');
   updateStatus();
-  openDoc(`blog/${s}`, { navigate: false });
-  say('새 블로그 글을 만들었습니다(초안). 저장하면 미리보기와 목록에 반영됩니다.');
+  openDoc(`blog/${slug}`, { navigate: false, writer: true });
 }
 
 async function newProject(defaultGroup = 'game') {
@@ -526,7 +589,7 @@ function renderPanelExtra(doc) {
       h('div', { class: 'rellist' }, bIds.map((bid) => {
         const b = S.docs.get(bid);
         return h('div', { class: 'relrow' },
-          h('button', { type: 'button', class: 'relcard', onclick: () => openDoc(bid) },
+          h('button', { type: 'button', class: 'relcard', onclick: () => openDoc(bid, { writer: true }) },
             h('span', { class: 'rt' },
               h('b', { text: `${isDirty(b) ? '● ' : ''}${docLabel(b)}${b.data.draft ? ' (초안)' : ''}` }),
               h('small', { text: [b.data.date, b.data.tags].filter(Boolean).join(' · ') || bid.slice(5) })),
@@ -562,6 +625,7 @@ function renderPanel() {
         h('button', { type: 'button', class: 'mini danger', text: '삭제', onclick: () => deleteDoc(doc.id) }))
     : doc.id.startsWith('blog/')
       ? h('div', { class: 'pacts' },
+          h('button', { type: 'button', class: 'primary', text: '✎ 글쓰기 화면', onclick: () => launchWriter(doc.id) }),
           h('button', {
             type: 'button',
             class: `pillbtn ${doc.data.draft ? 'hid' : 'pub'}`,
@@ -675,6 +739,7 @@ function renderInput(doc, f, path) {
   const set = (v) => setValue(doc, path, v);
   let ctl;
   if (f.type === 'file') return renderFile(doc, f, path);
+  if (f.type === 'tags') return renderTags(doc, f, path);
   if (f.type === 'text') {
     ctl = h('input', { type: 'text', value: val ?? '', oninput: (e) => set(e.target.value) });
   } else if (f.type === 'md') {
@@ -716,6 +781,13 @@ function renderInput(doc, f, path) {
   }
   if (!ctl.dataset.ref && !ctl.querySelector?.('[data-ref]')) ctl.dataset.ref = ref;
   return h('div', { class: 'f' }, h('label', {}, h('span', { class: 'l', text: f.label }), ctl), f.help ? h('small', { text: f.help }) : '');
+}
+
+/** 블로그 카테고리(태그). 값은 쉼표로 이은 글자 그대로 둔다(저장 형식은 그대로). */
+function renderTags(doc, f, path) {
+  const picker = tagPicker({ get: () => getAt(doc.data, path) ?? '', set: (v) => setValue(doc, path, v), known: blogTagCounts() });
+  picker.querySelector('.tagraw input').dataset.ref = `${doc.id}:${path}`;
+  return h('div', { class: 'f' }, h('span', { class: 'l', text: f.label }), picker, f.help ? h('small', { text: f.help }) : '');
 }
 
 function renderList(doc, f, path) {
@@ -1099,7 +1171,11 @@ function paintText(el) {
   const d = el.ownerDocument;
   const v = String(valueOf(el.dataset.e));
   const kind = el.dataset.eKind;
-  if (kind === 'md') { el.innerHTML = withHeadingIds(marked.parse(v)); return; }
+  if (kind === 'md') {
+    el.innerHTML = withHeadingIds(marked.parse(v));
+    el.querySelectorAll('img').forEach((img) => { const u = S.uploads.get(img.getAttribute('src'))?.url; if (u) img.src = u; });
+    return;
+  }
   if (kind !== 'display') { el.textContent = v; return; }
   const narrow = el.dataset.eNarrow ? String(valueOf(el.dataset.eNarrow)).trim() : '';
   const block = (cls, text) => {
@@ -1261,7 +1337,8 @@ function setBusy(on, text) {
 async function save() {
   const dirty = dirtyDocs();
   const dels = [...S.deleted.values()];
-  if (S.busy || (dirty.length === 0 && dels.length === 0)) return;
+  if (S.busy) return '다른 저장이 진행 중입니다.';
+  if (dirty.length === 0 && dels.length === 0) return true;
   setBusy(true, '저장하는 중…');
   try {
     const files = [
@@ -1269,12 +1346,12 @@ async function save() {
       ...dels.map((d) => ({ path: d.def.file, delete: true })),
     ];
     const everything = JSON.stringify([...S.docs.values()].map((d) => d.data));
-    const ups = [...S.uploads].filter(([p, u]) => !u.saved && everything.includes(`"${p}"`));
+    const ups = [...S.uploads].filter(([p, u]) => !u.saved && everything.includes(p));
     files.unshift(...ups.map(([p, u]) => ({ path: `public${p}`, blob: u.blob })));
     let titles = null;
     if (S.backend.kind === 'github') {
       titles = await titlesForCommit();
-      if (titles === 'cancel') return say('저장하지 않았습니다.');
+      if (titles === 'cancel') { say('저장하지 않았습니다.'); return '저장을 취소했습니다.'; }
       if (titles) files.push({ path: titles.path, text: titles.text });
     }
     const summaryParts = [];
@@ -1304,8 +1381,12 @@ async function save() {
     } else {
       say('GitHub 에 올렸습니다. 사이트에는 1~2분 뒤에 반영됩니다. ', 'ok', { href: res.actions, text: '진행 상황 보기' });
     }
+    S.writer?.notify('저장했습니다.');
+    return true;
   } catch (err) {
     say(`저장하지 못했습니다: ${err.message}`, 'err');
+    S.writer?.notify(`저장하지 못했습니다: ${err.message}`);
+    return err.message;
   } finally {
     setBusy(false);
   }
@@ -1367,7 +1448,7 @@ function wire() {
     const el = ref && fdoc()?.querySelector(`[data-e="${ref}"],[data-e-img="${ref}"]`);
     if (el && el.getClientRects().length) { el.scrollIntoView({ block: 'nearest' }); flash(el, frame().contentWindow); }
   });
-  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); S.writer?.flush(); save(); } });
   addEventListener('beforeunload', (e) => { if (totalPending()) e.preventDefault(); });
   // 로그아웃은 이 탭의 로그인만 끝낸다. 패스키로 잠가 둔 토큰은 남아서 다음에 패스키로 다시 들어온다.
   $('#logout').addEventListener('click', () => {

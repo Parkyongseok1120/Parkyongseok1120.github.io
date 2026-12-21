@@ -2,7 +2,7 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { L, e } from '../../lib/site';
-import { getPosts, getPage, fmtDate } from '../../lib/content';
+import { getPosts, getPage, fmtDate, tagSlug } from '../../lib/content';
 
 export async function getStaticPaths() {
   return (await getPosts()).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
@@ -17,7 +17,7 @@ const doc = `blog/${entry.id}`;
   <section class="hero short" style="text-align:left">
     <div class="bg"><div class="ph" style="--h:215"></div></div>
     <div style="max-width: var(--read); margin: 0 auto">
-      <p class="eyebrow"><time datetime={d.date.toISOString()}>{fmtDate(d.date)}</time>{d.tags.length > 0 && ` · ${d.tags.join(' · ')}`}{d.draft && ` · ${L.draft}`}</p>
+      <p class="eyebrow"><time datetime={d.date.toISOString()}>{fmtDate(d.date)}</time>{d.tags.map((t) => <> · <a class="tlink" href={`/blog/tags/${tagSlug(t)}/`}>{t}</a></>)}{d.draft && ` · ${L.draft}`}</p>
       <h1 class="h2" style="font-size: clamp(30px, 3.6vw, 52px); font-weight: 300; max-width: none" {...e(doc, 'title')}>{d.title}</h1>
       <p class="lede" style="margin-left:0" {...e(doc, 'summary')}>{d.summary ?? ''}</p>
     </div>

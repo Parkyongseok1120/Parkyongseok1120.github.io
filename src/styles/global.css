@@ -427,16 +427,20 @@ a.pill:hover { transform: translateY(-1px); }
 .badge { font-size: 12px; font-weight: 700; padding: 3px 9px; border: 1px solid var(--line); border-radius: 0; letter-spacing: 0; }
 
 .tcard {
-  width: clamp(256px, 23.5vw, 360px); min-height: clamp(380px, 34vw, 470px);
-  display: flex; flex-direction: column; padding: 26px; border-radius: var(--radius);
+  width: clamp(240px, 21vw, 320px);
+  display: flex; flex-direction: column; border-radius: var(--radius); overflow: hidden;
   background: var(--card); color: var(--fg); text-decoration: none;
   transition: background .2s;
 }
 .tcard:hover { background: #1f1f1f; }
-.tcard .tag { font-size: 12px; color: var(--sub); margin-bottom: 14px; }
+/* 위쪽 그림 칸: 가로 3 : 세로 4. 대표 이미지가 없으면 PostCover 가 무늬를 그린다 */
+.tcard .cover { position: relative; flex: none; aspect-ratio: 3 / 4; overflow: hidden; background: #111; }
+.tcard .cover > img, .tcard .cover > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.tcard .tbody { flex: 1; display: flex; flex-direction: column; padding: 20px 22px 22px; }
+.tcard .tag { font-size: 12px; color: var(--sub); margin-bottom: 10px; }
 .tcard h3 { font-size: var(--card-title); font-weight: 500; letter-spacing: -0.02em; line-height: 1.35; }
-.tcard p { margin-top: 12px; font-size: 14px; line-height: 1.6; color: var(--sub); }
-.tcard .foot { margin-top: auto; padding-top: 24px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--sub); }
+.tcard p { margin-top: 10px; font-size: 14px; line-height: 1.6; color: var(--sub); }
+.tcard .tfoot { margin-top: auto; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--sub); }
 
 /* ── 큰 카드 격자 ─────────────────────────────────── */
 .fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
@@ -756,3 +760,20 @@ dialog.zoom .cap { position: fixed; left: 0; right: 0; bottom: 18px; text-align:
   dialog.zoom[open] img { animation: zoomin .22s cubic-bezier(.2,.8,.2,1) both; }
 }
 @keyframes zoomin { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+
+/* 카드 이동 버튼의 프로젝트 이름(리틱체 윤곽선 그림) */
+.fcard .to .nm { display: inline-flex; align-items: center; }
+.fcard .to .nm svg { height: 1.3em; width: auto; fill: currentColor; overflow: visible; }
+
+/* 블로그 카테고리(태그) 고르기 줄 */
+.tagbar { max-width: var(--read); margin: 0 auto; padding-top: clamp(40px, 5vw, 72px); display: flex; flex-wrap: wrap; gap: 8px; }
+.tagbar + .plist { padding-top: 28px; }
+.tagbar a {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 0;
+  font-size: 13px; font-weight: 500; text-decoration: none; transition: background .2s, color .2s, border-color .2s;
+}
+.tagbar a .n { font-size: 12px; color: var(--sub); }
+.tagbar a:hover { border-color: currentColor; }
+.tagbar a[aria-current="page"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tagbar a[aria-current="page"] .n { color: inherit; opacity: .7; }
+.hero .eyebrow .tlink { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }

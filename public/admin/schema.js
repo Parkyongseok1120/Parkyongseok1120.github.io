@@ -95,7 +95,7 @@ export const DOCS = {
         ]),
         section('바닥글과 블로그', [
           text('footProjects', '바닥글: 프로젝트'), text('footAi', '바닥글: AI'), text('footBlog', '바닥글: 블로그'), text('footContact', '바닥글: 연락'),
-          text('all', '전체 보기'), text('postList', '글 목록'), text('noPosts', '글이 없을 때'), text('draft', '초안 표시'),
+          text('all', '전체 보기'), text('postList', '글 목록'), text('allPosts', '블로그 카테고리 줄의 전체'), text('categories', '카테고리 줄 이름(화면 읽기용)'), text('noPosts', '글이 없을 때'), text('draft', '초안 표시'),
         ]),
       ]),
     ],
@@ -213,9 +213,9 @@ export const blogDoc = (slug) => ({
     section('글 정보', [
       text('title', '제목'),
       text('date', '작성일 (YYYY-MM-DD)', { help: '예: 2026-12-21' }),
-      text('tags', '태그 (쉼표로 구분)', { help: '예: Unreal, C++, 셰이더, 공부 로그' }),
+      { type: 'tags', key: 'tags', label: '카테고리', help: '눌러서 넣고 뺍니다. 블로그 목록의 카테고리 줄과 /blog/tags/… 페이지, 첫 화면 글 카드의 작은 글씨가 이 값으로 만들어집니다.' },
       area('summary', '요약', { rows: 2 }),
-      file('cover', '대표 이미지 (선택)', { accept: 'image' }),
+      file('cover', '대표 이미지 (선택)', { accept: 'image', help: '첫 화면 글 카드 위쪽에 가로 3 : 세로 4로 잘려 나옵니다. 비워 두면 글마다 다른 무작위 그라데이션 무늬가 들어갑니다.' }),
       bool('draft', '초안(공개 사이트에 숨기기)', { help: '체크하면 로컬 미리보기에서만 보이고 배포 사이트에는 올라가지 않습니다.' }),
     ], { open: true }),
     section('본문', [
@@ -226,7 +226,7 @@ export const blogDoc = (slug) => ({
 
 export const blankBlog = (title) => ({
   title,
-  date: new Date().toISOString().slice(0, 10),
+  date: (() => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); })(),
   tags: '',
   summary: '',
   cover: '',
