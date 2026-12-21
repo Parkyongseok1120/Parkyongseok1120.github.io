@@ -1,9 +1,18 @@
 ---
-// 가로로 넘기는 카드 줄. 자동으로 넘어가지 않고 사람이 넘길 때만 움직인다.
+// 가로로 넘기는 카드 줄. marquee 를 켜면 오른쪽에서 왼쪽으로 부드럽게 반복 스크롤된다.
+interface Props { marquee?: boolean }
+const { marquee = false } = Astro.props;
 ---
-<div class="rail" data-rail>
-  <div class="rail-track"><slot /></div>
+<div class="rail" data-rail data-marquee={marquee ? '' : undefined}>
+  <div class="rail-viewport">
+    <div class="rail-track"><slot /></div>
+  </div>
   <div class="rail-ctl">
+    {marquee && (
+      <button type="button" class="rail-toggle" aria-label="자동 스크롤 일시정지" aria-pressed="false">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor" /></svg>
+      </button>
+    )}
     <button type="button" data-dir="-1" aria-label="이전 카드">
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
     </button>

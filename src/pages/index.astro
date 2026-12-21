@@ -52,7 +52,7 @@ const anchors = [
       <h2 class="reveal" {...H('projects.title')}>{home.projects.title}</h2>
       <div class="side end reveal late"><a class="btn" href="/projects/" {...H('projects.button')}>{home.projects.button}</a></div>
     </div>
-    <Rail>
+    <Rail marquee>
       {projects.map((p) => <ProjectCard p={p} />)}
     </Rail>
   </section>

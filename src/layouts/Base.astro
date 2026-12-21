@@ -36,17 +36,122 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.r
     {closing && <Closing />}
     <Footer />
     <script>
-      // 가로 카드 줄의 이전·다음 버튼
+      const ICON_PAUSE = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z" fill="currentColor" /></svg>';
+      const ICON_PLAY = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5 10.5 6 3 10.5z" fill="currentColor" /></svg>';
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // 가로 카드 줄: 이전·다음 버튼 + marquee(무한 우->좌 부드러운 자동 흐름)
       document.querySelectorAll<HTMLElement>('[data-rail]').forEach((rail) => {
         const track = rail.querySelector<HTMLElement>('.rail-track')!;
+        if (!rail.hasAttribute('data-marquee')) {
+          rail.querySelectorAll<HTMLButtonElement>('button[data-dir]').forEach((b) =>
+            b.addEventListener('click', () =>
+              track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.8, behavior: 'smooth' })),
+          );
+          return;
+        }
+
+        const originals = [...track.children] as HTMLElement[];
+        if (originals.length < 2) return;
+        const clones = originals.map((el) => {
+          const c = el.cloneNode(true) as HTMLElement;
+          c.setAttribute('aria-hidden', 'true');
+          c.setAttribute('tabindex', '-1');
+          return c;
+        });
+        track.append(...clones);
+
+        const loopWidth = () => {
+          const w = clones[0].offsetLeft - originals[0].offsetLeft;
+          return w > 0 ? w : track.scrollWidth / 2;
+        };
+
+        // 첫 카드가 섹션 제목 왼쪽 선에 맞춰 시작하고, 왼쪽 끝에는 마지막 카드가 살짝 비치게 배치
+        const sec = rail.closest<HTMLElement>('.sec');
+        const gutter = sec ? parseFloat(getComputedStyle(sec).paddingLeft) || 48 : 48;
+        const initHalf = loopWidth();
+        let pos = Math.max(0, initHalf - gutter);
+        track.scrollLeft = pos;
+
+        let hovered = false;
+        let focused = false;
+        let dragging = false;
+        let manualPause = reducedMotion;
+        let userCooldown = 0;
+        const speed = 42; // px/s
+
+        const toggleBtn = rail.querySelector<HTMLButtonElement>('.rail-toggle');
+        const syncToggle = () => {
+          if (!toggleBtn) return;
+          toggleBtn.setAttribute('aria-pressed', String(manualPause));
+          toggleBtn.setAttribute('aria-label', manualPause ? '자동 스크롤 재생' : '자동 스크롤 일시정지');
+          toggleBtn.innerHTML = manualPause ? ICON_PLAY : ICON_PAUSE;
+        };
+        syncToggle();
+        toggleBtn?.addEventListener('click', () => { manualPause = !manualPause; syncToggle(); });
+
+        rail.addEventListener('mouseenter', () => { hovered = true; });
+        rail.addEventListener('mouseleave', () => { hovered = false; });
+        rail.addEventListener('focusin', () => { focused = true; });
+        rail.addEventListener('focusout', (e) => {
+          if (!rail.contains(e.relatedTarget as Node | null)) focused = false;
+        });
+        track.addEventListener('pointerdown', () => { dragging = true; userCooldown = performance.now() + 1400; });
+        addEventListener('pointerup', () => { dragging = false; });
+        track.addEventListener('wheel', () => { userCooldown = performance.now() + 1400; }, { passive: true });
+        track.addEventListener('touchstart', () => { dragging = true; userCooldown = performance.now() + 1600; }, { passive: true });
+        track.addEventListener('touchend', () => { dragging = false; userCooldown = performance.now() + 1600; }, { passive: true });
+
+        track.addEventListener('scroll', () => {
+          const half = loopWidth();
+          if (half <= 0) return;
+          if (track.scrollLeft >= half) {
+            track.scrollLeft -= half;
+            pos = track.scrollLeft;
+          } else if (Math.abs(track.scrollLeft - pos) > 2) {
+            pos = track.scrollLeft;
+          }
+        }, { passive: true });
+
         rail.querySelectorAll<HTMLButtonElement>('button[data-dir]').forEach((b) =>
-          b.addEventListener('click', () =>
-            track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.8, behavior: 'smooth' })),
+          b.addEventListener('click', () => {
+            const dir = Number(b.dataset.dir);
+            const half = loopWidth();
+            const step = (originals[0].offsetWidth || 420) + (parseFloat(getComputedStyle(track).gap) || 24);
+            userCooldown = performance.now() + 1600;
+            if (dir < 0 && track.scrollLeft < step) {
+              track.scrollLeft += half;
+              pos = track.scrollLeft;
+            }
+            track.scrollBy({ left: dir * step, behavior: 'smooth' });
+          }),
         );
+
+        let visible = true;
+        new IntersectionObserver((es) => { visible = es[0]?.isIntersecting ?? true; }, { threshold: 0.05 }).observe(rail);
+
+        let last = performance.now();
+        const tick = (now: number) => {
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          const isAdminEdit = document.documentElement.classList.contains('adm-edit');
+          if (visible && !manualPause && !hovered && !focused && !dragging && !isAdminEdit && now >= userCooldown) {
+            const half = loopWidth();
+            if (half > 0) {
+              pos += speed * dt;
+              if (pos >= half) pos -= half;
+              track.scrollLeft = pos;
+            }
+          } else {
+            pos = track.scrollLeft;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
       });
 
       // 영상: "동작 줄이기"와 데이터 절약에서는 받지 않고 정지 이미지로 둔다.
-      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator as any).connection?.saveData;
+      const calm = reducedMotion || (navigator as any).connection?.saveData;
       const arm = (v: HTMLVideoElement) => {
         const s = v.querySelector<HTMLSourceElement>('source[data-src]');
         if (s) { s.src = s.dataset.src!; s.removeAttribute('data-src'); v.load(); }
@@ -67,8 +172,17 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.r
         const v = b.parentElement?.querySelector<HTMLVideoElement>('video');
         if (!v) return;
         b.addEventListener('click', () => {
-          if (v.paused) { arm(v); b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', '영상 일시정지'); }
-          else { v.pause(); b.setAttribute('aria-pressed', 'true'); b.setAttribute('aria-label', '영상 재생'); }
+          if (v.paused) {
+            arm(v);
+            b.setAttribute('aria-pressed', 'false');
+            b.setAttribute('aria-label', '영상 일시정지');
+            b.innerHTML = ICON_PAUSE;
+          } else {
+            v.pause();
+            b.setAttribute('aria-pressed', 'true');
+            b.setAttribute('aria-label', '영상 재생');
+            b.innerHTML = ICON_PLAY;
+          }
         });
       });
     </script>
