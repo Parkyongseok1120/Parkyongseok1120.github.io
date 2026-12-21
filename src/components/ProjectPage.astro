@@ -22,6 +22,7 @@ const hasSplit = !!(d.aiSplit.delegated || d.aiSplit.mine || d.aiSplit.checked);
 const anchors = [
   d.work.length > 0 && { id: 'work', label: L.work },
   d.features.length > 0 && { id: 'features', label: L.features },
+  d.progress && { id: 'progress', label: L.progress },
   d.verify && { id: 'verify', label: L.verify },
   hasSplit && { id: 'ai-split', label: L.aiSplit },
   d.retro && { id: 'retro', label: L.retro },
@@ -43,7 +44,7 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
     <p class="lede" {...E('summary')}>{d.summary}</p>
     <ul class="fields">
       <li><b>{L.period}</b><span {...E('period')}>{d.period}</span></li>
-      <li><b>{L.teamRole}</b><span {...E('team')}>{d.team}</span> · <span {...E('role')}>{d.role}</span></li>
+      <li><b>{L.teamRole}</b><span {...E('team')}>{d.team}</span>, <span {...E('role')}>{d.role}</span></li>
       <li><b>{L.stack}</b><span {...E('stack')}>{d.stack}</span></li>
       <li><b>{L.status}</b><span {...E('status')}>{d.status}</span></li>
       {d.awards && <li><b>{L.awards}</b><span {...E('awards')}>{d.awards}</span></li>}
@@ -69,7 +70,7 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
         {d.work.map((w, i) => (
           <div class="fcard reveal">
             <div class="txt"><h3 {...E(`work.${i}.title`)}>{w.title}</h3><p {...E(`work.${i}.desc`)}>{w.desc}</p></div>
-            <div class="media"><Shot src={w.image} label={`${w.title} 사진·클립 자리`} hue={d.hue + i * 14} edit={eImg(doc, `work.${i}.image`)} /></div>
+            <div class="media"><Shot src={w.image} label={`${w.title} 사진 및 클립 자리`} hue={d.hue + i * 14} edit={eImg(doc, `work.${i}.image`)} /></div>
           </div>
         ))}
       </div>
@@ -101,6 +102,13 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
           </article>
         ))}
       </div>
+    </section>
+  )}
+
+  {d.progress && (
+    <section class="sec" data-tone="dark1" id="progress">
+      <div class="shead"><h2 class="reveal" {...e('site', 'labels.progress')}>{L.progress}</h2></div>
+      <article class="prose" style="padding-top:0; margin-left:0" set:html={md(d.progress)} {...E('progress', 'md')} />
     </section>
   )}
 

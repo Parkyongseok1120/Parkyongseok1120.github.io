@@ -31,7 +31,7 @@ const anchors = [
   <!-- 1. 히어로 + 2. 화면 틀 -->
   <section class={`hero${hasHeroClip ? '' : ' full'}`}>
     <div class="bg">
-      <Shot src={home.hero.cover} label="첫 화면 배경 사진·영상 자리" hue={18} eager edit={eImg('home', 'hero.cover')} />
+      <Shot src={home.hero.cover} label="첫 화면 배경 사진 및 영상 자리" hue={18} eager edit={eImg('home', 'hero.cover')} />
     </div>
     <p class="eyebrow" {...H('hero.eyebrow')}>{home.hero.eyebrow}</p>
     <DisplayTitle as="h1" text={home.hero.title} narrow={home.hero.titleNarrow}
@@ -112,7 +112,7 @@ const anchors = [
           <a class="tcard" href={`/blog/${p.id}/`}>
             <PostCover src={p.data.cover} seed={p.id} />
             <div class="tbody">
-              <span class="tag">{p.data.tags.join(' · ')}</span>
+              <span class="tag">{p.data.tags.join(', ')}</span>
               <h3>{p.data.title}</h3>
               {p.data.summary && <p>{p.data.summary}</p>}
               <span class="tfoot"><time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time><span aria-hidden="true">→</span></span>

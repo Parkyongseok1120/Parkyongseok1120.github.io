@@ -102,7 +102,7 @@ export function tagPicker({ get, set, known, raw = true }) {
 /**
  * ctx = {
  *   doc, set(path, v), marked, mediaSrc(p), upload(file) → {sitePath, url, info}, pickMedia() → 경로|null,
- *   knownTags() → [[t, n]], save() → true | 오류 문구, rename(slug) → null | 오류 문구,
+ *   knownTags() → [[t, n]], save() → true | 오류 문구, rename(slug) → null | 오류 문구, canRename(), remove(),
  *   ask(content, buttons), tell(text), mdToolbar(ta), onClose({ preview }), canPreview()
  * }
  */
@@ -125,10 +125,12 @@ export function openWriter(ctx) {
     h('button', { type: 'button', dataset: { v: 'rich' }, text: '기본모드' }),
     h('button', { type: 'button', dataset: { v: 'md' }, text: '마크다운' }));
   const previewBtn = h('button', { type: 'button', text: '사이트에서 보기', title: '글쓰기 화면을 닫고 왼쪽 미리보기로 봅니다(저장 전 내용도 그려집니다)' });
+  const delBtn = h('button', { type: 'button', class: 'wr-del', text: '삭제', title: '이 글을 지웁니다. 지우기 전에 한 번 묻습니다.' });
+  const tempBtn = h('button', { type: 'button', text: '임시저장', title: '비공개(초안)로 사이트 파일에 저장합니다. 사이트에는 나오지 않습니다.' });
   const doneBtn = h('button', { type: 'button', class: 'primary', text: '완료' });
   const top = h('header', { class: 'wr-top' },
     h('button', { type: 'button', class: 'wr-back', text: '← 나가기', title: '관리자 화면으로 돌아갑니다. 쓴 내용은 저장 대기로 남습니다.', onclick: () => close() }),
-    modeSeg, h('span', { class: 'grow' }), status, count, previewBtn, doneBtn);
+    modeSeg, h('span', { class: 'grow' }), status, count, previewBtn, delBtn, tempBtn, doneBtn);
 
   const tools = h('div', { class: 'wr-tools', role: 'toolbar', 'aria-label': '서식' });
   const title = h('textarea', { class: 'wr-title', rows: 1, placeholder: '제목을 입력하세요', spellcheck: false });
@@ -705,15 +707,15 @@ export function openWriter(ctx) {
   }
   modeSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); });
 
-  // ── 임시 저장 ──
+  // ── 이 브라우저에 자동 보관 ──
   function scheduleDraft() {
     clearTimeout(draftTimer);
     draftTimer = setTimeout(() => {
       try {
         const d = doc.data;
         localStorage.setItem(draftKey(doc.id), JSON.stringify({ title: d.title, body: d.body, tags: d.tags, summary: d.summary, date: d.date, cover: d.cover, draft: d.draft, at: Date.now() }));
-        status.textContent = `임시 저장 ${hhmm(Date.now())}`;
-        status.title = '이 브라우저에 저장했습니다. 사이트에 올리려면 완료 → 발행을 누르세요.';
+        status.textContent = `자동 보관 ${hhmm(Date.now())}`;
+        status.title = '이 브라우저에만 보관했습니다. 사이트 파일에 저장하려면 임시저장이나 완료를 누르세요.';
       } catch { status.textContent = ''; }
     }, 1200);
   }
@@ -722,8 +724,10 @@ export function openWriter(ctx) {
   async function publishPanel() {
     syncNow();
     const d = doc.data;
-    const pub = h('input', { type: 'radio', name: 'wrpub', value: 'pub', checked: !d.draft });
-    const priv = h('input', { type: 'radio', name: 'wrpub', value: 'draft', checked: !!d.draft });
+    // 임시저장으로 비공개가 된 글은 완료를 누르면 공개 발행을 먼저 고른다
+    const asPub = !d.draft || !!doc.tempSaved;
+    const pub = h('input', { type: 'radio', name: 'wrpub', value: 'pub', checked: asPub });
+    const priv = h('input', { type: 'radio', name: 'wrpub', value: 'draft', checked: !asPub });
     const date = h('input', { type: 'date', value: d.date ?? '' });
     const summary = h('textarea', { rows: 2, value: d.summary ?? '', placeholder: '비워 두면 나오지 않습니다.' });
     let cover = d.cover ?? '';
@@ -744,7 +748,7 @@ export function openWriter(ctx) {
         },
       }, h('span', { text: '＋' })));
     paintCovers();
-    const slug = h('input', { type: 'text', value: doc.id.slice(5), spellcheck: false, disabled: !doc.isNew });
+    const slug = h('input', { type: 'text', value: doc.id.slice(5), spellcheck: false, disabled: !ctx.canRename() });
     const picker = tagPicker({ get: () => doc.data.tags, set: (v) => set('tags', v), known: ctx.knownTags(), raw: false });
     const msg = h('p', { class: 'wr-pubmsg', role: 'status' });
     const row = (label, ...kids) => h('div', { class: 'wr-prow' }, h('span', { class: 'wr-pl', text: label }), h('div', { class: 'wr-pv' }, ...kids));
@@ -756,7 +760,7 @@ export function openWriter(ctx) {
       row('요약', summary),
       row('대표 이미지', covers, h('small', { text: '첫 화면 글 카드 위쪽에 가로 3 : 세로 4로 잘려 나옵니다.' })),
       row('주소', h('div', { class: 'wr-slug' }, h('span', { text: '/blog/' }), slug, h('span', { text: '/' })),
-        h('small', { text: doc.isNew ? '영문 소문자·숫자·- 만 씁니다. 처음 저장한 뒤에는 바꿀 수 없습니다.' : '이미 올린 글의 주소는 바꾸지 않습니다.' })),
+        h('small', { text: ctx.canRename() ? '영문 소문자, 숫자, - 만 씁니다. 공개한 뒤에는 바꿀 수 없습니다.' : '이미 공개한 글의 주소는 바꾸지 않습니다.' })),
       msg);
     const label = () => (pub.checked ? '공개 발행' : '비공개 저장');
     const relabel = () => { const b = document.querySelector('#dlg .dacts .primary'); if (b) b.textContent = label(); };
@@ -765,7 +769,7 @@ export function openWriter(ctx) {
     for (;;) {
       const r = await ctx.ask(form, [['go', label(), true], ['cancel', '취소']], { wide: true });
       if (r !== 'go') { paintAllCats(); return; }
-      if (doc.isNew && slug.value.trim() !== doc.id.slice(5)) {
+      if (ctx.canRename() && slug.value.trim() !== doc.id.slice(5)) {
         const err = ctx.rename(slug.value.trim());
         if (err) { msg.textContent = err; continue; }
       }
@@ -778,6 +782,7 @@ export function openWriter(ctx) {
       paintAllCats();
       const res = await ctx.save();
       if (res === true) {
+        doc.tempSaved = false;
         dropDraft(doc.id);
         close({ saved: true });
         return;
@@ -786,6 +791,36 @@ export function openWriter(ctx) {
     }
   }
   doneBtn.addEventListener('click', publishPanel);
+
+  // ── 임시저장: 비공개(초안)로 사이트 파일에 저장하고 글쓰기 화면에 남는다 ──
+  async function saveTemp() {
+    syncNow();
+    if (!doc.isNew && !doc.origData?.draft) {
+      const r = await ctx.ask(h('div', { class: 'dform' },
+        h('h3', { text: '공개 중인 글입니다' }),
+        h('p', { text: '임시저장하면 비공개(초안)로 바뀌어 사이트에서 내려갑니다. 공개한 채로 고친 내용을 올리려면 완료를 누르세요.' })),
+      [['go', '비공개로 저장', true], ['cancel', '취소']]);
+      if (r !== 'go') return;
+    }
+    const before = doc.data.draft;
+    ctx.set('draft', true);
+    clearTimeout(draftTimer); // 파일에 저장하므로 브라우저 자동 보관은 건너뛴다
+    tempBtn.disabled = doneBtn.disabled = true;
+    const res = await ctx.save();
+    tempBtn.disabled = doneBtn.disabled = false;
+    if (res !== true) {
+      ctx.set('draft', before);
+      ctx.tell(`저장하지 못했습니다: ${res}`);
+      return;
+    }
+    doc.tempSaved = true;
+    dropDraft(doc.id);
+    status.textContent = `임시저장 ${hhmm(Date.now())}`;
+    status.title = '비공개(초안)로 저장했습니다. 사이트에 올리려면 완료에서 공개 발행을 누르세요.';
+    previewBtn.disabled = !ctx.canPreview();
+  }
+  tempBtn.addEventListener('click', saveTemp);
+  delBtn.addEventListener('click', () => ctx.remove());
   previewBtn.addEventListener('click', () => {
     if (!ctx.canPreview()) return ctx.tell('저장하기 전의 새 글은 사이트 미리보기가 없습니다. 마크다운 모드의 오른쪽 미리보기를 보거나, 비공개로 한 번 저장한 뒤 보세요.');
     close({ preview: true });
@@ -798,7 +833,7 @@ export function openWriter(ctx) {
 
   function close(opts = {}) {
     if (closed) return;
-    syncNow();
+    if (!opts.deleted) syncNow();
     closed = true;
     clearTimeout(draftTimer);
     document.removeEventListener('selectionchange', onSelChange);
@@ -826,10 +861,10 @@ export function openWriter(ctx) {
   const st = readDraft(doc.id);
   if (st && (st.body !== doc.data.body || st.title !== doc.data.title)) {
     ctx.ask(h('div', { class: 'dform' },
-      h('h3', { text: '임시 저장된 글이 있습니다' }),
-      h('p', { text: `${new Date(st.at).toLocaleString('ko-KR')}에 이 브라우저에 저장한 "${st.title || '제목 없음'}"이 있습니다. 이어서 쓸까요?` }),
+      h('h3', { text: '이 브라우저에 보관된 글이 있습니다' }),
+      h('p', { text: `${new Date(st.at).toLocaleString('ko-KR')}에 이 브라우저에 자동 보관한 "${st.title || '제목 없음'}"이 있습니다. 이어서 쓸까요?` }),
       /\/shots\//.test(st.body ?? '') ? h('small', { text: '저장하기 전에 넣은 사진은 다시 넣어야 할 수 있습니다.' }) : ''),
-    [['load', '이어서 쓰기', true], ['drop', '임시 저장본 지우기'], ['later', '나중에']]).then((r) => {
+    [['load', '이어서 쓰기', true], ['drop', '보관본 지우기'], ['later', '나중에']]).then((r) => {
       if (r === 'load') {
         for (const k of ['title', 'body', 'tags', 'summary', 'date', 'cover', 'draft']) if (st[k] !== undefined) ctx.set(k, st[k]);
         title.value = mdTitle.value = doc.data.title ?? '';

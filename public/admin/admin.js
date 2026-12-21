@@ -3,11 +3,11 @@
 //  - 미리보기에서 글자나 사진 자리를 누르면 오른쪽의 그 칸으로 간다.
 //  - 저장: 로컬(npm run dev)에서는 이 PC 의 파일을, 배포본에서는 GitHub 저장소를 고친다(backends.js).
 import { Marked } from './vendor/marked.esm.js';
-import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=4';
+import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=5';
 import { detectLocal, makeLocal, makeGitHub } from './backends.js';
 import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js?v=3';
 import { passkeySupported, savedPasskey, forgetPasskey, lockWithPasskey, unlockWithPasskey, passkeyError } from './passkey.js';
-import { openWriter, tagPicker, orphanDrafts, readDraft, dropDraft, draftKey } from './writer.js?v=3';
+import { openWriter, tagPicker, orphanDrafts, readDraft, dropDraft, draftKey } from './writer.js?v=4';
 
 // 범위를 적는 물결표(19~22ms)가 취소선이 되지 않게 한다. src/lib/site.ts 와 같은 규칙.
 const marked = new Marked({
@@ -373,13 +373,24 @@ function blogTagCounts() {
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
 }
 
-/** 아직 저장하지 않은 새 글의 주소(파일 이름)를 바꾼다. 문제가 있으면 그 문구를 돌려준다. */
-function renameNewBlog(doc, s) {
-  if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(s)) return '주소는 영문 소문자·숫자·- 로 2자 이상이어야 합니다.';
-  if (S.docs.has(`blog/${s}`) || S.deleted.has(`blog/${s}`)) return '이미 있는 주소입니다.';
+/** 새 글이나 아직 공개하지 않은 글의 주소(파일 이름)를 바꾼다. 문제가 있으면 그 문구를 돌려준다.
+ *  이미 파일로 저장한 초안은 저장할 때 옛 파일을 지우고 새 파일을 만든다. 처음 주소로 돌아오면 그 삭제를 거둔다. */
+function renameBlog(doc, s) {
+  if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(s)) return '주소는 영문 소문자, 숫자, - 로 2자 이상이어야 합니다.';
+  const target = `blog/${s}`;
+  const back = doc.renamedFrom?.id === target;
+  if (!back && (S.docs.has(target) || S.deleted.has(target))) return '이미 있는 주소입니다.';
   const old = doc.id;
   S.docs.delete(old);
-  doc.id = `blog/${s}`;
+  if (back) {
+    S.deleted.delete(target);
+    Object.assign(doc, { isNew: false, orig: doc.renamedFrom.orig, origData: JSON.parse(doc.renamedFrom.orig), renamedFrom: null });
+  } else if (!doc.isNew) {
+    const gone = { ...doc, data: JSON.parse(doc.orig) };
+    S.deleted.set(old, gone);
+    Object.assign(doc, { isNew: true, orig: '', origData: {}, renamedFrom: gone });
+  }
+  doc.id = target;
   doc.def = blogDoc(s);
   S.docs.set(doc.id, doc);
   if (S.current === old) S.current = doc.id;
@@ -405,17 +416,61 @@ function launchWriter(id) {
     pickMedia: () => openMediaLibrary('image', { doc, path: 'body' }),
     knownTags: blogTagCounts,
     save,
-    rename: (s) => renameNewBlog(doc, s),
+    rename: (s) => renameBlog(doc, s),
+    canRename: () => doc.isNew || !!doc.origData?.draft,
+    remove: () => deletePostFromWriter(doc),
     ask,
     tell,
     mdToolbar: (ta) => renderMdToolbar(doc, 'body', ta),
     canPreview: () => !doc.isNew,
-    onClose: ({ saved } = {}) => {
+    onClose: ({ saved, deleted } = {}) => {
       S.writer = null;
+      if (deleted) return openDoc(S.docs.has('page/blog') ? 'page/blog' : 'home');
       openDoc(doc.id, { navigate: !doc.isNew });
       if (saved) say(S.backend.kind === 'local' ? '글을 저장했습니다.' : '글을 GitHub 에 올렸습니다. 사이트에는 1~2분 뒤에 반영됩니다.', 'ok');
     },
   });
+}
+
+/** 글쓰기 화면의 삭제. 저장하지 않은 새 글은 버리고, 파일이 있는 글은 지운 뒤 바로 저장한다. */
+async function deletePostFromWriter(doc) {
+  const label = docLabel(doc);
+  const file = (doc.renamedFrom ?? doc).def.file;
+  // 지운 글을 가리킨 채로 화면을 다시 그리면 안 되므로, 지우기 전에 블로그 목록으로 옮긴다
+  const fallback = S.docs.has('page/blog') ? 'page/blog' : 'home';
+  if (doc.isNew && !doc.renamedFrom) {
+    if (await ask(`저장하지 않은 새 글을 버릴까요? ("${label}")\n이 브라우저에 자동 보관한 내용도 지웁니다.`, [['ok', '버리기', true], ['cancel', '취소']]) !== 'ok') return;
+    S.docs.delete(doc.id);
+    dropDraft(doc.id);
+    S.current = fallback;
+    updateStatus();
+    S.writer?.close({ deleted: true });
+    say(`"${label}" 새 글을 버렸습니다.`);
+    return;
+  }
+  const where = S.backend.kind === 'local' ? '이 PC' : 'GitHub 저장소';
+  const others = dirtyDocs().filter((d) => d !== doc).length + [...S.deleted.values()].filter((d) => d !== doc.renamedFrom).length;
+  const ok = await ask(
+    `"${label}" 글을 삭제할까요?\n${where}에서 ${file} 파일을 지우고 바로 저장합니다. 되살리려면 Git 기록에서 꺼내야 합니다. 본문에 넣은 사진 파일은 지우지 않습니다.` +
+      (others ? `\n저장 대기 중인 다른 변경 ${others}건도 함께 저장됩니다.` : ''),
+    [['ok', '삭제', true], ['cancel', '취소']],
+  );
+  if (ok !== 'ok') return;
+  const was = S.current;
+  S.docs.delete(doc.id);
+  if (!doc.isNew) S.deleted.set(doc.id, doc);
+  S.current = fallback;
+  const res = await save();
+  if (res !== true) {
+    if (!doc.isNew) S.deleted.delete(doc.id);
+    S.docs.set(doc.id, doc);
+    S.current = was;
+    updateStatus();
+    return tell(`삭제하지 못했습니다: ${res}`);
+  }
+  dropDraft(doc.id);
+  S.writer?.close({ deleted: true });
+  say(`"${label}" 글을 삭제했습니다.${S.backend.kind === 'local' ? '' : ' 사이트에는 1~2분 뒤에 반영됩니다.'}`, 'ok');
 }
 
 async function newBlogPost() {
@@ -1367,6 +1422,7 @@ async function save() {
       d.orig = JSON.stringify(d.data);
       d.origData = JSON.parse(d.orig);
       d.isNew = false;
+      d.renamedFrom = null;
       if (local) d.shown = JSON.parse(d.orig); // GitHub 쪽은 사이트가 다시 만들어질 때까지 미리보기에 계속 덧그린다
     }
     S.deleted.clear();

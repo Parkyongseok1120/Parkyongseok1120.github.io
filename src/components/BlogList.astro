@@ -26,7 +26,7 @@ const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 
       <div>
         <h3>{p.data.title}{p.data.draft && ` (${L.draft})`}</h3>
         {p.data.summary && <p>{p.data.summary}</p>}
-        {p.data.tags.length > 0 && <p class="tags">{p.data.tags.join(' · ')}</p>}
+        {p.data.tags.length > 0 && <p class="tags">{p.data.tags.join(', ')}</p>}
       </div>
     </a>
   ))}

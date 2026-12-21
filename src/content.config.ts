@@ -34,6 +34,7 @@ const projects = defineCollection({
       codeLang: z.string().default(''),
       link: z.string().default(''),
     })).default([]),
+    progress: z.string().default(''), // 진행 상황과 마일스톤
     verify: z.string().default(''),
     aiSplit: z.object({
       delegated: z.string().default(''),

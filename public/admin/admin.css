@@ -298,6 +298,8 @@ body.writing { overflow: hidden; }
 .wr button.primary { background: var(--w-hi); border-color: var(--w-hi); color: #fff; font-weight: 700; }
 .wr button.primary:hover { background: #000; }
 .wr button:disabled { opacity: .45; cursor: default; }
+.wr button.wr-del { color: #c62828; }
+.wr button.wr-del:hover { border-color: #c62828; background: #fff5f5; }
 .wr input[type="text"], .wr input[type="date"], .wr textarea { font-family: inherit; color: var(--w-fg); background: #fff; }
 
 .wr-top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--w-line); flex: none; }

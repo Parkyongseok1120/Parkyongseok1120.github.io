@@ -33,7 +33,7 @@ const mark = (t: string) => (titles as any)[`Regular|${(t ?? '').trim()}`];
           })()}
         </div>
         <div class="media">
-          <Shot src={c.image} label={`${c.title} 사진·클립 자리`} hue={p?.data.hue ?? 40 + i * 30} edit={eImg(doc, `${base}.${i}.image`)} />
+          <Shot src={c.image} label={`${c.title} 사진 및 클립 자리`} hue={p?.data.hue ?? 40 + i * 30} edit={eImg(doc, `${base}.${i}.image`)} />
         </div>
       </Tag>
     );

@@ -93,7 +93,7 @@ export const DOCS = {
           text('email', '이메일 버튼'), text('discord', 'Discord 버튼'), text('copied', 'Discord 복사 알림'), text('github', 'GitHub 버튼'), text('resume', '이력서 버튼'), text('repo', '프로젝트 저장소 버튼'),
         ], { open: true }),
         section('프로젝트 페이지의 구역 이름', [
-          text('work', '작업 내역'), text('features', '기능'), text('verify', '검증'), text('aiSplit', 'AI 분담'), text('retro', '회고'),
+          text('work', '작업 내역'), text('features', '기능'), text('progress', '진행 상황'), text('verify', '검증'), text('aiSplit', 'AI 분담'), text('retro', '회고'),
           text('problem', '기능: 문제'), text('choice', '기능: 선택'), text('result', '기능: 결과와 한계'),
           text('code', '코드 펼침'), text('codeLink', '코드 링크'),
           text('aiDelegated', 'AI 분담: 맡긴 것'), text('aiMine', 'AI 분담: 직접 한 것'), text('aiChecked', 'AI 분담: 검증'),
@@ -202,6 +202,7 @@ export const projectDoc = (slug) => ({
       select('codeLang', '코드 언어', LANGS),
       text('link', '이 코드의 GitHub 주소'),
     ], { title: '', problem: '', choice: '', result: '', clip: '', code: '', codeLang: 'cpp', link: '' }),
+    section('진행 상황', [md('progress', '진행 상황', { rows: 10, help: '마일스톤과 상태. Markdown, 표는 | 로 그립니다. 비우면 구역이 사라집니다.' })]),
     section('검증', [md('verify', '검증', { rows: 8, help: '수치와 측정 조건. Markdown, 표는 | 로 그립니다. 비우면 구역이 사라집니다.' })]),
     group('aiSplit', 'AI 분담', [md('delegated', 'AI에 맡긴 것', { rows: 4 }), md('mine', '직접 설계·구현·디버깅한 것', { rows: 4 }), md('checked', '검증한 방법', { rows: 4 })]),
     section('회고', [md('retro', '회고', { rows: 8, help: '비우면 구역이 사라집니다.' })]),
@@ -212,7 +213,7 @@ export const blankProject = (title, groupId, order) => ({
   title, summary: '', group: groupId, order,
   period: '', team: '', role: '', stack: '', status: '', awards: '',
   repo: '', video: '', cover: '', clip: '', clipPoster: '', hue: Math.floor(Math.random() * 360),
-  work: [], features: [], verify: '', aiSplit: { delegated: '', mine: '', checked: '' }, retro: '', draft: false,
+  work: [], features: [], progress: '', verify: '', aiSplit: { delegated: '', mine: '', checked: '' }, retro: '', draft: false,
 });
 
 export const blogDoc = (slug) => ({
