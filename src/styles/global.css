@@ -33,7 +33,7 @@
   --gutter: max(var(--pad), calc((100% - var(--max-w)) / 2));
   --gap: clamp(16px, 2.4vw, var(--gap-max));
   --font: "NanumSquare Neo", "NanumSquare Neo Rest", "Malgun Gothic", system-ui, sans-serif;
-  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --mono: "JetBrains Mono", "Cascadia Code", "D2Coding", Consolas, ui-monospace, monospace;
   --h2: calc(clamp(26px, 2.6vw, 40px) * var(--k-h2));
   --display: calc(clamp(30px, 4.6vw, 84px) * var(--k-display));
   --read: 44rem;
@@ -60,6 +60,14 @@ img, video, svg { display: block; max-width: 100%; }
 a { color: inherit; }
 h1, h2, h3, p { margin: 0; }
 button { font: inherit; color: inherit; }
+code, pre { font-family: var(--mono); }
+:not(pre) > code {
+  font-size: .88em;
+  padding: .12em .38em;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  word-break: break-word;
+}
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
@@ -357,7 +365,6 @@ a.closing { display: block; text-decoration: none; }
 .prose a { text-underline-offset: 4px; }
 .prose ul, .prose ol { padding-left: 1.3em; }
 .prose li + li { margin-top: .35em; }
-.prose code { font-family: var(--mono); font-size: .88em; padding: .12em .36em; border-radius: 4px; background: rgba(0,0,0,.07); }
 .prose pre { padding: 18px 20px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.6; }
 .prose pre code { padding: 0; background: none; font-size: inherit; }
 .prose table { width: 100%; border-collapse: collapse; font-size: 15px; display: block; overflow-x: auto; }
