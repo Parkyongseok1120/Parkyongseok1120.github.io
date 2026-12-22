@@ -19,32 +19,32 @@
     {
       "title": "엔진 버전별 소스 분리 인덱싱",
       "desc": "프로젝트 소스와 설치된 UE 엔진 소스 인덱스를 분리하고, 작업 중인 .uproject의 엔진 버전에 맞는 인덱스만 자동으로 연결해 검색 노이즈를 줄였습니다.",
-      "image": ""
+      "image": "/shots/flow-agent-index.svg"
     },
     {
       "title": "해시 기반 낙관적 동시성 제어(Optimistic Lock)",
       "desc": "파일을 읽을 때 내용 해시로 버전 근거(Version Receipt)를 발급합니다. 쓰기 직전 디스크 상태와 다르면 FILE_VERSION_CONFLICT로 거부해, 예전에 읽은 내용을 기준으로 덮어쓰지 않게 했습니다. 성공하면 새 Receipt를 돌려주고, 이전 Receipt는 다시 쓸 수 없습니다.",
-      "image": ""
+      "image": "/shots/flow-agent-receipt.svg"
     },
     {
       "title": "원자적 다중 파일 번들 수정과 롤백",
       "desc": "헤더 및 소스 쌍처럼 최대 2개 파일을 경로 정렬 순서로 잠근 뒤 일괄 검증 및 적용하고, 중간 실패 시 스냅샷 기준으로 자동 롤백합니다.",
-      "image": ""
+      "image": "/shots/flow-agent-bundle.svg"
     },
     {
       "title": "KV Cache 프리픽스 안정화와 대화 압축",
       "desc": "프롬프트 앞부분을 불변으로 유지해 로컬 LLM 서버의 KV Cache 재사용률을 높였고, 잔여 컨텍스트가 6,000토큰 아래로 떨어지면 안전하게 대화를 압축합니다.",
-      "image": ""
+      "image": "/shots/flow-agent-compact.svg"
     },
     {
       "title": "정적 사전 검사와 UBT 빌드 루프",
       "desc": "엔진 헤더 기준으로 확정 빌드 오류를 먼저 찾으면 UBT를 실행하지 않습니다. 빌드 결과는 종료 코드, 첫 오류의 파일 및 위치, 로그 끝부분과 전체 로그 경로로 나눠 돌려줘 모델이 다음 수정을 정하게 했습니다.",
-      "image": ""
+      "image": "/shots/flow-agent-build.svg"
     },
     {
       "title": "구조화된 오류 코드와 복구 전략",
       "desc": "도구 실패 응답에 표준 오류 코드와 재시도 지침을 담아, 인자만 보정해 재호출할 경우와 파일을 다시 읽어야 할 경우를 모델이 구분하도록 했습니다.",
-      "image": ""
+      "image": "/shots/flow-agent-errors.svg"
     }
   ],
   "features": [
@@ -53,7 +53,7 @@
       "problem": "멀티턴 에이전트는 몇 라운드 전에 읽은 스냅샷을 근거로 편집 패치를 만듭니다. 그 사이 사람이 에디터에서 파일을 고치거나 직전 도구 호출이 파일을 바꾸면, 옛 줄 기준으로 만든 편집이 새 내용을 덮어쓸 수 있습니다.",
       "choice": "읽기 시점에는 잠그지 않고 내용 해시 기반 버전 근거(Version Receipt, 유효기간 30분, 최대 512개)를 발급하는 낙관적 동시성 제어(Optimistic Locking)를 택했습니다.\n\n쓰기 직전에 디스크의 현재 해시와 비교해 다르면 서버가 임의로 병합하지 않고 `FILE_VERSION_CONFLICT`를 돌려줍니다. 모델이 최신 파일을 다시 읽고 패치를 다시 계산해야 합니다. 헤더와 구현 파일(`.h`/`.cpp`)을 함께 고치는 번들 수정은 데드락을 피하려고 경로 정렬 순서로 락을 잡은 뒤 전체 해시를 사전 검증(`validateBundleBaselineHashes`)하고, 실패하면 기록해 둔 원본 스냅샷으로 되돌립니다.",
       "result": "회귀 테스트로 세 경우를 확인했습니다.\n\n- 외부에서 파일을 바꾼 뒤 이전 Receipt로 요청하면 충돌을 돌려주고, 외부에서 바꾼 내용을 유지합니다.\n- 이전 Receipt 재사용은 거부하고, 직전 성공 응답의 새 Receipt로 다음 수정을 적용합니다.\n- 여러 파일 중 하나가 오래된 상태면 쓰기 전 검사에서 요청을 중단하고, 두 파일 모두 요청 전 내용을 유지합니다.\n\n보장 범위: 서버 경로의 검사와 쓰기를 검증한 결과입니다. 다른 프로세스의 동시 쓰기를 OS 수준에서 막지는 않습니다. 충돌을 자동으로 병합하지 않으므로 다시 읽고 요청을 갱신해야 합니다.\n\n처음 만든 번들 수정은 쓰기 전 해시 수집이 깨져 있었고 롤백 여부를 사실과 다르게 보고했습니다. 2026-07-11 코드 감사 뒤에 고쳤습니다.",
-      "clip": "",
+      "clip": "/shots/flow-agent-conflict.svg",
       "code": "function validateBundleBaselineHashes(bundle, baseline) {\n  for (const [relativePath, expectedHash] of initialExpectedHashes(bundle)) {\n    const snapshot = baseline.get(relativePath);\n    if (!snapshot || !snapshot.existedBefore || snapshot.preHash.toLowerCase() !== expectedHash) {\n      const error = new Error(\n        `FILE_VERSION_CONFLICT: ${relativePath} changed before the atomic bundle acquired all locks`,\n      );\n      error.mutationFailure = {\n        errorCode: \"FILE_VERSION_CONFLICT\",\n        relativePath,\n        expectedHash,\n        currentHash: snapshot?.preHash || \"\",\n      };\n      throw error;\n    }\n  }\n}",
       "codeLang": "js",
       "link": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio/blob/6d827e069f3836e629213f034aa8d43cb5123bfa/lmstudio-unreal-agent-mcp/src/direct-edit-bundle-preflight.js#L15-L31"
@@ -63,7 +63,7 @@
       "problem": "로컬 LLM으로 도구를 여러 번 호출하면 라운드마다 누적 대화를 다시 프리필(prefill)해야 해서 응답 대기 시간이 급격히 늘어났습니다. LM Studio 런타임은 새 요청의 앞부분(prefix)이 이전 요청과 정확히 같아야 KV Cache를 재사용하는데, 기존 하네스는 참조 문서나 작업 메모처럼 매 턴 바뀌는 블록을 최신 메시지 앞쪽에 끼워 넣어 라운드마다 캐시가 통째로 무효화되고 있었습니다.",
       "choice": "단순히 동적 블록의 위치만 옮기는 절충안도 먼저 측정해 봤지만, 여전히 앞쪽 토큰이 흔들리면서 처리 토큰이 125,238개로 거의 줄지 않았습니다.\n\n결국 프롬프트 조립 자체를 Append-Only 구조로 바꿨습니다. 한 번 전송된 참조 및 도구 블록은 기존 슬롯에 고정해 두고, 새로 생기는 컨텍스트만 항상 대화 맨 뒤에 덧붙여 앞부분 프리픽스를 완전히 불변으로 유지했습니다.",
       "result": "합성 7라운드 도구 루프 벤치마크에서 서버 처리 토큰 중앙값이 **126,818 → 31,697(-75%)**, 프롬프트 처리 시간 중앙값이 **132.6초 → 35.0초(-73.6%)**로 줄었습니다.\n\n조건: Swift 1.5(qwen35, Q4_K_S), 컨텍스트 84,224, 라운드당 도구 결과 약 4.4k 토큰, temperature 0, 출력 8토큰 제한, 순서를 바꿔 각 2회 측정.\n\n한계: 저장된 도구 결과를 재생한 단일 장비 및 단일 모델 측정입니다. 실제 코딩 작업 전체 시간이 얼마나 줄었는지는 재지 않았습니다. 원자료(JSON)와 측정 조건을 저장소에 함께 남겼습니다.",
-      "clip": "",
+      "clip": "/shots/flow-agent-prompt.svg",
       "code": "",
       "codeLang": "",
       "link": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio/blob/6d827e069f3836e629213f034aa8d43cb5123bfa/docs/evidence/harness-prefix-replay-20261019.json"
@@ -73,7 +73,7 @@
       "problem": "과거 대화 기록을 모아 보니 UBT 빌드 호출 57회 중 51회가 실패였습니다. 그중에는 잘못된 엔진 `#include` 경로, 중복 리플렉션 타입, `RepNotify` 선언 누락처럼 빌드를 돌리지 않아도 정적으로 찾을 수 있는 오류가 섞여 있었습니다.",
       "choice": "실제 실패 51건을 원인별 39개 최소 재현 사례(코퍼스)로 묶은 뒤, 이를 찾는 정적 검사 규칙 8종을 더했습니다.\n\n정상 빌드를 막는 오탐이 가장 위험하므로, 모든 엔진 버전에서 반드시 실패하는 오류만 빌드를 건너뛰게 했습니다. 문맥에 따라 달라질 수 있는 항목은 경고만 남기고 빌드를 그대로 돌립니다.",
       "result": "UE 5.7.4 헤더 기준 같은 코퍼스 비교에서 사전 탐지가 **51건 중 5건 → 28건**으로 늘었습니다. 고친 쪽 코드에서 경고가 남은 사례는 0건입니다.\n\n한계: 축소 재현 코드에서 오류 유형을 찾아내는지를 본 수치입니다. 실제 프로젝트의 빌드 실패가 줄었다는 뜻은 아닙니다.",
-      "clip": "",
+      "clip": "/shots/flow-agent-precheck.svg",
       "code": "",
       "codeLang": "",
       "link": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio/blob/6d827e069f3836e629213f034aa8d43cb5123bfa/docs/Harness_Second_Round_Completion_20261024.md"
