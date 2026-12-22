@@ -4,12 +4,12 @@
 import { e, md } from '../lib/site';
 import { projectUrl, type Project } from '../lib/content';
 import { colorOf } from '../lib/theme';
-interface Props { title: string; items: { title: string; body: string; project: string }[]; projects: Project[] }
+interface Props { title: string; items: { title: string; body: string; project: string; project2: string }[]; projects: Project[] }
 const { title, items, projects } = Astro.props;
 const doc = 'page/about';
 const rows = items.map((t, i) => {
-  const p = projects.find((x) => x.id === t.project);
-  return { ...t, i, p, color: p ? colorOf(p.id) : undefined };
+  const go = [t.project, t.project2].flatMap((id) => projects.find((x) => x.id === id) ?? []); // 답 아래의 이동 버튼
+  return { ...t, i, go, color: go[0] ? colorOf(go[0].id) : undefined };
 }).filter((t) => t.title.trim() || t.body.trim());
 ---
 {rows.length > 0 && (
@@ -24,7 +24,11 @@ const rows = items.map((t, i) => {
           <h3 class="q"><button type="button" aria-expanded={String(n === 0)} aria-controls={`qa-${t.i}`}><span {...e(doc, `talk.${t.i}.title`)}>{t.title}</span></button></h3>
           <div class="ans" id={`qa-${t.i}`}>
             <div class="say" set:html={md(t.body)} {...e(doc, `talk.${t.i}.body`, 'md')} />
-            {t.p && <a class="go" href={projectUrl(t.p)}>{t.p.data.title}<svg viewBox="0 0 34 12" aria-hidden="true"><path d="M0 6h32M27 1l5 5-5 5" /></svg></a>}
+            {t.go.length > 0 && (
+              <div class="gos">
+                {t.go.map((p) => <a class="go" data-p={colorOf(p.id)} href={projectUrl(p)}>{p.data.title}<svg viewBox="0 0 34 12" aria-hidden="true"><path d="M0 6h32M27 1l5 5-5 5" /></svg></a>)}
+              </div>
+            )}
           </div>
         </div>
       ))}

@@ -3,7 +3,7 @@
 //  - 미리보기에서 글자나 사진 자리를 누르면 오른쪽의 그 칸으로 간다.
 //  - 저장: 로컬(npm run dev)에서는 이 PC 의 파일을, 배포본에서는 GitHub 저장소를 고친다(backends.js).
 import { Marked } from './vendor/marked.esm.js';
-import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=11';
+import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=12';
 import { detectLocal, makeLocal, makeGitHub } from './backends.js';
 import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js?v=4';
 import { dress, statusTags } from './dress.js?v=2';

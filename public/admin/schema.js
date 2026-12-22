@@ -166,6 +166,7 @@ export const pageDoc = (id) => ({
         text('title', '질문'),
         md('body', '답', { rows: 8 }),
         select('project', '관련 프로젝트', 'projects', { help: '고르면 답 옆에 그 프로젝트의 색이 붙고 아래에 이동 버튼이 나옵니다.' }),
+        select('project2', '관련 프로젝트 2', 'projects', { help: '이동 버튼을 하나 더 넣을 때만 고릅니다.' }),
       ], { title: '', body: '', project: '' }),
       md('more', '질문과 답 아래 본문', { rows: 14, help: '쓰는 법은 위 본문과 같습니다.' }),
     ] : []),
