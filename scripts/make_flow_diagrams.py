@@ -37,26 +37,10 @@ def bg_mjs():
 <path d="{''.join(d)}" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="2"/>'''
 
 
-def bg_luna():
-    """밤하늘 아래 도트로 그린 도시 실루엣. 8px 를 한 칸으로 쓴다."""
-    out, seed = [], 7
-    def rnd(n):
-        nonlocal seed
-        seed = (seed * 1103515245 + 12345) & 0x7fffffff
-        return (seed >> 8) % n
-    for color, base, spread, lit in (('#16264F', 40, 22, 0), ('#0C1531', 18, 20, 1)):
-        x = 0
-        while x < 200:
-            w, h = 7 + rnd(10), base + rnd(spread)
-            out.append(rect(x * 8, 900 - h * 8, w * 8, h * 8, color))
-            if lit:
-                for _ in range(6):
-                    out.append(rect((x + 1 + rnd(max(1, w - 2))) * 8, 900 - (2 + rnd(h - 3)) * 8, 8, 8, ('#6FE9F5', '#FFC65A', '#B56CFF')[rnd(3)], .5))
-            x += w
-    return '''<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A0C1A"/><stop offset=".55" stop-color="#131C3A"/><stop offset="1" stop-color="#28508F"/></linearGradient></defs>
-<rect width="1600" height="900" fill="url(#bg)"/>''' + ''.join(out) + rect(0, 0, 1600, 900, '#060A16', .34)
-
-
+BG_LUNA = '''<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A1130"/><stop offset=".5" stop-color="#0B2139"/><stop offset="1" stop-color="#10504F"/></linearGradient>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>'''
 BG_AGENT = '''<defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2=".5"><stop offset="0" stop-color="#05020F"/><stop offset=".5" stop-color="#12042F"/><stop offset="1" stop-color="#3C0A78"/></linearGradient>
 <radialGradient id="g1" cx="1" cy="0" r=".8"><stop offset="0" stop-color="#8A3CFF" stop-opacity=".42"/><stop offset="1" stop-color="#8A3CFF" stop-opacity="0"/></radialGradient>
@@ -88,7 +72,7 @@ def deco_agent(x, y, w, h, kind):    # 터미널 창의 상태 표시
 THEMES = {
     'mjs': dict(ink='#FFFFFF', sub='#CDD3DA', line='#1B2026', head='#1B2026', label='#1B2026', bar='#F2661A', box=.84, shadow=True, bg=bg_mjs(), deco=deco_bar,
                 kind={'n': ('#0B0D10', .9, 2), 'm': ('#F2661A', 1, 3), 'd': ('#0B0D10', .9, 2), 'x': ('#FFFFFF', .75, 2)}, frame=(.1, '#15181C', .55)),
-    'luna': dict(ink='#FFFFFF', sub='#BFDCE3', line='#6FE9F5', head='#6FE9F5', label='#FFD98C', bar='#9DF5FF', box=.7, shadow=False, bg=bg_luna(), deco=deco_luna,
+    'luna': dict(ink='#FFFFFF', sub='#BFDCE3', line='#6FE9F5', head='#6FE9F5', label='#FFD98C', bar='#9DF5FF', box=.7, shadow=False, bg=BG_LUNA, deco=deco_luna,
                  kind={'n': ('#3E8D9C', .9, 2), 'm': ('#6FE9F5', 1, 3), 'd': ('#FFC65A', .95, 3), 'x': ('#6FE9F5', .6, 2)}, frame=(.3, '#6FE9F5', .38)),
     'agent': dict(ink='#FFFFFF', sub='#CDC6EC', line='#A98BFF', head='#A98BFF', label='#C9BBFF', bar='#8B5CFF', box=.6, shadow=False, bg=BG_AGENT, deco=deco_agent,
                   kind={'n': ('#AD9CFF', .42, 2), 'm': ('#C9BBFF', .95, 3), 'd': ('#AD9CFF', .8, 3), 'x': ('#AD9CFF', .6, 2)}, frame=(.24, '#AD9CFF', .34)),
