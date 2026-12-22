@@ -11,12 +11,23 @@ import { openWriter, postView, tagPicker, orphanDrafts, readDraft, dropDraft, dr
 import { wireSplitter } from './split.js?v=1';
 
 // 범위를 적는 물결표(19~22ms)가 취소선이 되지 않게 한다. src/lib/site.ts 와 같은 규칙.
+const tokenizer = {
+  del(src) {
+    const m = /^~~(?=[^\s~])([\s\S]*?[^\s~])~~(?=[^~]|$)/.exec(src);
+    if (!m) return undefined;
+    return { type: 'del', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
+  },
+};
+// 블로그 글은 사이트에서 Astro 가 그린다. 아래의 굵은 글씨 규칙이 거기에는 없으므로 미리보기도 똑같이 둔다.
+const blogMarked = new Marked({ tokenizer });
 const marked = new Marked({
   tokenizer: {
-    del(src) {
-      const m = /^~~(?=[^\s~])([\s\S]*?[^\s~])~~(?=[^~]|$)/.exec(src);
-      if (!m) return undefined;
-      return { type: 'del', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
+    ...tokenizer,
+    // `**이름(약어)**만`처럼 닫는 별표 뒤에 조사가 바로 붙어도 굵게 만든다. 나머지는 원래 규칙(false)으로 넘긴다.
+    emStrong(src) {
+      const m = /^\*\*(?=\S)([^*\n]*[^\s*])\*\*(?=[가-힣])/.exec(src);
+      if (!m) return false;
+      return { type: 'strong', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
     },
   },
 });
@@ -441,7 +452,7 @@ function launchWriter(id, { ref } = {}) {
   S.writer = openWriter({
     doc,
     set: (path, v) => setValue(doc, path, v),
-    marked,
+    marked: blogMarked,
     mediaSrc,
     upload: async (file) => {
       const up = await addUpload(doc, { accept: 'image' }, 'body', file);
@@ -643,7 +654,7 @@ function drawPostSide() {
   if (!d) return box.replaceChildren();
   const post = asPost(d);
   const move = (label, tip, to) => h('button', { type: 'button', class: 'x', text: label, title: tip, 'aria-label': tip, disabled: !to, onclick: () => pickPost(to) });
-  const read = h('div', { class: 'po-read' }, postView(post, { marked, mediaSrc }));
+  const read = h('div', { class: 'po-read' }, postView(post, { marked: blogMarked, mediaSrc }));
   box.replaceChildren(
     h('div', { class: 'po-sbar' },
       h('button', { type: 'button', class: 'primary', text: '고치기', title: '글쓰기 화면을 엽니다', onclick: () => launchWriter(d.id) }),
@@ -1464,7 +1475,7 @@ function paintText(el) {
   const v = String(valueOf(el.dataset.e));
   const kind = el.dataset.eKind;
   if (kind === 'md') {
-    el.innerHTML = withHeadingIds(marked.parse(v));
+    el.innerHTML = withHeadingIds((el.dataset.e.startsWith('blog/') ? blogMarked : marked).parse(v));
     el.querySelectorAll('img').forEach((img) => { const u = S.uploads.get(img.getAttribute('src'))?.url; if (u) img.src = u; });
     return;
   }

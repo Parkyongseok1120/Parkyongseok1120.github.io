@@ -44,6 +44,12 @@ const marked = new Marked({
       if (!m) return undefined;
       return { type: 'del', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
     },
+    // `**이름(약어)**만`처럼 닫는 별표 뒤에 조사가 바로 붙어도 굵게 만든다. 나머지는 원래 규칙(false)으로 넘긴다.
+    emStrong(src: string) {
+      const m = /^\*\*(?=\S)([^*\n]*[^\s*])\*\*(?=[가-힣])/.exec(src);
+      if (!m) return false;
+      return { type: 'strong', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
+    },
   } as any,
 });
 export const md = (text: string) => marked.parse(text ?? '', { async: false }) as string;
