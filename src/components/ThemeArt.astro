@@ -1,0 +1,53 @@
+---
+// 프로젝트 페이지 테마의 그림. 모양과 움직임은 src/styles/theme-<이름>.css 에 있다.
+//   hero  맨 위 화면 배경   logo  제목 대신 쓰는 게임 로고   scene  작업 내역 뒤에 머무는 배경   strap  구역 사이 띠
+// 그림은 각 게임에서 쓴 원본이다(JO:E 타이틀 화면, 로고, 보스 경고 UI / Luna 타이틀 화면, 로고, 거리 배경).
+interface Props { theme: string; part: 'hero' | 'logo' | 'scene' | 'strap' }
+const { theme, part } = Astro.props;
+const key = `${theme}-${part}`;
+---
+{key === 'joe-hero' && (
+  <div class="joe-art" aria-hidden="true">
+    <img class="pic" src="/shots/theme-joe-art.webp" alt="" width="1920" height="1080" fetchpriority="high" decoding="async" />
+    <i class="swing" /><i class="swing thin" />
+    <i class="edge" /><i class="panel" />
+  </div>
+)}
+{key === 'joe-logo' && <img class="joe-logo" src="/shots/theme-joe-logo.webp" alt="" width="1200" height="869" fetchpriority="high" />}
+{key === 'joe-scene' && <div class="scene joe-scene" aria-hidden="true"><div class="stage"><i class="sky" /><i class="slash" /><i class="tone" /></div></div>}
+{key === 'joe-strap' && (
+  <div class="joe-strap" aria-hidden="true"><div class="belt"><div class="run">
+    {Array.from({ length: 9 }, () => <span><img src="/shots/theme-joe-warning-sign.webp" alt="" width="76" height="67" loading="lazy" /><img src="/shots/theme-joe-warning.webp" alt="" width="303" height="67" loading="lazy" /></span>)}
+  </div></div></div>
+)}
+
+{key === 'mjs-scene' && <div class="scene mjs-scene" aria-hidden="true"><div class="stage"><i class="sky" /><i class="floor"><b /></i><i class="haze" /></div></div>}
+
+{key === 'luna-hero' && (
+  <div class="luna-art" aria-hidden="true">
+    <img class="pic" src="/shots/theme-luna-street.webp" alt="" width="1920" height="1080" fetchpriority="high" decoding="async" />
+    <i class="shade" />
+  </div>
+)}
+{key === 'luna-logo' && (
+  <span class="luna-logo" aria-hidden="true">
+    {['', 'g a', 'g b', 'g c'].map((c) => <img class={c || undefined} src="/shots/theme-luna-logo.webp" alt="" width="1286" height="549" />)}
+  </span>
+)}
+{key === 'luna-scene' && (
+  <div class="scene luna-scene" aria-hidden="true"><div class="stage">
+    <i class="sky" />
+    {[1, 2, 3, 4].map((n) => <img class={`c${n}`} src={`/shots/theme-luna-city-${n}.webp`} alt="" loading="lazy" decoding="async" />)}
+    <i class="shade" />
+  </div></div>
+)}
+
+{key === 'agent-hero' && <div class="agent-art" aria-hidden="true"><i class="glow" /></div>}
+{key === 'agent-logo' && (
+  <svg class="agent-mark" viewBox="0 0 172 226" aria-hidden="true">
+    <path d="M27 38C14 57 7 74 8 87C10 97 17 100 21 100C26 98 28 78 27 38z" />
+    <path d="M157 12C112 32 66 65 41 91C56 90 106 57 157 12z" />
+    <path d="M21 100C28 100 36 98 37 96C37 121 52 152 157 155C86 157 30 180 2 222L19 100z" />
+  </svg>
+)}
+{key === 'agent-scene' && <div class="scene agent-scene" aria-hidden="true"><div class="stage"><i class="glow" /><i class="grid" /></div></div>}

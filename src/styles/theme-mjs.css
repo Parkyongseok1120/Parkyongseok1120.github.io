@@ -1,0 +1,148 @@
+/* Project MJS 상세 페이지 전용. 로고의 주황 막대와 테스트 맵의 격자 바닥, 컷신의 위아래 검은 띠를 쓴다.
+   전부 .mjs-hero 가 있는 페이지에서만 걸린다. */
+
+:root:has(.mjs-hero), .np-mjs { --mjs-or: #f2661a; --mjs-or-text: #ff8a45; --mjs-ink: #15181c; }
+:root:has(.mjs-hero) ::selection { background: var(--mjs-or); color: #fff; }
+
+/* ── 맨 위 화면 ───────────────────────────────────── */
+.hero.mjs-hero {
+  --bar: clamp(76px, 6cqi, 104px);
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left;
+  min-height: clamp(620px, 56.25cqi, min(100svh, 1040px));
+  padding: calc(var(--bar) + 20px) var(--gutter); background: #14171a;
+}
+.mjs-hero .bg::after { display: none; }
+.mjs-hero .eyebrow, .mjs-hero .display, .mjs-hero .lede, .mjs-hero .fields { text-shadow: none; }
+/* 처음 넣은 대표 이미지는 왼쪽 가운데에 로고가 그려져 있어 그 부분을 가리고 바닥은 남긴다. 제목은 글자로 따로 나온다 */
+.mjs-hero .bg .shot > img { object-position: 60% 50%; }
+.mjs-hero .bg .shot > img[src*="mjs-2-l266"] {
+  filter: saturate(1.12) brightness(1.12);
+  -webkit-mask-image: linear-gradient(90deg, transparent 41%, rgba(0, 0, 0, .5) 52%, #000 63%), linear-gradient(0deg, rgba(0, 0, 0, .55) 12%, transparent 36%);
+  mask-image: linear-gradient(90deg, transparent 41%, rgba(0, 0, 0, .5) 52%, #000 63%), linear-gradient(0deg, rgba(0, 0, 0, .55) 12%, transparent 36%);
+}
+.mjs-hero .bg:has(.shot > img:not([src*="mjs-2-l266"]), .shot > video, .shot > .ph) .shot { opacity: .42; }
+
+/* 격자 바닥: 눕힌 판에 가는 줄과 다섯 칸마다 굵은 줄 */
+.mjs-scene .floor { position: absolute; display: block; inset: 46% -40% 0; perspective: 420px; perspective-origin: 50% 0; overflow: hidden; }
+.mjs-scene .floor b {
+  position: absolute; display: block; inset: 0 -30% auto; height: 1800px; transform-origin: 50% 0; transform: rotateX(74deg);
+  background:
+    linear-gradient(var(--major) 3px, transparent 3px) 0 0 / 100% 300px,
+    linear-gradient(90deg, var(--major) 3px, transparent 3px) 50% 0 / 300px 100%,
+    linear-gradient(var(--minor) 1.5px, transparent 1.5px) 0 0 / 100% 60px,
+    linear-gradient(90deg, var(--minor) 1.5px, transparent 1.5px) 50% 0 / 60px 100%;
+}
+
+/* 컷신의 위아래 검은 띠 */
+.mjs-hero::before, .mjs-hero::after { content: ""; position: absolute; left: 0; right: 0; z-index: 0; height: var(--bar); background: #000; }
+.mjs-hero::before { top: 0; }
+.mjs-hero::after { bottom: 0; }
+
+.mjs-hero .hbox { display: block; position: relative; z-index: 1; width: min(100%, 47cqi, 640px); padding-left: clamp(22px, 2.5cqi, 40px); }
+.mjs-hero .hbox::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: clamp(7px, .75cqi, 13px); background: var(--mjs-or); transform-origin: 0 0; }
+.mjs-hero .eyebrow { margin: 0 0 16px; font-size: 14px; color: rgba(255, 255, 255, .72); opacity: 1; }
+.mjs-hero .display { font-size: clamp(42px, 5.6cqi, 104px); }
+.mjs-hero .display .dl + .dl { margin-top: .07em; }
+.mjs-hero .lede { margin: 22px 0 0; max-width: 32em; color: #fff; }
+.mjs-hero .fields { margin-top: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
+.mjs-hero .fields li { padding: 0; border: 0; line-height: 1.5; }
+.mjs-hero .fields b { color: var(--mjs-or-text); font-weight: 700; }
+.mjs-hero .btn { margin-top: 28px; }
+.mjs-hero .btn:hover { background: var(--mjs-or); border-color: var(--mjs-or); color: #fff; }
+
+@media (max-width: 900px) {
+  .hero.mjs-hero { --bar: 96px; --art: 92cqi; min-height: 0; padding: calc(var(--art) + 6px) var(--gutter) 84px; }
+  .mjs-hero .bg { bottom: auto; height: calc(var(--art) + 60px); }
+  .mjs-hero .bg .shot > img, .mjs-hero .bg .shot > img[src*="mjs-2-l266"] {
+    object-position: 92% 50%;
+    -webkit-mask-image: linear-gradient(#000 62%, transparent 98%); mask-image: linear-gradient(#000 62%, transparent 98%);
+  }
+  .hero.mjs-hero::after { height: 40px; }
+  .mjs-hero .hbox { width: 100%; }
+  .mjs-hero .display { font-size: clamp(40px, 13.5cqi, 84px); }
+}
+
+/* ── 작업 내역: 테스트 맵 위에 놓인 판 ────────────── */
+:root:has(.mjs-hero) #work { --bg: #b9c1ca; --fg: var(--mjs-ink); --sub: #434a53; --line: rgba(21, 24, 28, .3); --card: #f3f4f5; background: #b9c1ca; }
+.mjs-scene .sky { inset: 0 0 54%; background: linear-gradient(180deg, #8fa3b9 0%, #c3cdd8 62%, #e6eaee 100%); }
+.mjs-scene .floor { background: #9aa0a7; }
+.mjs-scene .floor b { --major: rgba(255, 255, 255, .85); --minor: rgba(255, 255, 255, .34); height: 2400px; }
+.mjs-scene .haze { inset: 40% 0 auto; height: 26%; background: linear-gradient(180deg, transparent, #e2e6ea 24%, rgba(214, 219, 225, .5) 52%, transparent); }
+:root:has(.mjs-hero) :is(#work, #features, #verify, #retro) .shead h2 { position: relative; padding-left: 26px; font-weight: 500; }
+:root:has(.mjs-hero) :is(#work, #features, #verify, #retro) .shead h2::before { content: ""; position: absolute; left: 0; top: .02em; bottom: -.02em; width: 9px; background: var(--mjs-or); }
+:root:has(.mjs-hero) .feat, :root:has(.mjs-hero) :is(#verify, #retro) .prose { box-shadow: 0 0 0 1px rgba(21, 24, 28, .5), 20px 22px 0 rgba(28, 34, 42, .16); }
+:root:has(.mjs-hero) #work .fcard { overflow: visible; box-shadow: 0 0 0 1px rgba(21, 24, 28, .5), 20px 22px 0 rgba(28, 34, 42, .2); transition: translate .28s cubic-bezier(.2, .8, .2, 1), box-shadow .28s cubic-bezier(.2, .8, .2, 1); }
+:root:has(.mjs-hero) #work .fcard::before, :root:has(.mjs-hero) .feat::before, :root:has(.mjs-hero) :is(#verify, #retro) .prose::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--mjs-or); transform-origin: 0 0; }
+:root:has(.mjs-hero) #work .fcard:hover { translate: -6px -8px; box-shadow: 0 0 0 1px rgba(21, 24, 28, .6), 32px 36px 0 rgba(28, 34, 42, .17); }
+:root:has(.mjs-hero) #work .fcard h3 { font-weight: 700; }
+:root:has(.mjs-hero) #work .fcard .media { box-shadow: 0 0 0 1px rgba(21, 24, 28, .55); }
+:root:has(.mjs-hero) #work .fgrid { gap: calc(var(--gap) + 16px); padding-bottom: 24px; }
+
+/* ── 영상: 카메라 뷰파인더 ────────────────────────── */
+:root:has(.mjs-hero) .film { background: #0c0e10; }
+:root:has(.mjs-hero) .frame { background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); }
+:root:has(.mjs-hero) .frame::before {
+  --c: linear-gradient(var(--mjs-or), var(--mjs-or)); content: ""; position: absolute; inset: -18px; pointer-events: none;
+  background: var(--c) 0 0 / 46px 4px, var(--c) 0 0 / 4px 46px, var(--c) 100% 0 / 46px 4px, var(--c) 100% 0 / 4px 46px, var(--c) 0 100% / 46px 4px, var(--c) 0 100% / 4px 46px, var(--c) 100% 100% / 46px 4px, var(--c) 100% 100% / 4px 46px;
+  background-repeat: no-repeat;
+}
+
+/* ── 핵심 설계, 검증, 회고: 위에서 내려다본 테스트 맵 바닥 ── */
+:root:has(.mjs-hero) :is(#features, #verify, #retro) {
+  --bg: #c6ccd3; --fg: var(--mjs-ink); --sub: #434a53; --line: rgba(21, 24, 28, .3);
+  --major: rgba(255, 255, 255, .7); --minor: rgba(255, 255, 255, .28);
+  background:
+    linear-gradient(var(--major) 2px, transparent 2px) 0 0 / 100% 240px, linear-gradient(90deg, var(--major) 2px, transparent 2px) 50% 0 / 240px 100%,
+    linear-gradient(var(--minor) 1px, transparent 1px) 0 0 / 100% 48px, linear-gradient(90deg, var(--minor) 1px, transparent 1px) 50% 0 / 48px 100%, #c6ccd3;
+}
+:root:has(.mjs-hero) .feat, :root:has(.mjs-hero) :is(#verify, #retro) .prose { position: relative; background: #f3f4f5; }
+:root:has(.mjs-hero) .feat { border-top: 0; padding: clamp(22px, 2.6cqi, 36px) clamp(18px, 2.4cqi, 32px) clamp(22px, 2.6cqi, 36px) clamp(26px, 2.9cqi, 40px); }
+:root:has(.mjs-hero) .feat h3 { font-weight: 700; }
+:root:has(.mjs-hero) .feat dt { color: #a93f07; }
+:root:has(.mjs-hero) .feat .media { box-shadow: 0 0 0 1px rgba(21, 24, 28, .55); }
+:root:has(.mjs-hero) .code pre { background-color: var(--mjs-ink) !important; }
+:root:has(.mjs-hero) .code summary:hover { color: #a93f07; }
+:root:has(.mjs-hero) :is(#verify, #retro) .prose { padding: 28px clamp(20px, 3cqi, 40px) 30px clamp(28px, 3.4cqi, 46px); }
+:root:has(.mjs-hero) :is(.prose, .feat dd) li::marker { color: var(--mjs-or); }
+:root:has(.mjs-hero) :is(#features, #verify, #retro) { padding-bottom: clamp(84px, 9vw, 140px); }
+
+/* ── 맺음, 버튼, 떠 있는 메뉴 ─────────────────────── */
+:root:has(.mjs-hero) .closing { background: linear-gradient(#0c0e10, #1b1f24); }
+:root:has(.mjs-hero) .closing::before {
+  --major: rgba(255, 255, 255, .16); --minor: rgba(255, 255, 255, .06); inset: 0; height: auto;
+  background:
+    linear-gradient(var(--major) 2px, transparent 2px) 0 100% / 100% 240px, linear-gradient(90deg, var(--major) 2px, transparent 2px) 50% 0 / 240px 100%,
+    linear-gradient(var(--minor) 1px, transparent 1px) 0 100% / 100% 48px, linear-gradient(90deg, var(--minor) 1px, transparent 1px) 50% 0 / 48px 100%;
+  -webkit-mask-image: linear-gradient(transparent 55%, #000); mask-image: linear-gradient(transparent 55%, #000);
+}
+:root:has(.mjs-hero) .closing .btn { background: #15181c; }
+:root:has(.mjs-hero) .closing .btn.solid { background: #fff; }
+:root:has(.mjs-hero) .closing .btn:hover { background: var(--mjs-or); border-color: var(--mjs-or); color: #14171a; }
+:root:has(.mjs-hero) .pill.here::before { background: var(--mjs-or); }
+:root:has(.mjs-hero) .pill.sub a[aria-current="true"] { color: #14171a; background: linear-gradient(160deg, #ff9a5c, var(--mjs-or)); }
+:root:has(.mjs-hero) .ph { background: linear-gradient(160deg, #3a4048, #15181c); }
+
+@media (max-width: 600px) {
+  :root:has(.mjs-hero) .frame::before { inset: -10px; }
+  :root:has(.mjs-hero) .feat, :root:has(.mjs-hero) :is(#verify, #retro) .prose { box-shadow: 0 0 0 1px rgba(21, 24, 28, .5), 9px 11px 0 rgba(28, 34, 42, .16); }
+}
+
+/* ── 움직임 ───────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .mjs-hero::before, .mjs-hero::after { animation: mjs-open 1s .1s cubic-bezier(.7, 0, .2, 1) both; }
+  .mjs-hero .hbox::before { animation: mjs-grow .7s .75s cubic-bezier(.6, 0, .2, 1) both; }
+  .mjs-hero .eyebrow, .mjs-hero .display .dl, .mjs-hero .lede, .mjs-hero .fields, .mjs-hero .btn { animation: mjs-in .6s .95s cubic-bezier(.2, .7, .2, 1) both; }
+  .mjs-hero .display .dl:nth-child(2) { animation-delay: 1.03s; }
+  .mjs-hero .lede { animation-delay: 1.1s; }
+  .mjs-hero .fields { animation-delay: 1.16s; }
+  .mjs-hero .btn { animation-delay: 1.22s; }
+  @supports (animation-timeline: view()) {
+    :root:has(.mjs-hero) #work { view-timeline: --mjs-work; }
+    .mjs-scene .floor b { animation: mjs-walk linear both; animation-timeline: --mjs-work; }
+    :root:has(.mjs-hero) #work .fcard::before, :root:has(.mjs-hero) .feat::before { animation: mjs-grow linear both; animation-timeline: view(); animation-range: entry 20% cover 50%; }
+  }
+}
+@keyframes mjs-open { from { height: 50%; } to { height: var(--bar); } }
+@keyframes mjs-grow { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes mjs-in { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@keyframes mjs-walk { from { transform: rotateX(74deg) translateY(-600px); } to { transform: rotateX(74deg) translateY(0); } }

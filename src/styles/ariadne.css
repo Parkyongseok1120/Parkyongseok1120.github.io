@@ -1,7 +1,7 @@
 /* Ariadne 상세 페이지 전용. 키 아트의 검정 바탕, 흰 동판화, 붉은 실에 맞춘다.
    전부 .ari-hero 가 있는 페이지에서만 걸리므로 다른 페이지에는 영향이 없다. */
 
-:root:has(.ari-hero) {
+:root:has(.ari-hero), .np-ari {
   --ari-red: #e10124;      /* 키 아트의 실 */
   --ari-pin: #ff0140;      /* 로고의 단자 */
   --ari-red-text: #ff5a74; /* 검정 위에 쓰는 작은 붉은 글자 */
@@ -81,7 +81,7 @@
 .ari-line .tip { fill: var(--ari-pin); opacity: 0; transition: opacity .25s; }
 .ari-line .tip.on { opacity: 1; }
 /* 실은 구역 배경 위, 내용 아래로 지나간다 */
-:root:has(.ari-hero) main > .sec > *, :root:has(.ari-hero) main > a.closing > * { position: relative; z-index: 1; }
+:root:has(.ari-hero) main > .sec > * { position: relative; z-index: 1; }
 
 /* ── 구역 ─────────────────────────────────────────── */
 :root:has(.ari-hero) main > .sec[data-tone] {
@@ -97,12 +97,14 @@
 }
 /* 제목 위 단자. 실이 닿으면 붉게 켜진다 */
 :root:has(.ari-hero) .shead { row-gap: 22px; }
-:root:has(.ari-hero) .shead::before, :root:has(.ari-hero) a.closing .kicker::before {
+:root:has(.ari-hero) .shead::before, .ari-end i {
   content: ""; grid-column: 1 / -1; display: block; width: 36px; height: 21px; border-radius: 3px; background: var(--ari-pin);
   transition: background .25s, scale .45s cubic-bezier(.3, 1.8, .5, 1);
 }
-:root:has(.ari-hero) a.closing .kicker::before { margin: 0 auto 24px; }
-.ari-live:has(.ari-hero) .shead:not(.lit)::before, .ari-live:has(.ari-hero) a.closing .kicker:not(.lit)::before { background: #3a3a3a; scale: .8; }
+/* 실이 끝나는 단자. 다음 프로젝트 띠 바로 위 */
+.ari-end { position: relative; height: 0; z-index: 1; }
+.ari-end i { position: absolute; left: calc(50% - 18px); bottom: 26px; }
+.ari-live:has(.ari-hero) .shead:not(.lit)::before, .ari-live .ari-end i:not(.lit) { background: #3a3a3a; scale: .8; }
 
 /* ── 빈 사진·영상 자리: 키 아트의 옷 주름을 바탕으로 쓴다 ── */
 :root:has(.ari-hero) .ph {
@@ -160,5 +162,3 @@
 /* ── 다음 프로젝트와 맺음 ─────────────────────────── */
 :root:has(.ari-hero) .closing { background: linear-gradient(125deg, #070707 0%, #0c0c0c 45%, #1a1a1a 100%); }
 :root:has(.ari-hero) .closing::before { display: none; }
-:root:has(.ari-hero) a.closing .display { transition: color .25s; }
-:root:has(.ari-hero) a.closing:hover .display { color: var(--ari-pin); }

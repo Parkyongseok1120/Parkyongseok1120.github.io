@@ -1,0 +1,149 @@
+/* UE 로컬 LLM 에이전트 상세 페이지 전용. 대표 이미지의 보라 그라데이션과 표식, 실행 결과 화면의 터미널 창을 쓴다.
+   전부 .agent-hero 가 있는 페이지에서만 걸린다. */
+
+:root:has(.agent-hero), .np-agent { --ag-vi: #8b5cff; --ag-la: #b9a8ff; --ag-ok: #8ff0b4; --ag-er: #ff8b94; --ag-win: rgba(8, 7, 24, .86); --ag-line: rgba(173, 156, 255, .34); }
+:root:has(.agent-hero) ::selection { background: #7a3cff; color: #fff; }
+
+/* ── 맨 위 화면 ───────────────────────────────────── */
+.hero.agent-hero {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  min-height: clamp(620px, 50cqi, min(100svh, 960px)); padding: 112px var(--gutter) 64px; background: #060019;
+}
+.agent-hero .bg::after { display: none; }
+.agent-hero .eyebrow, .agent-hero .display, .agent-hero .lede, .agent-hero .fields { text-shadow: none; }
+/* 처음 넣은 대표 이미지에는 제목이 적혀 있어서 같은 색의 배경만 쓴다. 관리자 화면에서 바꾸면 그 사진이 나온다 */
+.agent-hero .bg .shot > img[src*="ue-local-llm-agent-617501437"] { display: none; }
+.agent-hero .bg:has(.shot > img:not([src*="ue-local-llm-agent-617501437"]), .shot > video, .shot > .ph) .agent-art { opacity: .55; }
+.agent-art, .agent-art .glow { position: absolute; display: block; inset: 0; }
+.agent-art { background: linear-gradient(105deg, #03000d 0%, #0a0026 30%, #2b0169 62%, #5a03a6 86%, #7207cf 100%); }
+.agent-art .glow { background: radial-gradient(46cqi 46cqi at 88% 8%, rgba(150, 70, 255, .55), transparent), radial-gradient(40cqi 34cqi at 6% 100%, rgba(66, 24, 190, .42), transparent); }
+
+/* 실행 결과 이미지와 같은 터미널 창 */
+.agent-hero .hbox {
+  --row: clamp(20px, 2.6cqi, 38px);
+  display: block; position: relative; width: min(100%, 940px); padding: 54px var(--row) var(--row); text-align: left;
+  background: var(--ag-win); box-shadow: 0 0 0 1px var(--ag-line), 0 50px 110px rgba(0, 0, 0, .5);
+}
+.agent-hero .eyebrow {
+  position: absolute; inset: 0 0 auto; height: 40px; margin: 0; padding: 0 var(--row); display: flex; align-items: center; font-size: 13px; color: var(--ag-la); opacity: 1;
+  background: rgba(150, 130, 255, .13); border-bottom: 1px solid var(--ag-line);
+}
+.agent-hero .eyebrow::after { /* 창 오른쪽 상태 표시 */
+  content: ""; margin-left: auto; width: 46px; height: 9px;
+  background: linear-gradient(90deg, var(--ag-er) 9px, transparent 9px 18px, #ffd479 18px 27px, transparent 27px 36px, var(--ag-ok) 36px);
+}
+.agent-mark { width: clamp(46px, 4.6cqi, 66px); height: auto; margin-top: clamp(20px, 2.4cqi, 34px); fill: #fff; }
+.agent-hero .display { margin-top: 18px; font-size: clamp(28px, 4.5cqi, 58px); }
+.agent-hero .lede { position: relative; margin: clamp(22px, 2.4cqi, 32px) 0 0; padding-left: 24px; max-width: none; width: fit-content; font-size: clamp(15px, 1.3cqi, 18px); color: #fff; white-space: pre-line; }
+.agent-hero .lede::before { content: ">"; position: absolute; left: 0; top: 0; font-family: var(--mono); font-weight: 700; color: var(--ag-vi); }
+.agent-hero .fields { display: block; margin: 20px 0 0; padding: 18px 0 0 24px; border-top: 1px dashed var(--ag-line); }
+.agent-hero .fields li { display: block; padding: 3px 0 3px 8.4em; border: 0; position: relative; line-height: 1.7; }
+.agent-hero .fields b { position: absolute; left: 0; top: 3px; font-size: 14px; color: var(--ag-la); }
+.agent-hero .btn { margin: 24px 0 0 24px; border-color: var(--ag-line); background: rgba(139, 92, 255, .2); }
+.agent-hero .btn:hover { background: #fff; border-color: #fff; color: #14003a; }
+/* 마지막 줄에서 기다리는 커서 */
+.agent-hero .hbox::after { content: ""; display: inline-block; width: 10px; height: 20px; margin-left: 14px; vertical-align: -5px; background: var(--ag-la); }
+
+@media (max-width: 600px) {
+  .hero.agent-hero { padding: 116px 14px 40px; min-height: 0; }
+  .agent-hero .display { font-size: min(8.1cqi, 40px); }
+  .agent-hero .fields li { padding-left: 0; padding-top: 24px; margin-top: 8px; }
+  .agent-hero .fields, .agent-hero .btn { margin-left: 0; padding-left: 0; }
+  .agent-hero .btn { padding: 0 24px; }
+}
+
+/* ── 작업 내역: 터미널 창 ─────────────────────────── */
+:root:has(.agent-hero) #work {
+  --bg: #07041a; --glass-rim-a: rgba(185, 168, 255, .7); --glass-rim-b: rgba(143, 240, 180, .5); --glass-glow: rgba(139, 92, 255, .18);
+  background: #07041a;
+}
+.agent-scene .glow { inset: 0; background: radial-gradient(60% 62% at 92% 12%, rgba(104, 20, 214, .62), transparent), radial-gradient(56% 60% at 4% 92%, rgba(52, 20, 160, .55), transparent); }
+.agent-scene .grid {
+  inset: 0; opacity: .5; background: radial-gradient(circle, rgba(185, 168, 255, .5) 1px, transparent 1.5px) 0 0 / 26px 26px;
+  -webkit-mask-image: linear-gradient(115deg, #000, transparent 46%, transparent 62%, #000); mask-image: linear-gradient(115deg, #000, transparent 46%, transparent 62%, #000);
+}
+:root:has(.agent-hero) :is(#work, #features, #verify, #retro) .shead h2 { font-weight: 500; }
+:root:has(.agent-hero) :is(#work, #features, #verify, #retro) .shead h2::before { content: "> "; font-family: var(--mono); font-weight: 700; color: var(--ag-vi); }
+:root:has(.agent-hero) #work .fcard {
+  background: rgba(6, 5, 18, .94); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px var(--ag-line), 0 26px 54px rgba(0, 0, 0, .46);
+}
+:root:has(.agent-hero) #work .fcard::before { background: radial-gradient(320px circle at var(--mx) var(--my), rgba(185, 168, 255, calc(.95 * var(--glow))), transparent 62%); }
+:root:has(.agent-hero) #work .fcard::after { background: radial-gradient(420px circle at var(--mx) var(--my), rgba(139, 92, 255, calc(.16 * var(--glow))), transparent 60%); }
+:root:has(.agent-hero) #work .fcard .txt { max-width: none; padding-top: 0; }
+:root:has(.agent-hero) #work .fcard .txt p { max-width: 34rem; }
+:root:has(.agent-hero) #work .fcard h3 {
+  display: flex; align-items: baseline; gap: .55em; margin: 0 -28px 18px; padding: 15px 28px 14px; background: rgba(150, 130, 255, .13); border-bottom: 1px solid var(--ag-line);
+}
+:root:has(.agent-hero) #work .fcard h3::before { content: ">"; font-family: var(--mono); font-weight: 700; color: var(--ag-vi); }
+:root:has(.agent-hero) #work .fcard h3::after { content: ""; flex: none; align-self: center; width: 9px; height: 1.05em; margin-left: -.1em; background: var(--ag-la); opacity: 0; }
+:root:has(.agent-hero) #work .fcard .media { box-shadow: 0 0 0 1px var(--ag-line); }
+@media (max-width: 600px) { :root:has(.agent-hero) #work .fcard h3 { margin-inline: -18px; padding-inline: 18px; } }
+
+/* ── 영상: 터미널 창 ──────────────────────────────── */
+:root:has(.agent-hero) .film { background: linear-gradient(#060019, #07041a); }
+:root:has(.agent-hero) .frame { padding-top: 46px; background: var(--ag-win); box-shadow: 0 0 0 1px var(--ag-line), 0 36px 90px rgba(90, 20, 200, .28); }
+:root:has(.agent-hero) .frame::before, :root:has(.agent-hero) :is(#verify, #retro) .prose::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 38px; border-bottom: 1px solid var(--ag-line);
+  background: linear-gradient(90deg, var(--ag-er) 9px, transparent 9px 18px, #ffd479 18px 27px, transparent 27px 36px, var(--ag-ok) 36px) right 18px center / 46px 9px no-repeat, rgba(150, 130, 255, .13);
+}
+:root:has(.agent-hero) .ph { background: radial-gradient(circle, rgba(185, 168, 255, .28) 1px, transparent 1.5px) 0 0 / 26px 26px, linear-gradient(120deg, #0a0026, #2b0169 70%, #5a03a6); }
+:root:has(.agent-hero) .ph::before { display: none; }
+
+/* ── 핵심 설계, 검증, 회고: 터미널 창 ─────────────── */
+:root:has(.agent-hero) :is(#features, #verify, #retro) {
+  --bg: #07041a; --fg: #f5f2ff; --sub: #c3bae6; --line: var(--ag-line);
+  background: radial-gradient(circle, rgba(185, 168, 255, .2) 1px, transparent 1.5px) 0 0 / 26px 26px, radial-gradient(66cqi 60cqi at 0 0, rgba(70, 24, 180, .42), transparent), radial-gradient(60cqi 60cqi at 100% 100%, rgba(104, 20, 214, .4), transparent), #07041a;
+}
+:root:has(.agent-hero) .feat { position: relative; padding: 0 28px 28px; row-gap: 24px; border-top: 0; background: rgba(6, 5, 18, .94); box-shadow: 0 0 0 1px var(--ag-line), 0 26px 54px rgba(0, 0, 0, .46); }
+:root:has(.agent-hero) .feats { gap: clamp(30px, 3.6vw, 54px); }
+/* 글 묶음을 풀어 제목이 창 전체 폭의 제목 줄이 되게 한다 */
+:root:has(.agent-hero) .feat > div:first-child { display: contents; }
+:root:has(.agent-hero) .feat h3 { grid-column: 1 / -1; display: flex; align-items: baseline; gap: .55em; margin: 0 -28px; padding: 16px 28px 15px; font-size: clamp(18px, 1.6vw, 22px); font-weight: 700; background: rgba(150, 130, 255, .13); border-bottom: 1px solid var(--ag-line); }
+:root:has(.agent-hero) .feat h3::before { content: ">"; font-family: var(--mono); font-weight: 700; color: var(--ag-vi); }
+:root:has(.agent-hero) .feat dl { min-width: 0; margin: 0; align-content: start; }
+:root:has(.agent-hero) .feat dt { color: var(--ag-la); }
+:root:has(.agent-hero) .feat dt::before { content: "# "; font-family: var(--mono); }
+:root:has(.agent-hero) .feat dl > div:last-child { padding-left: 18px; border-left: 3px solid var(--ag-ok); }
+:root:has(.agent-hero) .feat dl > div:last-child dt { color: var(--ag-ok); }
+:root:has(.agent-hero) .feat .media { box-shadow: 0 0 0 1px var(--ag-line); }
+:root:has(.agent-hero) .code pre { background-color: #05030f !important; box-shadow: 0 0 0 1px var(--ag-line); }
+:root:has(.agent-hero) .code summary:hover { color: var(--ag-la); }
+:root:has(.agent-hero) .feat dd li::marker { color: var(--ag-vi); }
+:root:has(.agent-hero) :is(#verify, #retro) .prose { position: relative; padding: 60px 30px 28px; background: rgba(6, 5, 18, .94); box-shadow: 0 0 0 1px var(--ag-line), 0 26px 54px rgba(0, 0, 0, .46); }
+:root:has(.agent-hero) :is(#verify, #retro) .prose > ul { padding-left: 1.5em; }
+:root:has(.agent-hero) :is(#verify, #retro) .prose > ul > li::marker { content: ">  "; font-family: var(--mono); font-weight: 700; color: var(--ag-vi); }
+:root:has(.agent-hero) #retro .prose > :last-child::after { content: ""; display: inline-block; width: 9px; height: 1.05em; margin-left: 10px; vertical-align: -3px; background: var(--ag-la); }
+
+/* ── 맺음, 버튼, 떠 있는 메뉴 ─────────────────────── */
+:root:has(.agent-hero) .closing { background: linear-gradient(105deg, #03000d 0%, #0a0026 34%, #2b0169 72%, #5a03a6 100%); }
+:root:has(.agent-hero) .closing::before { display: none; }
+:root:has(.agent-hero) .closing .btn:not(.solid) { border-color: var(--ag-line); background: rgba(8, 7, 24, .7); }
+:root:has(.agent-hero) .closing .btn:hover { background: var(--ag-la); border-color: var(--ag-la); color: #14003a; }
+:root:has(.agent-hero) .pill.here::before { background: var(--ag-vi); }
+:root:has(.agent-hero) .pill.sub a[aria-current="true"] { color: #fff; background: linear-gradient(160deg, #7a45f0, #5a22d6); }
+
+@media (max-width: 600px) {
+  :root:has(.agent-hero) .feat { padding: 0 18px 20px; }
+  :root:has(.agent-hero) .feat h3 { margin-inline: -18px; padding-inline: 18px; }
+  :root:has(.agent-hero) :is(#verify, #retro) .prose { padding: 54px 18px 22px; }
+}
+
+/* ── 움직임 ───────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .agent-hero .hbox { animation: ag-open .45s .1s cubic-bezier(.2, .8, .2, 1) both; }
+  .agent-hero .eyebrow { animation: none; }
+  .agent-mark, .agent-hero .display .dl { animation: ag-show .1s .5s linear both; }
+  .agent-hero .lede { animation: ag-type 1s .7s steps(26) both; }
+  .agent-hero .fields { animation: none; }
+  .agent-hero .fields li { animation: ag-show .08s 1.75s linear both; }
+  .agent-hero .fields li:nth-child(2) { animation-delay: 1.87s; }
+  .agent-hero .fields li:nth-child(3) { animation-delay: 1.99s; }
+  .agent-hero .fields li:nth-child(4) { animation-delay: 2.11s; }
+  .agent-hero .btn { animation: ag-show .1s 2.25s linear both; }
+  .agent-hero .hbox::after { animation: ag-blink 1.1s steps(1) 4; }
+  :root:has(.agent-hero) #work .fcard:hover h3::after { animation: ag-blink 1s steps(1) infinite; }
+}
+@keyframes ag-open { from { opacity: 0; transform: scale(.965) translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes ag-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ag-type { from { clip-path: inset(-4px 100% -4px 0); } to { clip-path: inset(-4px -4px -4px 0); } }
+@keyframes ag-blink { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }

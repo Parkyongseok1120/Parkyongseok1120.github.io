@@ -1,0 +1,140 @@
+/* 상세 페이지 맨 아래의 다음 프로젝트 띠. 색 변수는 각 테마 파일에서 .np-<이름> 에도 같이 정한다. */
+
+.np {
+  position: relative; isolation: isolate; display: flex; align-items: center; overflow: clip;
+  min-height: clamp(380px, 38cqi, 640px); padding: 56px var(--gutter); color: #fff; background: #0a0a0a; text-decoration: none;
+}
+.np:focus-visible { outline-offset: -6px; }
+.np-art { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.np-art i { position: absolute; inset: 0; display: block; }
+.np-art .pic, .np-art .shot, .np-art .shot > * { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.np-art .pic, .np-art .shot { transition: scale .7s cubic-bezier(.2, .7, .2, 1), filter .5s; }
+.np:hover .np-art .pic, .np:hover .np-art .shot { scale: 1.045; }
+.np-art .ph span { display: none; }
+.np-art .panel { background: linear-gradient(90deg, rgba(6, 6, 9, .94) 0%, rgba(6, 6, 9, .8) 34%, transparent 74%); }
+.np-box { position: relative; display: flex; flex-direction: column; align-items: flex-start; width: min(100%, 44cqi, 640px); }
+.np-label { font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, .78); }
+.np .display { margin-top: 14px; font-size: clamp(38px, 4.9cqi, 88px); }
+.np-sum { margin-top: 18px; font-size: clamp(15px, 1.25cqi, 18px); line-height: 1.55; white-space: pre-line; }
+.np-go { display: flex; align-items: center; height: 46px; margin-top: 24px; padding: 0 22px; box-shadow: inset 0 0 0 1px currentColor; transition: background .2s, color .2s, padding .3s cubic-bezier(.2, .8, .2, 1); }
+.np-go svg { width: 54px; height: 14px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.np:hover .np-go, .np:focus-visible .np-go { padding-right: 46px; background: #fff; color: #000; box-shadow: none; }
+
+/* ── JO:E: 비스듬한 검정 판과 분홍 조각 ───────────── */
+.np-joe { --cut: 52cqi; --lean: 7cqi; background: #1a9be0; }
+.np-joe .pic { left: 22%; width: 78%; object-position: 70% 34%; }
+.np-joe .edge {
+  background: var(--joe-dots), linear-gradient(200deg, #ff7cc0, var(--joe-pink) 45%, var(--joe-hot)); transition: translate .45s cubic-bezier(.2, .8, .2, 1);
+  clip-path: polygon(0 0, calc(var(--cut) + 3cqi) 0, calc(var(--cut) + .2cqi) 26%, calc(var(--cut) + 2.4cqi) 24%, calc(var(--cut) - 3cqi) 64%, calc(var(--cut) - .4cqi) 62%, calc(var(--cut) - var(--lean) + .8cqi) 100%, 0 100%);
+}
+.np-joe .panel { background: radial-gradient(circle, rgba(255, 255, 255, .05) 27%, transparent 31%) 0 0 / 9px 9px, var(--joe-ink); clip-path: polygon(0 0, var(--cut) 0, calc(var(--cut) - var(--lean)) 100%, 0 100%); }
+.np-joe:hover .edge { translate: 1.6cqi 0; }
+.np-joe .np-box { width: calc(var(--cut) - var(--lean) - var(--gutter) - 3cqi); }
+.np-joe .np-label { padding: 6px 30px 6px 14px; font-size: 13px; font-weight: 800; color: var(--joe-cream); background: var(--joe-dots), linear-gradient(100deg, #b50d47, var(--joe-hot)); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.np-joe .joe-logo { --w: min(33cqi, 520px); animation: none; }
+.np-joe .np-sum { margin-top: 6px; font-weight: 700; }
+.np-joe .np-go { color: var(--joe-cream); box-shadow: none; padding-right: 36px; background: var(--joe-dots), linear-gradient(100deg, #b50d47, var(--joe-hot)); clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+.np-joe:hover .np-go, .np-joe:focus-visible .np-go { padding-right: 62px; color: #fff; background: var(--joe-dots), linear-gradient(100deg, #b50d47, var(--joe-hot)); }
+/* 제목은 게임 로고가 대신한다 */
+.np-joe .display, .np-luna .display { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* ── Project MJS: 위아래 검은 띠와 주황 막대 ──────── */
+.np-mjs { --bar: clamp(26px, 3cqi, 48px); background: #14171a; padding-block: calc(var(--bar) + 40px); }
+.np-mjs .np-art::before, .np-mjs .np-art::after { content: ""; position: absolute; left: 0; right: 0; z-index: 1; height: var(--bar); background: #000; transition: height .5s cubic-bezier(.6, 0, .2, 1); }
+.np-mjs .np-art::before { top: 0; }
+.np-mjs .np-art::after { bottom: 0; }
+.np-mjs:hover .np-art::before, .np-mjs:hover .np-art::after { height: 0; }
+.np-mjs.baked .panel { display: none; }
+.np-mjs.baked .pic { object-position: 50% 58%; filter: saturate(1.12) brightness(1.12); -webkit-mask-image: linear-gradient(90deg, transparent 42%, rgba(0, 0, 0, .5) 53%, #000 64%); mask-image: linear-gradient(90deg, transparent 42%, rgba(0, 0, 0, .5) 53%, #000 64%); }
+.np-mjs .np-box { padding-left: clamp(22px, 2.3cqi, 36px); }
+.np-mjs .np-box::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: clamp(7px, .7cqi, 12px); background: var(--mjs-or); transform-origin: 0 0; }
+.np-mjs .display .dl + .dl { margin-top: .07em; }
+.np-mjs:hover .np-go, .np-mjs:focus-visible .np-go { background: var(--mjs-or); color: #14171a; }
+
+/* ── Project Luna: 불 꺼진 거리. 마우스를 올리면 켜진다 ── */
+.np-luna { background: #05070d; }
+.np-luna .pic { object-position: 60% 62%; filter: brightness(.62); }
+.np-luna:hover .np-art .pic { filter: brightness(1.15); }
+.np-luna .panel { background: linear-gradient(90deg, rgba(4, 7, 13, .95) 0%, rgba(4, 7, 13, .84) 30%, transparent 66%); }
+.np-luna .np-label { font-size: 13px; color: var(--luna-cy); }
+.np-luna .luna-logo { --w: min(34cqi, 470px); }
+.np-luna .luna-logo img { animation: none; }
+.np-luna .np-sum {
+  position: relative; margin: 14px 0 0 16px; padding: 13px 18px; font-size: 16px; color: #eafcff;
+  background: repeating-linear-gradient(rgba(111, 233, 245, .07) 0 1px, transparent 1px 5px), linear-gradient(90deg, rgba(15, 60, 74, .92), rgba(10, 32, 42, .82)); box-shadow: inset 0 0 0 1px var(--luna-cy);
+}
+.np-luna .np-sum::before { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; width: 5px; background: #9df5ff; box-shadow: 0 0 12px var(--luna-cy); }
+.np-luna .np-go { margin-left: 16px; color: var(--luna-cy); }
+.np-luna:hover .np-go, .np-luna:focus-visible .np-go { background: #35e4f2; color: #04141a; }
+
+/* ── UE 로컬 LLM 에이전트: 터미널 창 ──────────────── */
+.np-agent { justify-content: center; background: #060019; }
+.np-agent.baked .np-art { background: radial-gradient(46cqi 40cqi at 88% 0%, rgba(150, 70, 255, .5), transparent), linear-gradient(105deg, #03000d 0%, #0a0026 30%, #2b0169 62%, #5a03a6 86%, #7207cf 100%); }
+.np-agent.baked .panel { display: none; }
+.np-agent .np-box { width: min(100%, 760px); padding: 64px 32px 30px; background: var(--ag-win); box-shadow: 0 0 0 1px var(--ag-line), 0 36px 80px rgba(0, 0, 0, .46); transition: translate .35s cubic-bezier(.2, .8, .2, 1); }
+.np-agent:hover .np-box { translate: 0 -8px; }
+.np-agent .np-label { position: absolute; inset: 0 0 auto; height: 40px; padding: 0 32px; display: flex; align-items: center; font-size: 13px; color: var(--ag-la); background: rgba(150, 130, 255, .13); border-bottom: 1px solid var(--ag-line); }
+.np-agent .np-label::after { content: ""; margin-left: auto; width: 46px; height: 9px; background: linear-gradient(90deg, var(--ag-er) 9px, transparent 9px 18px, #ffd479 18px 27px, transparent 27px 36px, var(--ag-ok) 36px); }
+.np-agent .agent-mark { width: 42px; margin-top: 0; animation: none; }
+.np-agent .display { font-size: clamp(27px, 3.7cqi, 48px); }
+.np-agent .np-sum { position: relative; padding-left: 24px; }
+.np-agent .np-sum::before { content: ">"; position: absolute; left: 0; font-family: var(--mono); font-weight: 700; color: var(--ag-vi); }
+.np-agent .np-go { margin-left: 24px; }
+
+/* ── Ariadne: 동판화와 붉은 실 ────────────────────── */
+.np-ari { justify-content: flex-end; background: linear-gradient(125deg, #070707 0%, #0c0c0c 38%, #212121 100%); }
+.np-ari.baked .panel { display: none; }
+.np-ari .np-box { width: min(100%, 38cqi, 560px); }
+.np-ari .ari-mark { width: clamp(76px, 6.4cqi, 112px); margin: 20px 0 0; }
+.np-ari .display { transition: color .25s; }
+.np-ari:hover .np-go, .np-ari:focus-visible .np-go { background: var(--ari-red); color: #fff; }
+.np-ari .fig, .np-ari .cut, .np-ari .half, .np-ari .pin, .np-ari .wire { animation: none; stroke-dasharray: none; }
+
+@media (max-width: 900px) {
+  /* 그림이 위, 글이 아래 */
+  .np { --art: 58cqi; min-height: 0; align-items: flex-start; justify-content: flex-start; padding: calc(var(--art) + 8px) var(--gutter) 44px; }
+  .np-art { bottom: auto; height: calc(var(--art) + 40px); }
+  .np-box, .np-joe .np-box, .np-ari .np-box { width: 100%; }
+  .np .display { font-size: clamp(38px, 11.5cqi, 80px); }
+  .np-art .panel, .np-luna .panel { background: linear-gradient(transparent 50%, #0a0a0a 98%); }
+  .np-luna .panel { background: linear-gradient(transparent 50%, #05070d 98%); }
+  .np-joe { background: var(--joe-ink); }
+  .np-joe .np-art { height: calc(var(--art) + 4px); }
+  .np-joe .pic { left: 0; width: 100%; }
+  .np-joe .edge { clip-path: polygon(0 calc(100% - 22px), 40% calc(100% - 34px), 36% calc(100% - 18px), 100% calc(100% - 64px), 100% 100%, 0 100%); }
+  .np-joe .panel { background: var(--joe-ink); clip-path: polygon(0 calc(100% - 10px), 100% calc(100% - 46px), 100% 100%, 0 100%); }
+  .np-joe:hover .edge { translate: none; }
+  .np-joe .joe-logo, .np-luna .luna-logo { --w: min(80cqi, 420px); }
+  .np-mjs { --bar: 22px; }
+  .np-mjs.baked .pic { left: -66%; width: 166%; /* 왼쪽에 그려진 로고를 화면 밖으로 */ -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+  .np-mjs .np-art::after { display: none; }
+  .np-agent { padding: 40px 14px; }
+  .np-agent .np-art { height: 100%; }
+  .np-agent .np-box { padding-inline: 20px; }
+  .np-agent .np-label { padding-inline: 20px; }
+  .np-agent .display { font-size: min(8.1cqi, 48px); }
+  .np-ari { --art: 64cqi; }
+  .np-ari .np-art { height: var(--art); }
+  .np-ari .ari-art { inset: auto auto 0 0; width: 154cqi; height: auto; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .np { view-timeline: --np; }
+    /* 화면에 들어오는 동안 판, 막대, 실이 자리를 잡는다 */
+    .np-joe .panel, .np-joe .edge { animation: np-slide linear both; animation-timeline: --np; animation-range: entry 10% entry 92%; }
+    .np-joe .edge { animation-range: entry 0% entry 80%; }
+    .np-mjs .np-box::before { animation: np-grow linear both; animation-timeline: --np; animation-range: entry 30% entry 100%; }
+    .np-luna .np-label, .np-luna .luna-logo, .np-luna .np-sum, .np-luna .np-go { animation: np-flick linear both; animation-timeline: --np; animation-range: entry 30% entry 88%; }
+    .np-ari .ari-art .thread { stroke-dasharray: 1 1; animation: ari-draw linear both; animation-timeline: --np; animation-range: entry 20% cover 52%; }
+  }
+  .np-luna:hover .luna-logo .g { animation: luna-tear2 .62s steps(1) both; }
+}
+@media (prefers-reduced-motion: reduce) { .np, .np * { transition: none !important; } .np:hover .np-art .pic, .np:hover .np-art .shot { scale: none; } }
+@keyframes np-slide { from { transform: translateX(-56cqi); } to { transform: none; } }
+@keyframes np-grow { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes np-flick { 0% { opacity: .1; } 40% { opacity: .1; } 46% { opacity: .85; } 54% { opacity: .2; } 74% { opacity: .3; } 80%, 100% { opacity: 1; } }
+
+/* 띠가 다음 페이지의 맨 위 화면으로 커진다 */
+::view-transition-group(np) { animation-duration: .55s; animation-timing-function: cubic-bezier(.6, 0, .15, 1); }
+::view-transition-old(np), ::view-transition-new(np) { height: 100%; object-fit: cover; object-position: 50% 0; }

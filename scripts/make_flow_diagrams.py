@@ -12,29 +12,90 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
 OUT = Path(__file__).resolve().parent.parent / 'public' / 'shots'
-# 사이트의 짙은 구역(--dark1)과 유리 카드에 맞춘 색
-INK, SUB, LINE, LABEL, BAR = '#FFFFFF', '#C6CDE2', '#8FA6E6', '#B9C8FF', '#fff'
-KIND = {  # 채움, 채움 투명도, 테두리, 테두리 투명도, 두께. 상자는 모두 반투명 검정이고 종류는 테두리로만 구분한다
-    'n': ('#000000', .45, '#FFFFFF', .28, 2),
-    'm': ('#000000', .45, '#FFFFFF', .85, 3),
-    'd': ('#000000', .45, '#FFFFFF', .6, 3),
-    'x': ('#000000', .45, '#FFFFFF', .5, 2),
-}
 TS, DS, LS = 40, 33, 29          # 제목, 설명, 화살표 라벨 크기
 PAD, LH = 30, 43                 # 상자 안쪽 여백, 설명 줄 간격
 VP = 11                          # 상자 위아래에 더하는 여백
 ZOOM = .93                       # 그림 전체를 줄여 가장자리에 여백을 남긴다
-BG = '''<defs>
-<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1430"/><stop offset=".55" stop-color="#0B1024"/><stop offset="1" stop-color="#1B0E38"/></linearGradient>
-<radialGradient id="g1" cx="0" cy="0" r=".7"><stop offset="0" stop-color="#2350C8" stop-opacity=".5"/><stop offset="1" stop-color="#2350C8" stop-opacity="0"/></radialGradient>
-<radialGradient id="g2" cx="1" cy="1" r=".7"><stop offset="0" stop-color="#7A28C8" stop-opacity=".5"/><stop offset="1" stop-color="#7A28C8" stop-opacity="0"/></radialGradient>
+def rect(x, y, w, h, fill, o=1):
+    return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="{fill}"' + (f' opacity="{o:g}"/>' if o < 1 else '/>')
+
+
+def bg_mjs():
+    """테스트 맵: 하늘, 지평선, 원근 격자 바닥."""
+    hz, d = 300, []
+    for k in range(-26, 27):  # 앞뒤로 뻗는 줄은 소실점에서 퍼진다
+        d.append(f'M{800 + k * 12} {hz}L{800 + k * 330} 900')
+    y, step = hz + 8, 10
+    while y < 900:
+        d.append(f'M0 {y:.0f}H1600')
+        y, step = y + step, step * 1.42
+    return f'''<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9B8C8"/><stop offset="1" stop-color="#E3E8ED"/></linearGradient>
+<linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCE1E6"/><stop offset=".3" stop-color="#BCC3CA"/><stop offset="1" stop-color="#A4ABB3"/></linearGradient>
 </defs>
-<rect width="1600" height="900" fill="url(#bg)"/><rect width="1600" height="900" fill="url(#g1)"/><rect width="1600" height="900" fill="url(#g2)"/>'''
-# Ariadne 는 키 아트에 맞춰 검정 바탕, 흰 글자, 붉은 선으로 그린다(src/styles/ariadne.css 와 같은 색)
-ARIADNE = ('#FFFFFF', '#C4C4C4', '#FF1B3F', '#FF7088', '#FF0140', '''<defs>
+<rect width="1600" height="{hz}" fill="url(#sky)"/><rect y="{hz}" width="1600" height="{900 - hz}" fill="url(#floor)"/>
+<path d="{''.join(d)}" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="2"/>'''
+
+
+def bg_luna():
+    """밤하늘 아래 도트로 그린 도시 실루엣. 8px 를 한 칸으로 쓴다."""
+    out, seed = [], 7
+    def rnd(n):
+        nonlocal seed
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff
+        return (seed >> 8) % n
+    for color, base, spread, lit in (('#16264F', 40, 22, 0), ('#0C1531', 18, 20, 1)):
+        x = 0
+        while x < 200:
+            w, h = 7 + rnd(10), base + rnd(spread)
+            out.append(rect(x * 8, 900 - h * 8, w * 8, h * 8, color))
+            if lit:
+                for _ in range(6):
+                    out.append(rect((x + 1 + rnd(max(1, w - 2))) * 8, 900 - (2 + rnd(h - 3)) * 8, 8, 8, ('#6FE9F5', '#FFC65A', '#B56CFF')[rnd(3)], .5))
+            x += w
+    return '''<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A0C1A"/><stop offset=".55" stop-color="#131C3A"/><stop offset="1" stop-color="#28508F"/></linearGradient></defs>
+<rect width="1600" height="900" fill="url(#bg)"/>''' + ''.join(out) + rect(0, 0, 1600, 900, '#060A16', .34)
+
+
+BG_AGENT = '''<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2=".5"><stop offset="0" stop-color="#05020F"/><stop offset=".5" stop-color="#12042F"/><stop offset="1" stop-color="#3C0A78"/></linearGradient>
+<radialGradient id="g1" cx="1" cy="0" r=".8"><stop offset="0" stop-color="#8A3CFF" stop-opacity=".42"/><stop offset="1" stop-color="#8A3CFF" stop-opacity="0"/></radialGradient>
+<pattern id="dot" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="16" cy="16" r="1.6" fill="#B9A8FF" fill-opacity=".3"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/><rect width="1600" height="900" fill="url(#g1)"/><rect width="1600" height="900" fill="url(#dot)"/>'''
+BG_ARIADNE = '''<defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A0A0A"/><stop offset=".45" stop-color="#101010"/><stop offset="1" stop-color="#262626"/></linearGradient>
 </defs>
-<rect width="1600" height="900" fill="url(#bg)"/>''')
+<rect width="1600" height="900" fill="url(#bg)"/>'''
+
+
+# 상자 장식. 상자의 왼쪽 위 좌표와 크기, 종류를 받아 그림 조각을 돌려준다
+def deco_bar(x, y, w, h, kind):      # 핵심 상자의 왼쪽 막대
+    return rect(x, y, 8, h, T['bar']) if kind == 'm' else ''
+
+
+def deco_luna(x, y, w, h, kind):     # 게임 설정창처럼 왼쪽 위 테두리만 굵다
+    return '' if kind == 'd' else rect(x, y - 2, 84 if kind == 'm' else 46, 6, T['bar'])
+
+
+def deco_agent(x, y, w, h, kind):    # 터미널 창의 상태 표시
+    return deco_bar(x, y, w, h, kind) + ('' if kind == 'd' else rect(x + w - 24, y + 12, 12, 12, {'m': '#8FF0B4', 'x': '#FFD479'}.get(kind, '#8B5CFF')))
+
+
+# 프로젝트별 색. 상세 페이지의 src/styles/theme-<이름>.css, ariadne.css 와 같은 색을 쓴다
+#   box: 상자를 채우는 검정의 투명도. kind: 종류별 테두리 색, 투명도, 두께. 상자 종류는 테두리와 장식으로만 구분한다
+#   frame: 묶음 테두리의 채움 투명도, 선 색, 선 투명도. shadow: 상자 뒤로 밀린 그림자
+THEMES = {
+    'mjs': dict(ink='#FFFFFF', sub='#CDD3DA', line='#1B2026', head='#1B2026', label='#1B2026', bar='#F2661A', box=.84, shadow=True, bg=bg_mjs(), deco=deco_bar,
+                kind={'n': ('#0B0D10', .9, 2), 'm': ('#F2661A', 1, 3), 'd': ('#0B0D10', .9, 2), 'x': ('#FFFFFF', .75, 2)}, frame=(.1, '#15181C', .55)),
+    'luna': dict(ink='#FFFFFF', sub='#BFDCE3', line='#6FE9F5', head='#6FE9F5', label='#FFD98C', bar='#9DF5FF', box=.7, shadow=False, bg=bg_luna(), deco=deco_luna,
+                 kind={'n': ('#3E8D9C', .9, 2), 'm': ('#6FE9F5', 1, 3), 'd': ('#FFC65A', .95, 3), 'x': ('#6FE9F5', .6, 2)}, frame=(.3, '#6FE9F5', .38)),
+    'agent': dict(ink='#FFFFFF', sub='#CDC6EC', line='#A98BFF', head='#A98BFF', label='#C9BBFF', bar='#8B5CFF', box=.6, shadow=False, bg=BG_AGENT, deco=deco_agent,
+                  kind={'n': ('#AD9CFF', .42, 2), 'm': ('#C9BBFF', .95, 3), 'd': ('#AD9CFF', .8, 3), 'x': ('#AD9CFF', .6, 2)}, frame=(.24, '#AD9CFF', .34)),
+    'ariadne': dict(ink='#FFFFFF', sub='#C4C4C4', line='#FF1B3F', head='#FF1B3F', label='#FF7088', bar='#FF0140', box=.45, shadow=False, bg=BG_ARIADNE, deco=deco_bar,
+                    kind={'n': ('#FFFFFF', .28, 2), 'm': ('#FFFFFF', .85, 3), 'd': ('#FFFFFF', .6, 3), 'x': ('#FFFFFF', .5, 2)}, frame=(.2, '#fff', .28)),
+}
+T = THEMES['mjs']                # 지금 그리는 그림의 색. Fig 를 만들 때 이름(flow-<프로젝트>-…)을 보고 정한다
 
 
 def font(name):
@@ -86,7 +147,9 @@ def wrap(s, w):
 
 class Fig:
     def __init__(self, name, title):
-        self.name, self.title, self.n, self.back, self.front = name, title, {}, [], []
+        global T
+        T = THEMES[name.split('-')[1]]
+        self.name, self.title, self.n, self.under, self.back, self.front = name, title, {}, [], [], []
 
     def lines(self, w, title, desc, kind):
         inner = w - 2 * PAD - (24 if kind == 'd' else 0)
@@ -105,27 +168,29 @@ class Fig:
         x = cx - w / 2
         if x < 24 or x + w > 1576 or y < 20 or y + h > 880:
             print(f'화면 밖 {self.name}: {title}')
-        fill, fo, st, so, sw = KIND[kind]
+        st, so, sw = T['kind'][kind]
         dash = ' stroke-dasharray="10 8"' if kind == 'x' else ''
-        style = f'fill="{fill}" fill-opacity="{fo}" stroke="{st}" stroke-opacity="{so}" stroke-width="{sw}"{dash}'
+        style = f'fill="#000000" fill-opacity="{T["box"]}" stroke="{st}" stroke-opacity="{so}" stroke-width="{sw}"{dash}'
+        if T['shadow']:
+            self.under.append(rect(x + 14, y + 16, w, round(h, 1), '#1C222A', .2))
         if kind == 'd':  # 판단은 모서리를 깎은 상자
             c = 26
             self.front.append(f'<path d="M{num(x + c)} {num(y)}H{num(x + w - c)}L{num(x + w)} {num(y + c)}V{num(y + h - c)}L{num(x + w - c)} {num(y + h)}H{num(x + c)}L{num(x)} {num(y + h - c)}V{num(y + c)}z" {style}/>')
         else:
             self.front.append(f'<rect x="{num(x)}" y="{num(y)}" width="{w}" height="{num(h)}" {style}/>')
-            if kind == 'm':
-                self.front.append(f'<rect x="{num(x)}" y="{num(y)}" width="8" height="{num(h)}" fill="{BAR}"/>')
+        self.front.append(T['deco'](x, round(y, 1), w, round(h, 1), kind))
         top = y + (h - self.height(ls)) / 2
         c = kind == 'd'
         tx = cx if c else x + PAD
-        self.front.append(text(B, title, TS, top + VP + 52 * TS / 40, INK, tx, c))
+        self.front.append(text(B, title, TS, top + VP + 52 * TS / 40, T['ink'], tx, c))
         for i, l in enumerate(ls):
-            self.front.append(text(R, l, DS, top + VP + 102 * TS / 40 + LH * i, SUB, tx, c))
+            self.front.append(text(R, l, DS, top + VP + 102 * TS / 40 + LH * i, T['sub'], tx, c))
         self.n[id] = (cx, y + h / 2, w, h)
 
     def frame(self, id, y, h, label, x=36, w=1528):
-        self.back.append(f'<rect x="{x}" y="{num(y)}" width="{w}" height="{num(h)}" fill="#000" fill-opacity=".2" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>')
-        self.back.append(text(B, label, LS, y - 14, LABEL, x + 2))
+        fo, st, so = T['frame']
+        self.back.append(f'<rect x="{x}" y="{num(y)}" width="{w}" height="{num(h)}" fill="#000" fill-opacity="{str(fo).lstrip('0')}" stroke="{st}" stroke-opacity="{str(so).lstrip('0')}" stroke-width="2"/>')
+        self.back.append(text(B, label, LS, y - 14, T['label'], x + 2))
         self.n[id] = (x + w / 2, y + h / 2, w, h)
 
     def port(self, p):
@@ -156,9 +221,9 @@ class Fig:
                 cx = (x + x2) / 2 if len(pts) == 2 else x + (1 if x2 > x else -1) * (tw / 2 + 14)
                 if len(pts) == 2 and abs(x - x2) < tw:
                     print(f'라벨 좁음 {self.name}: {label} {abs(x - x2):.0f}')
-                self.back.append(text(B, label, LS, y - 18, LABEL, cx, True))
+                self.back.append(text(B, label, LS, y - 18, T['label'], cx, True))
             else:
-                self.back.append(text(B, label, LS, (y + y2) / 2 + 8, LABEL, x + 16))
+                self.back.append(text(B, label, LS, (y + y2) / 2 + 8, T['label'], x + 16))
 
     def line(self, pts, both=False):
         def head(p, q):
@@ -168,13 +233,13 @@ class Fig:
                 print(f'화살표 짧음 {self.name}: {p} {q}')
             ux, uy = dx / L, dy / L
             bx, by = q[0] - ux * 18, q[1] - uy * 18
-            self.back.append(f'<path fill="{LINE}" d="M{num(bx - uy * 10)} {num(by + ux * 10)}L{num(bx + uy * 10)} {num(by - ux * 10)}L{num(q[0])} {num(q[1])}z"/>')
+            self.back.append(f'<path fill="{T["head"]}" d="M{num(bx - uy * 10)} {num(by + ux * 10)}L{num(bx + uy * 10)} {num(by - ux * 10)}L{num(q[0])} {num(q[1])}z"/>')
             return bx, by
         pts = list(pts)
         end = head(pts[-2], pts[-1])
         start = head(pts[1], pts[0]) if both else pts[0]
         d = 'M' + 'L'.join(f'{num(x)} {num(y)}' for x, y in [start, *pts[1:-1], end])
-        self.back.append(f'<path d="{d}" fill="none" stroke="{LINE}" stroke-width="3"/>')
+        self.back.append(f'<path d="{d}" fill="none" stroke="{T["line"]}" stroke-width="3"/>')
 
     def rows(self, rows, frames):
         """행마다 높이를 구해 세로로 고르게 놓는다. frames: (id, 라벨, 첫 행, 끝 행)."""
@@ -199,8 +264,8 @@ class Fig:
 
     def save(self):
         s = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-labelledby="t">',
-             f'<title id="t">{escape(self.title)}</title>', BG,
-             f'<g transform="translate({num(800 * (1 - ZOOM))} {num(450 * (1 - ZOOM))}) scale({ZOOM})">', *self.back, *self.front, '</g>', '</svg>', '']
+             f'<title id="t">{escape(self.title)}</title>', T['bg'],
+             f'<g transform="translate({num(800 * (1 - ZOOM))} {num(450 * (1 - ZOOM))}) scale({ZOOM})">', *self.under, *self.back, *filter(None, self.front), '</g>', '</svg>', '']
         (OUT / f'{self.name}.svg').write_text('\n'.join(s), encoding='utf-8', newline='\n')
 
 
@@ -393,8 +458,8 @@ def sequence():
         s = 1 if X[b] > X[a] else -1
         f.line([(X[a] + 6 * s, y), (X[b] - 6 * s, y)])
         cx = (X[a] + X[b]) / 2
-        f.back.append(text(B, t, 35, y - 13, '#FFB4C6' if 'CONFLICT' in t else INK, cx, True))
-        f.back.append(text(R, d, 29, y + 34, SUB, cx, True))
+        f.back.append(text(B, t, 35, y - 13, '#FFB4C6' if 'CONFLICT' in t else T['ink'], cx, True))
+        f.back.append(text(R, d, 29, y + 34, T['sub'], cx, True))
     f.save()
 
 
@@ -418,16 +483,12 @@ if __name__ == '__main__':
     for name, (title, rows, edges, frames) in D.items():
         base = TS, DS, LH, PAD, VP
         TS, DS, LH, PAD, VP = SIZE.get(name, base)
-        colors = INK, SUB, LINE, LABEL, BAR, BG
-        if name.startswith('flow-ariadne-'):
-            INK, SUB, LINE, LABEL, BAR, BG = ARIADNE
         f = Fig(name, title)
         f.rows(rows, frames)
         for e in edges:
             f.edge(*e)
         f.save()
         TS, DS, LH, PAD, VP = base
-        INK, SUB, LINE, LABEL, BAR, BG = colors
     sequence()
     prompt()
     print(len(D) + 2, '개')

@@ -1,0 +1,53 @@
+---
+// 상세 페이지 맨 아래의 다음 프로젝트 띠. 다음 페이지의 그림, 로고, 색을 그대로 보여 준다.
+// 누르면 띠가 커지면서 다음 페이지의 맨 위 화면이 된다(지원하지 않는 브라우저에서는 그냥 넘어간다).
+// 모양은 src/styles/next-project.css
+import DisplayTitle from './DisplayTitle.astro';
+import Shot from './Shot.astro';
+import ThemeArt from './ThemeArt.astro';
+import AriadneArt from './AriadneArt.astro';
+import AriadneMark from './AriadneMark.astro';
+import '../styles/next-project.css';
+import { L, e } from '../lib/site';
+import { projectUrl, type Project } from '../lib/content';
+import { heroTitleOf, themeOf } from '../lib/theme';
+
+interface Props { next: Project }
+const { next } = Astro.props;
+const d = next.data;
+const doc = `project/${next.id}`;
+const ari = next.id === 'ariadne';
+const theme = ari ? 'ari' : themeOf(next.id);
+// 처음 넣은 대표 이미지에는 제목이 그려져 있어서 글자 없는 그림으로 바꿔 쓴다. 관리자 화면에서 바꾼 사진은 그대로 쓴다
+const BAKED: Record<string, string> = { joe: 'joe-1-cfe5', mjs: 'mjs-2-l266', luna: 'luna-7f794997', agent: 'ue-local-llm-agent-617501437', ari: 'ariadne-title-en' };
+const baked = !!theme && d.cover.includes(BAKED[theme]);
+const plain = { joe: '/shots/theme-joe-art.webp', luna: '/shots/theme-luna-street.webp', mjs: d.cover }[theme as string];
+---
+<a class:list={['np', theme && `np-${theme}`, baked && 'baked']} href={projectUrl(next)}>
+  <div class="np-art" aria-hidden="true">
+    {baked && ari && <AriadneArt />}
+    {baked && plain && <img class="pic" src={plain} alt="" loading="lazy" decoding="async" />}
+    {!baked && <Shot src={d.cover} label="" hue={d.hue} />}
+    <i class="edge" /><i class="panel" />
+  </div>
+  <div class="np-box">
+    <p class="np-label" {...e('site', 'labels.nextProject')}>{L.nextProject}</p>
+    {ari && <AriadneMark part="logo" />}
+    {theme && !ari && <ThemeArt theme={theme} part="logo" />}
+    <DisplayTitle as="p" text={heroTitleOf(next)} edit={e(doc, 'title', 'display')} />
+    {d.summary.trim() && <p class="np-sum" {...e(doc, 'summary')}>{d.summary.trim()}</p>}
+    <span class="np-go" aria-hidden="true"><svg viewBox="0 0 54 14"><path d="M0 7h52" /><path class="tip" d="M46 1l6 6-6 6" /></svg></span>
+  </div>
+</a>
+
+<script>
+  const band = document.querySelector<HTMLAnchorElement>('a.np');
+  band?.addEventListener('click', (e) => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || document.documentElement.classList.contains('adm-edit')) return;
+    try { sessionStorage.setItem('np-morph', band.pathname); } catch { return; }
+    band.style.viewTransitionName = 'np';
+  });
+  // 뒤로 가기로 돌아왔을 때 이름이 남아 있지 않게
+  addEventListener('pageshow', () => { if (band) band.style.viewTransitionName = ''; });
+</script>

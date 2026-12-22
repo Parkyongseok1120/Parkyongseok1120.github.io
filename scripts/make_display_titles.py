@@ -80,7 +80,10 @@ def wanted():
     out += [("Light", hero.get("title", "")), ("Light", hero.get("titleNarrow", ""))]
     for d in ("pages", "projects"):
         for p in sorted(glob.glob(os.path.join(ROOT, "src", "content", d, "*.json"))):
-            out.append(("Light", read(p).get("title", "")))
+            title = read(p).get("title", "")
+            out.append(("Light", title))
+            if os.path.basename(p) == "mjs.json":   # 로고처럼 두 줄로 쌓은 제목도 만든다
+                out.append(("Light", title.strip().replace(" ", "\n", 1)))
     # 첫 화면 카드 안의 프로젝트 이동 버튼(작은 글자라 Regular)
     for p in sorted(glob.glob(os.path.join(ROOT, "src", "content", "projects", "*.json"))):
         out.append(("Regular", read(p).get("title", "")))

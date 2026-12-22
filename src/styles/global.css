@@ -282,6 +282,7 @@ a.pill:hover { transform: translateY(-1px); }
   background: #111;
 }
 .hero .bg { position: absolute; inset: 0; z-index: -1; }
+.hero .hbox { display: contents; } /* 테마가 있는 프로젝트 페이지에서만 글 묶음 상자로 쓴다 */
 .hero .bg .ph::before, .hero .bg .ph span { display: none; }
 .hero .bg::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -344,6 +345,7 @@ a.pill:hover { transform: translateY(-1px); }
 .hero .pause { right: var(--gutter); bottom: 20px; z-index: 2; }
 .frame .pause[aria-pressed="true"], .hero .pause[aria-pressed="true"] { background: rgba(255,255,255,.22); }
 .sec > .frame:first-child { margin-top: 0; }
+.sec.film { padding-top: clamp(40px, 5vw, 72px); }
 
 /* ── 사진·클립 자리 ───────────────────────────────── */
 .shot { position: relative; width: 100%; height: 100%; }
@@ -442,6 +444,12 @@ a.pill:hover { transform: translateY(-1px); }
 .tcard h3 { font-size: var(--card-title); font-weight: 500; letter-spacing: -0.02em; line-height: 1.35; }
 .tcard p { margin-top: 10px; font-size: 14px; line-height: 1.6; color: var(--sub); }
 .tcard .tfoot { margin-top: auto; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--sub); }
+
+/* ── 구역 뒤에 머무는 배경(프로젝트 테마) ─────────── */
+.scene { position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none; }
+.scene .stage { position: sticky; top: 0; height: 100vh; max-height: 100%; overflow: clip; }
+.scene i { position: absolute; display: block; }
+.sec:has(> .scene) > :not(.scene) { position: relative; z-index: 1; }
 
 /* ── 큰 카드 격자 ─────────────────────────────────── */
 .fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
@@ -674,8 +682,6 @@ a.fcard:hover { transform: translateY(-4px) scale(1.018); }
 .closing > * { position: relative; }
 .closing .note { margin-top: 26px; font-size: 15px; color: rgba(255,255,255,.8); }
 .closing .acts { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-.closing .kicker { margin-bottom: 20px; font-size: 14px; color: rgba(255,255,255,.7); }
-a.closing { display: block; text-decoration: none; }
 
 .foot { background: #000; color: #fff; padding: clamp(40px, 5vw, 64px) var(--gutter) 28px; }
 .foot .cols { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(0, 1fr)); gap: var(--gap); }
@@ -696,6 +702,7 @@ a.closing { display: block; text-decoration: none; }
 
 /* ── 긴 글 ────────────────────────────────────────── */
 .prose { max-width: var(--read); margin: 0 auto; padding-top: clamp(44px, 5.5vw, 76px); font-size: var(--prose-size); line-height: 1.8; }
+.prose.flat { margin-left: 0; padding-top: 0; }
 .prose > * + * { margin-top: 1.15em; }
 .prose h2 { margin-top: 2.2em; padding-top: 1em; border-top: 1px solid var(--line); font-size: clamp(24px, 2.2vw, 32px); font-weight: 500; letter-spacing: -0.035em; line-height: 1.25; }
 .prose h2:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
@@ -747,6 +754,8 @@ a.closing { display: block; text-decoration: none; }
 .code pre { margin: 12px 0 0; padding: 18px 20px; border-radius: 0; max-width: 100%; overflow-x: auto; font-size: 14px; line-height: 1.6; font-family: var(--mono); }
 .code .src { display: inline-block; margin-top: 10px; font-size: 13px; text-underline-offset: 4px; }
 @media (max-width: 820px) { .feat { grid-template-columns: minmax(0, 1fr); } }
+/* 글이 이미지보다 길면 읽는 동안 이미지가 옆에 남아 있게 한다 */
+@media (min-width: 821px) { :root:has(.joe-hero, .mjs-hero, .luna-hero, .agent-hero) .feat .media { position: sticky; top: 84px; } }
 
 /* 글자가 비어 있는 칸은 화면에서 뺀다. 관리자 화면에서 문구를 지우면 그 요소가 사라진다. */
 [data-e]:empty { display: none; }

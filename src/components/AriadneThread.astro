@@ -80,8 +80,8 @@
         });
       });
 
-      const kicker = main!.querySelector<HTMLElement>('a.closing .kicker');
-      if (kicker) { const c = place(kicker); pin(kicker, W / 2, c.y + PIN.h / 2); }
+      const end = main!.querySelector<HTMLElement>('.ari-end i');
+      if (end) { const c = place(end); pin(end, c.x + PIN.w / 2, c.y + PIN.h / 2); }
 
       svg!.style.setProperty('--ari-w', `${thick}px`);
       const tw = thick * 3.1, th = thick * 1.8;

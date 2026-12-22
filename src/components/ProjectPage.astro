@@ -9,9 +9,16 @@ import Shot from './Shot.astro';
 import AriadneArt from './AriadneArt.astro';
 import AriadneMark from './AriadneMark.astro';
 import AriadneThread from './AriadneThread.astro';
+import ThemeArt from './ThemeArt.astro';
+import NextProject from './NextProject.astro';
 import '../styles/ariadne.css';
+import '../styles/theme-joe.css';
+import '../styles/theme-mjs.css';
+import '../styles/theme-luna.css';
+import '../styles/theme-agent.css';
 import { L, e, eImg, md } from '../lib/site';
-import { projectUrl, type Project } from '../lib/content';
+import type { Project } from '../lib/content';
+import { heroTitleOf, themeOf } from '../lib/theme';
 
 interface Props { entry: Project; next?: Project }
 const { entry, next } = Astro.props;
@@ -23,7 +30,11 @@ const groupKey = { game: 'groupGame', ai: 'groupAi', research: 'groupResearch' }
 const videoId = d.video.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)?.[1] ?? d.video.trim();
 // Ariadne 는 키 아트(검정 바탕, 동판화 인물, 붉은 실)에 맞춘 전용 모습으로 낸다. 스타일은 src/styles/ariadne.css
 const ari = entry.id === 'ariadne';
-const light = ari ? 'black' : 'light';
+// 나머지 프로젝트의 테마. 여기에 없는 프로젝트는 기본 모습으로 나온다. 스타일은 src/styles/theme-<이름>.css
+const theme = themeOf(entry.id);
+const workTone = theme === 'joe' || theme === 'mjs' ? 'light' : 'dark1';
+const heroTitle = heroTitleOf(entry);
+const light = ari || theme === 'luna' || theme === 'agent' ? 'black' : 'light';
 const hasSplit = !!(d.aiSplit.delegated || d.aiSplit.mine || d.aiSplit.checked);
 
 const anchors = [
@@ -44,16 +55,32 @@ const split = [
 const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
 ---
 <Base title={d.title} description={d.summary} pageName={d.title} anchors={anchors}>
-  <section class:list={['hero short', { 'ari-hero': ari }]}>
+  {/* 이전 페이지의 "다음 프로젝트" 띠를 눌러 왔으면 그 띠가 맨 위 화면으로 커지게 이름을 맞춘다. 첫 화면이 그려지기 전에 돌아야 한다 */}
+  <script is:inline>
+    addEventListener('pagereveal', (e) => {
+      let from = null;
+      try { from = sessionStorage.getItem('np-morph'); sessionStorage.removeItem('np-morph'); } catch {}
+      const hero = document.querySelector('.hero'), top = document.querySelector('header.top');
+      if (!e.viewTransition || from !== location.pathname || !hero) return;
+      hero.style.viewTransitionName = 'np';
+      if (top) top.style.viewTransitionName = 'np-top';
+      const done = () => { hero.style.viewTransitionName = ''; if (top) top.style.viewTransitionName = ''; };
+      e.viewTransition.finished.then(done, done);
+    }, { once: true });
+  </script>
+  <section class:list={['hero short', { 'ari-hero': ari }, theme && `${theme}-hero`]}>
     <div class="bg">
       <Shot src={d.cover} label={`${d.title} 대표 캡처 자리`} hue={d.hue} eager={!ari} edit={eImg(doc, 'cover')} />
       {ari && <AriadneArt />}
+      {theme && <ThemeArt theme={theme} part="hero" />}
     </div>
+    <div class="hbox">
     <p class="eyebrow" {...e('site', `labels.${groupKey}`)}>{L[groupKey]}</p>
     {ari && <AriadneMark part="logo" />}
-    <DisplayTitle as="h1" text={d.title} edit={E('title', 'display')} />
+    {theme && <ThemeArt theme={theme} part="logo" />}
+    <DisplayTitle as="h1" text={heroTitle} edit={E('title', 'display')} />
     {ari && <AriadneMark part="tagline" />}
-    <p class="lede" {...E('summary')}>{d.summary}</p>
+    <p class="lede" {...E('summary')}>{d.summary.trim()}</p>
     <ul class="fields">
       <li><b>{L.period}</b><span {...E('period')}>{d.period}</span></li>
       <li><b>{L.teamRole}</b><span {...E('team')}>{d.team}</span>, <span {...E('role')}>{d.role}</span></li>
@@ -62,9 +89,10 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
       {d.awards && <li><b>{L.awards}</b><span {...E('awards')}>{d.awards}</span></li>}
     </ul>
     {d.repo && <a class="btn" href={d.repo} {...e('site', 'labels.repo')}>{L.repo}</a>}
+    </div>
   </section>
 
-  <section class="sec" data-tone="black" style="padding-top: clamp(40px, 5vw, 72px)">
+  <section class="sec film" data-tone="black">
     {videoId ? (
       <div class="frame"><div class="screen">
         <iframe src={`https://www.youtube-nocookie.com/embed/${videoId}`} title={`${d.title} 플레이 영상`} loading="lazy"
@@ -75,8 +103,10 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
     )}
   </section>
 
+  {theme && d.work.length > 0 && <ThemeArt theme={theme} part="strap" />}
   {d.work.length > 0 && (
-    <section class="sec" data-tone="dark1" id="work">
+    <section class="sec" data-tone={workTone} id="work">
+      {theme && <ThemeArt theme={theme} part="scene" />}
       <div class="shead"><h2 class="reveal" {...e('site', 'labels.work')}>{L.work}</h2></div>
       <div class="fgrid">
         {d.work.map((w, i) => (
@@ -120,14 +150,14 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
   {d.progress && (
     <section class="sec" data-tone="dark1" id="progress">
       <div class="shead"><h2 class="reveal" {...e('site', 'labels.progress')}>{L.progress}</h2></div>
-      <article class="prose" style="padding-top:0; margin-left:0" set:html={md(d.progress)} {...E('progress', 'md')} />
+      <article class="prose flat" set:html={md(d.progress)} {...E('progress', 'md')} />
     </section>
   )}
 
   {d.verify && (
     <section class="sec" data-tone={light} id="verify">
       <div class="shead"><h2 class="reveal" {...e('site', 'labels.verify')}>{L.verify}</h2></div>
-      <article class="prose" style="padding-top:0; margin-left:0" set:html={md(d.verify)} {...E('verify', 'md')} />
+      <article class="prose flat" set:html={md(d.verify)} {...E('verify', 'md')} />
     </section>
   )}
 
@@ -150,16 +180,12 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
   {d.retro && (
     <section class="sec" data-tone={light} id="retro">
       <div class="shead"><h2 class="reveal" {...e('site', 'labels.retro')}>{L.retro}</h2></div>
-      <article class="prose" style="padding-top:0; margin-left:0" set:html={md(d.retro)} {...E('retro', 'md')} />
+      <article class="prose flat" set:html={md(d.retro)} {...E('retro', 'md')} />
     </section>
   )}
 
-  {next && (
-    <a class="closing" href={projectUrl(next)} style="padding-block: clamp(70px, 8vw, 120px); border-bottom: 1px solid rgba(255,255,255,.2)">
-      <p class="kicker" {...e('site', 'labels.nextProject')}>{L.nextProject}</p>
-      <DisplayTitle as="p" text={next.data.title} edit={e(`project/${next.id}`, 'title', 'display')} />
-    </a>
-  )}
+  {ari && next && <div class="ari-end" aria-hidden="true"><i /></div>}
+  {next && <NextProject next={next} />}
   {ari && <AriadneThread />}
 </Base>
 

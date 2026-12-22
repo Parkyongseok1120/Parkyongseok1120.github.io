@@ -1,0 +1,214 @@
+/* JO:E 상세 페이지 전용. 타이틀 화면의 하늘색과 분홍, 게임 HUD 의 비스듬한 검정 판과 망점 무늬를 쓴다.
+   전부 .joe-hero 가 있는 페이지에서만 걸린다. */
+
+:root:has(.joe-hero), .np-joe {
+  --joe-pink: #ff4b9e;
+  --joe-hot: #e2175f;
+  --joe-wine: #5d0b38;
+  --joe-cyan: #34e3f0;
+  --joe-yellow: #ffe863;
+  --joe-cream: #fff7dc;
+  --joe-ink: #16121b;
+  --joe-dots: radial-gradient(circle, rgba(255, 255, 255, .26) 27%, transparent 31%) 0 0 / 9px 9px;
+}
+:root:has(.joe-hero) ::selection { background: var(--joe-hot); color: #fff; }
+
+/* ── 맨 위 화면 ───────────────────────────────────── */
+.hero.joe-hero {
+  --cut: 53cqi;   /* 검정 판의 위쪽 끝 */
+  --lean: 9cqi;   /* 아래로 가며 줄어드는 폭 */
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left;
+  min-height: clamp(640px, 56.25cqi, min(100svh, 1040px));
+  padding: 96px 0 56px var(--gutter); background: #1a9be0;
+}
+.joe-hero .bg::after { display: none; }
+.joe-hero .eyebrow, .joe-hero .display, .joe-hero .lede, .joe-hero .fields { text-shadow: none; }
+/* 대표 이미지가 처음 넣은 포스터일 때는 글자가 없는 타이틀 그림을 쓴다. 관리자 화면에서 다른 사진으로 바꾸면 그 사진이 나온다 */
+.joe-hero .bg .shot > img[src*="joe-1-cfe5"] { display: none; }
+.joe-hero .bg:has(.shot > img:not([src*="joe-1-cfe5"]), .shot > video, .shot > .ph) .joe-art .pic { display: none; }
+.joe-art, .joe-art .pic { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.joe-art { overflow: hidden; }
+.joe-art .pic { left: 19cqi; width: 81cqi; object-fit: cover; object-position: 78% 42%; }
+.joe-art i { position: absolute; display: block; }
+.joe-art::after { content: ""; position: absolute; inset: 0 0 auto; height: 150px; background: linear-gradient(rgba(12, 10, 20, .62), transparent); }
+.joe-art .edge, .joe-art .panel { inset: 0; }
+.joe-art .edge {
+  background: var(--joe-dots), linear-gradient(200deg, #ff7cc0, var(--joe-pink) 45%, var(--joe-hot));
+  clip-path: polygon(0 0, calc(var(--cut) + 3.4cqi) 0, calc(var(--cut) + .4cqi) 21%, calc(var(--cut) + 2.8cqi) 20%, calc(var(--cut) - 3.4cqi) 58%, calc(var(--cut) - .6cqi) 57%, calc(var(--cut) - var(--lean) + .8cqi) 100%, 0 100%);
+}
+.joe-art .panel {
+  background:
+    linear-gradient(90deg, rgba(22, 18, 27, .5), transparent 60%),
+    radial-gradient(circle, rgba(255, 255, 255, .05) 27%, transparent 31%) 0 0 / 9px 9px,
+    var(--joe-ink);
+  clip-path: polygon(0 0, var(--cut) 0, calc(var(--cut) - var(--lean)) 100%, 0 100%);
+}
+/* 한쪽만 색을 준 둥근 테두리는 끝이 가늘어지는 초승달이 된다. 돌리면 해머 궤적처럼 보인다 */
+.joe-art .swing {
+  left: 14cqi; top: 50%; width: 92cqi; height: 92cqi; margin-top: -50cqi; border-radius: 50%; opacity: 0;
+  border: 12cqi solid transparent; border-bottom-color: var(--joe-pink); border-left-color: rgba(255, 75, 158, .75);
+}
+.joe-art .swing.thin { border-width: 4.4cqi; border-bottom-color: var(--joe-yellow); border-left-color: rgba(255, 232, 99, .8); scale: .93; }
+
+.joe-hero .hbox { display: block; width: calc(var(--cut) - var(--lean) * .74 - var(--gutter) - 4cqi); min-width: 0; }
+.joe-hero .eyebrow {
+  width: fit-content; margin: 0; padding: 6px 30px 6px 14px; font-size: 13px; font-weight: 800; color: var(--joe-cream); opacity: 1;
+  background: var(--joe-dots), linear-gradient(100deg, #b50d47, var(--joe-hot));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+}
+.joe-logo { --w: min(43cqi, 700px); width: var(--w); max-width: none; height: auto; margin: calc(var(--w) * -.075) 0 calc(var(--w) * -.105) calc(var(--w) * -.135); }
+/* 제목은 게임 로고가 대신한다. 글자는 화면 낭독기와 검색을 위해 남긴다 */
+.joe-hero .display { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.joe-hero .lede { margin: 14px 0 0; max-width: 30em; font-size: clamp(16px, 1.35cqi, 20px); font-weight: 700; line-height: 1.5; color: #fff; }
+.joe-hero .fields { margin-top: 26px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px 22px; }
+.joe-hero .fields li { padding: 0; border: 0; line-height: 1.5; }
+.joe-hero .fields li:nth-child(5) { grid-column: 1 / -1; max-width: 92%; }
+.joe-hero .fields b { font-weight: 800; color: #ff8fc3; }
+.joe-hero .btn {
+  position: relative; isolation: isolate; margin-top: 28px; padding: 0 40px 0 26px; border: 0; color: var(--joe-cream); font-weight: 800;
+  background: var(--joe-dots), linear-gradient(100deg, #b50d47, var(--joe-hot));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); transition: translate .2s, filter .2s;
+}
+.joe-hero .btn:hover { translate: 6px 0; filter: brightness(1.14); background: var(--joe-dots), linear-gradient(100deg, #b50d47, var(--joe-hot)); color: #fff; }
+
+@media (max-width: 900px) {
+  /* 그림이 위, 비스듬한 검정 판이 아래 */
+  .hero.joe-hero { --art: 78cqi; min-height: 0; padding: calc(var(--art) + 18px) var(--gutter) 48px; background: var(--joe-ink); }
+  .joe-art .pic { left: 0; width: 100%; height: calc(var(--art) + 80px); object-position: 74% 40%; top: 56px; }
+  .joe-art .edge { clip-path: polygon(0 calc(var(--art) - 14px), 38% calc(var(--art) - 28px), 34% calc(var(--art) - 12px), 100% calc(var(--art) - 74px), 100% 100%, 0 100%); }
+  .joe-art .panel { clip-path: polygon(0 var(--art), 100% calc(var(--art) - 54px), 100% 100%, 0 100%); }
+  .joe-hero .bg { background: var(--joe-ink); }
+  .joe-hero .hbox { width: 100%; }
+  .joe-logo { --w: min(104cqi, 460px); }
+  .joe-hero .fields li:nth-child(5) { max-width: none; }
+}
+
+/* ── 경고 띠 ──────────────────────────────────────── */
+.joe-strap { position: relative; z-index: 6; height: 0; overflow-x: clip; }
+.joe-strap .belt {
+  position: absolute; left: -2%; width: 104%; top: -40px; height: 80px; rotate: -1.5deg; overflow: hidden;
+  background:
+    repeating-linear-gradient(115deg, #e0202c 0 13px, transparent 13px 27px) 0 0 / 100% 13px no-repeat,
+    repeating-linear-gradient(115deg, #e0202c 0 13px, transparent 13px 27px) 0 100% / 100% 13px no-repeat,
+    #191c24;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .35);
+}
+.joe-strap .run { display: flex; align-items: center; height: 100%; width: max-content; }
+.joe-strap span { display: flex; align-items: center; gap: 22px; padding-right: 70px; }
+.joe-strap img { height: 26px; width: auto; max-width: none; }
+
+/* ── 작업 내역 ────────────────────────────────────── */
+:root:has(.joe-hero) #work { --bg: #1b9fe3; --fg: #fff; --sub: rgba(255, 255, 255, .84); background: #1b9fe3; }
+.joe-scene .sky { inset: 0; background: linear-gradient(180deg, #0f86d8 0%, #27b2ec 42%, #7fdcf6 82%, #c9f3fb 100%); }
+/* 나란한 사선. 한 점에서 퍼지는 줄무늬(욱일기 모양)는 쓰지 않는다 */
+.joe-scene .slash {
+  inset: 0; opacity: .3;
+  background: repeating-linear-gradient(118deg, rgba(255, 255, 255, .6) 0 26px, transparent 26px 150px);
+  -webkit-mask-image: linear-gradient(200deg, #000, transparent 62%); mask-image: linear-gradient(200deg, #000, transparent 62%);
+}
+.joe-scene .tone {
+  inset: 0; background: radial-gradient(circle, #fff 34%, transparent 38%) 0 0 / 14px 14px; opacity: .5;
+  -webkit-mask-image: linear-gradient(200deg, transparent 48%, #000 120%); mask-image: linear-gradient(200deg, transparent 48%, #000 120%);
+}
+:root:has(.joe-hero) #work .shead { padding-top: clamp(110px, 11vw, 160px); }
+/* 타이틀 메뉴의 "게임 시작" 글자처럼 기울이고 분홍과 하늘색으로 어긋나게 둔다 */
+:root:has(.joe-hero) :is(#work, #features, #verify, #retro) .shead h2 {
+  width: fit-content; padding: .22em 1.1em .26em .55em; font-size: calc(var(--h2) * 1.12); font-weight: 900; font-style: italic; color: #fff;
+  text-shadow: .07em 0 0 var(--joe-hot), -.05em 0 0 var(--joe-cyan);
+  background: var(--joe-ink); clip-path: polygon(0 0, 100% 0, calc(100% - .7em) 100%, 0 100%);
+}
+:root:has(.joe-hero) #work .fgrid { gap: calc(var(--gap) + 14px) calc(var(--gap) + 8px); }
+:root:has(.joe-hero) #work .fcard, :root:has(.joe-hero) #retro .prose { isolation: isolate; overflow: visible; background: none; }
+:root:has(.joe-hero) #work .fcard { transition: translate .25s cubic-bezier(.2, .8, .2, 1); }
+:root:has(.joe-hero) #work .fcard::before, :root:has(.joe-hero) #work .fcard::after, :root:has(.joe-hero) #retro .prose::before, :root:has(.joe-hero) #retro .prose::after {
+  content: ""; position: absolute; inset: -12px 0 0; z-index: -1; clip-path: polygon(0 20px, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+:root:has(.joe-hero) #work .fcard::before, :root:has(.joe-hero) #retro .prose::before { translate: 9px 10px; background: var(--joe-dots), linear-gradient(160deg, var(--joe-pink), var(--joe-hot)); transition: translate .25s cubic-bezier(.2, .8, .2, 1); }
+:root:has(.joe-hero) #work .fcard::after, :root:has(.joe-hero) #retro .prose::after { background: radial-gradient(circle, rgba(255, 255, 255, .045) 27%, transparent 31%) 0 0 / 9px 9px, linear-gradient(165deg, #241c2d, var(--joe-ink) 46%); }
+:root:has(.joe-hero) #work .fcard:hover { translate: -4px -5px; }
+:root:has(.joe-hero) #work .fcard:hover::before { translate: 17px 19px; }
+:root:has(.joe-hero) #work .fcard .txt { padding-right: 38px; }
+:root:has(.joe-hero) #work .fcard h3 { font-weight: 800; }
+/* HUD 의 체력 바 */
+:root:has(.joe-hero) #work .fcard h3::after, :root:has(.joe-hero) .feat h3::after {
+  content: ""; display: block; width: min(100%, 300px); height: 11px; margin: 12px 0 4px; border: 2px solid var(--joe-wine);
+  background: radial-gradient(circle, rgba(255, 255, 255, .34) 27%, transparent 31%) 0 0 / 6px 6px, linear-gradient(90deg, var(--joe-hot), var(--joe-pink));
+  clip-path: polygon(0 26%, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+:root:has(.joe-hero) #work .fcard .media { margin-right: 36px; box-shadow: 0 0 0 2px #000, 0 0 0 3px rgba(255, 255, 255, .16); }
+
+/* ── 영상 ─────────────────────────────────────────── */
+:root:has(.joe-hero) .film { background: radial-gradient(circle, rgba(255, 255, 255, .05) 27%, transparent 31%) 0 0 / 9px 9px, var(--joe-ink); padding-bottom: clamp(84px, 9vw, 140px); }
+:root:has(.joe-hero) .frame { isolation: isolate; background: none; box-shadow: none; }
+:root:has(.joe-hero) .frame::before, :root:has(.joe-hero) .frame::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(0 14px, 100% 0, calc(100% - 12px) 100%, 8px calc(100% - 8px)); }
+:root:has(.joe-hero) .frame::before { inset: -14px -24px -26px -8px; background: var(--joe-dots), linear-gradient(160deg, var(--joe-pink), var(--joe-hot)); }
+:root:has(.joe-hero) .frame::after { inset: -16px -14px -14px -14px; background: #000; }
+
+/* ── 핵심 설계, 검증, 회고: 분홍 망점이 찍힌 만화 지면 ── */
+:root:has(.joe-hero) :is(#features, #verify, #retro) {
+  --bg: #fffaf0; --fg: var(--joe-ink); --sub: #5b4f64; --line: rgba(22, 18, 27, .2);
+  background: radial-gradient(46cqi 48% at 100% 52%, rgba(255, 250, 240, .15), #fffaf0), radial-gradient(circle, rgba(255, 75, 158, .5) 30%, transparent 34%) 0 0 / 14px 14px, #fffaf0;
+}
+:root:has(.joe-hero) #work { padding-bottom: calc(clamp(56px, 8vw, var(--sec-pb-max)) + 5cqi); }
+/* 하늘색 구역을 비스듬히 자르며 시작한다 */
+:root:has(.joe-hero) #features::before, :root:has(.joe-hero) #features::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); }
+:root:has(.joe-hero) #features::before { height: calc(4cqi + 14px); background: var(--joe-dots), linear-gradient(90deg, var(--joe-hot), var(--joe-pink)); clip-path: polygon(0 calc(100% - 14px), 100% 0, 100% 100%, 0 100%); }
+:root:has(.joe-hero) #features::after { height: 4cqi; background: #fffaf0; clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+:root:has(.joe-hero) .feat { border-top: 4px solid var(--joe-ink); }
+:root:has(.joe-hero) .feat h3 { font-weight: 800; }
+:root:has(.joe-hero) .feat dt { width: fit-content; padding: 3px 20px 3px 10px; color: #fff; background: var(--joe-hot); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+:root:has(.joe-hero) .feat dd { margin-top: 8px; }
+:root:has(.joe-hero) .feat .media { box-shadow: 0 0 0 3px var(--joe-ink), 12px 13px 0 3px var(--joe-hot); }
+:root:has(.joe-hero) .feat .code { margin-top: 14px; }
+:root:has(.joe-hero) .code summary { width: fit-content; padding: 8px 26px 8px 14px; color: var(--joe-cream); background: var(--joe-ink); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+:root:has(.joe-hero) .code summary:hover { background: var(--joe-hot); }
+:root:has(.joe-hero) .code pre { background-color: var(--joe-ink) !important; }
+:root:has(.joe-hero) :is(.prose, .feat dd) li::marker { color: var(--joe-hot); }
+:root:has(.joe-hero) #retro .prose { position: relative; padding: 26px 54px 34px 30px; color: #fff; }
+:root:has(.joe-hero) #retro .prose li::marker { color: var(--joe-pink); }
+
+/* ── 맺음, 버튼, 떠 있는 메뉴 ─────────────────────── */
+:root:has(.joe-hero) .closing { background: radial-gradient(circle, rgba(255, 255, 255, .05) 27%, transparent 31%) 0 0 / 9px 9px, var(--joe-ink); }
+:root:has(.joe-hero) .closing::before {
+  inset: 0; height: auto; opacity: .55; background: radial-gradient(circle, var(--joe-hot) 32%, transparent 36%) 50% 100% / 16px 16px;
+  -webkit-mask-image: linear-gradient(transparent 58%, #000 130%); mask-image: linear-gradient(transparent 58%, #000 130%);
+}
+:root:has(.joe-hero) .closing .btn { border: 0; padding-right: 38px; background: rgba(255, 255, 255, .16); color: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+:root:has(.joe-hero) .closing .btn.solid, :root:has(.joe-hero) .closing .btn:hover { color: #fff; background: var(--joe-dots), linear-gradient(100deg, #b50d47, var(--joe-hot)); }
+:root:has(.joe-hero) .closing .btn.solid:hover { filter: brightness(1.14); }
+:root:has(.joe-hero) .pill.here::before { background: var(--joe-pink); }
+:root:has(.joe-hero) .pill.sub a[aria-current="true"] { color: #fff; background: linear-gradient(160deg, var(--joe-hot), #b50d47); }
+:root:has(.joe-hero) .ph { background: var(--joe-dots), linear-gradient(160deg, #3a1230, var(--joe-ink)); }
+
+@media (max-width: 600px) {
+  :root:has(.joe-hero) .frame::before { inset: -10px -12px -16px -4px; }
+  :root:has(.joe-hero) .frame::after { inset: -10px -7px -8px; }
+  :root:has(.joe-hero) .feat .media { box-shadow: 0 0 0 3px var(--joe-ink), 7px 9px 0 3px var(--joe-hot); }
+  :root:has(.joe-hero) #retro .prose { padding: 20px 30px 26px 18px; }
+}
+
+/* ── 움직임 ───────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .joe-art .swing { animation: joe-swing .62s .12s cubic-bezier(.55, .05, .3, 1) both; }
+  .joe-art .swing.thin { animation-delay: .17s; }
+  .joe-art .panel { animation: joe-slide .42s .4s cubic-bezier(.2, .9, .25, 1) both; }
+  .joe-art .edge { animation: joe-slide .42s .32s cubic-bezier(.2, .9, .25, 1) both; }
+  .joe-art .pic { animation: joe-shake .34s .74s linear both; }
+  .joe-logo { animation: joe-slam .3s .56s cubic-bezier(.5, 0, .9, .5) both, joe-split .36s .84s steps(4) both; }
+  .joe-hero .eyebrow, .joe-hero .lede, .joe-hero .fields, .joe-hero .btn { animation: joe-in .4s .82s cubic-bezier(.2, .8, .2, 1) both; }
+  .joe-hero .fields { animation-delay: .9s; }
+  .joe-hero .btn { animation-delay: .98s; }
+  @supports (animation-timeline: view()) {
+    .joe-strap { view-timeline: --joe-strap; }
+    .joe-strap .run { animation: joe-belt linear both; animation-timeline: view(); }
+    :root:has(.joe-hero) #work .fcard h3::after, :root:has(.joe-hero) .feat h3::after { animation: joe-hp linear both; animation-timeline: view(); animation-range: entry 40% cover 36%; transform-origin: 0 50%; }
+  }
+}
+@keyframes joe-swing { 0% { opacity: 0; rotate: -150deg; } 18% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; rotate: 96deg; } }
+@keyframes joe-slide { from { transform: translateX(-64cqi); } to { transform: none; } }
+@keyframes joe-slam { from { opacity: 0; transform: scale(2.1) rotate(-5deg); } 40% { opacity: 1; } to { transform: none; } }
+@keyframes joe-split { 0% { filter: drop-shadow(14px 0 0 var(--joe-hot)) drop-shadow(-14px 0 0 var(--joe-cyan)); } 100% { filter: none; } }
+@keyframes joe-shake { 0% { transform: translate(0, 0); } 15% { transform: translate(-9px, 11px); } 35% { transform: translate(7px, -7px); } 55% { transform: translate(-5px, 4px); } 78% { transform: translate(3px, -2px); } 100% { transform: none; } }
+@keyframes joe-in { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
+@keyframes joe-belt { from { transform: translateX(-26%); } to { transform: translateX(0); } }
+@keyframes joe-hp { from { transform: scaleX(.12); } to { transform: none; } }
