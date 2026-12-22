@@ -1,0 +1,140 @@
+---
+// 맨 위 그림에서 나온 붉은 실이 페이지를 따라 내려가며 구역의 단자를 잇고 다음 프로젝트에서 끝난다.
+// 경로는 실제 배치를 재서 만들므로 스크립트가 없으면 나오지 않는다. 그때는 맨 위 그림의 실과 붉은 단자만 보인다.
+// "동작 줄이기"에서는 처음부터 다 그려진 모습으로 보인다.
+---
+<svg class="ari-line" aria-hidden="true"><path class="run" /><rect class="tip" /></svg>
+
+<script>
+  const svg = document.querySelector<SVGSVGElement>('.ari-line');
+  const main = svg?.closest('main');
+  const hero = main?.querySelector<HTMLElement>('.ari-hero');
+  if (svg && main && hero) {
+    const run = svg.querySelector<SVGPathElement>('.run')!;
+    const tip = svg.querySelector<SVGRectElement>('.tip')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const PIN = { w: 36, h: 21 };
+    type Stop = { el: HTMLElement; len: number };
+    let stops: Stop[] = [];
+    let table: Float32Array = new Float32Array(0); // 길이를 고르게 나눈 지점마다 그때까지 내려간 y
+    let total = 0, cur = 0, raf = 0, ready = false;
+
+    // 등장 애니메이션의 이동에 흔들리지 않게 화면 좌표 대신 배치 좌표를 쓴다
+    const place = (el: HTMLElement) => {
+      let x = 0, y = 0;
+      for (let n: HTMLElement | null = el; n && n !== main; n = n.offsetParent as HTMLElement | null) { x += n.offsetLeft; y += n.offsetTop; }
+      return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+    };
+
+    function build() {
+      const W = main!.clientWidth, H = main!.scrollHeight;
+      const stage = place(hero!.querySelector<HTMLElement>('.bg')!), top = stage.y + stage.h;
+      const art = hero!.querySelector<SVGSVGElement>('.ari-art')!;
+      const box = art.getBoundingClientRect();
+      const k = Math.min(box.width / 1920, box.height / 1080);
+      const thick = Math.max(4, 13.4 * k);
+      const work = main!.querySelector<HTMLElement>('.shead');
+      const left = work ? place(work).x : 20;
+      const side = left < 32 ? left / 2 : Math.max(left / 2, left - 56);
+      const L = side, R = W - side;
+
+      // 그림 속 실이 화면 아래로 빠져나가는 점과 방향에서 이어 받는다
+      let x = 953.4 * k, y = top;
+      const parts = [`M${x - 10} ${y - 9.7}L${x} ${y}`];
+      const marks: { el: HTMLElement; at: number }[] = [];
+      const curve = (x1: number, y1: number, x2: number, y2: number, x3: number, y3: number) => { parts.push(`C${x1} ${y1} ${x2} ${y2} ${x3} ${y3}`); x = x3; y = y3; };
+      const down = (to: number) => { if (to > y) { parts.push(`V${to}`); y = to; } };
+      const cross = (toX: number, to: number) => { const h = to - y; curve(x, y + h * 1.1, toX, to - h * 1.1, toX, to); };
+      const pin = (el: HTMLElement, cx: number, cy: number) => {
+        // 가까운 쪽 여백에서 단자로 들어간다
+        const from = Math.abs(cx - x), r = Math.min(120, Math.max(40, from * .3));
+        const s = cx > x ? 1 : -1;
+        down(cy - r);
+        curve(x, cy - r * .1, x + s * Math.min(from * .4, r), cy, cx, cy);
+        marks.push({ el, at: parts.length });
+      };
+      const leave = (toX: number) => {
+        const far = Math.abs(toX - x), r = Math.min(120, Math.max(36, far * .3)), s = toX > x ? 1 : -1;
+        curve(toX - s * Math.min(far * .4, r), y, toX, y + r * .1, toX, y + r);
+      };
+
+      const frame = main!.querySelector<HTMLElement>('.frame');
+      if (frame) {
+        const f = place(frame);
+        const t = Math.max(8, Math.min(180 * k, (R - x) * .8));
+        curve(x + t, y + t * .97, R, y + Math.max(t * 1.2, f.h * .12), R, Math.max(y + t * 3, Math.min(f.y + f.h * .5, y + W * .5)));
+        down(f.y + f.h);
+      } else curve(x + 20, y + 19, R, y + 40, R, y + 120);
+
+      main!.querySelectorAll<HTMLElement>('.shead').forEach((head) => {
+        const h = place(head);
+        const cy = h.y + parseFloat(getComputedStyle(head).paddingTop) + PIN.h / 2;
+        const fromRight = x > W / 2;
+        pin(head, h.x + PIN.w / 2, cy);
+        leave(fromRight ? L : R);
+        const arts = [...(head.parentElement?.querySelectorAll<HTMLElement>('.feat') ?? [])].map(place);
+        arts.slice(1).forEach((a, i) => {
+          const prev = arts[i], a0 = prev.y + prev.h + 6, a1 = a.y + (a.y - prev.y - prev.h) * .45;
+          down(a0);
+          cross(x > W / 2 ? L : R, a1);
+        });
+      });
+
+      const kicker = main!.querySelector<HTMLElement>('a.closing .kicker');
+      if (kicker) { const c = place(kicker); pin(kicker, W / 2, c.y + PIN.h / 2); }
+
+      svg!.style.setProperty('--ari-w', `${thick}px`);
+      const tw = thick * 3.1, th = thick * 1.8;
+      for (const [name, v] of Object.entries({ width: tw, height: th, x: -tw / 2, y: -th / 2, rx: th / 7 })) tip.setAttribute(name, String(v));
+      svg!.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      run.setAttribute('d', parts.join(''));
+      total = run.getTotalLength();
+      const n = Math.ceil(total / 20);
+      table = new Float32Array(n + 1);
+      for (let i = 0, m = 0; i <= n; i++) { m = Math.max(m, run.getPointAtLength((total * i) / n).y); table[i] = m; }
+      // 단자까지의 길이는 그 앞까지만 그린 경로로 잰다
+      const probe = run.cloneNode() as SVGPathElement;
+      stops = marks.map(({ el, at }) => { probe.setAttribute('d', parts.slice(0, at).join('')); return { el, len: probe.getTotalLength() }; });
+      run.style.strokeDasharray = `${total} ${total}`;
+      if (still.matches) cur = total;
+      paint();
+      kick();
+    }
+
+    const goal = () => {
+      if (still.matches) return total;
+      if (!ready) return 0;
+      // 맨 위에서는 화면 끝까지, 내려가는 동안에는 화면 아래쪽 1/5 위까지 그린다
+      const y = innerHeight * (1 - .22 * Math.min(1, scrollY / 400)) - main!.getBoundingClientRect().top;
+      let a = 0, b = table.length - 1;
+      while (a < b) { const m = (a + b) >> 1; if (table[m] < y) a = m + 1; else b = m; }
+      return table.length ? (total * a) / (table.length - 1) : 0;
+    };
+    function paint() {
+      run.style.strokeDashoffset = String(total - cur);
+      for (const s of stops) s.el.classList.toggle('lit', cur >= s.len - 8);
+      const p = run.getPointAtLength(cur);
+      tip.setAttribute('transform', `translate(${p.x} ${p.y})`);
+      const last = stops.at(-1);
+      tip.classList.toggle('on', cur > 30 && !(last && cur >= last.len - 8));
+    }
+    function step() {
+      raf = 0;
+      const to = goal(), d = to - cur;
+      cur = Math.abs(d) < .6 ? to : cur + d * .13;
+      paint();
+      if (cur !== to) kick();
+    }
+    const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+
+    document.documentElement.classList.add('ari-live');
+    // 맨 위 그림의 실이 다 그려진 뒤에 이어서 내려간다. 먼저 스크롤하면 바로 따라간다
+    const go = () => { if (!ready) { ready = true; kick(); } };
+    hero.querySelector('.thread')?.addEventListener('animationend', go, { once: true });
+    setTimeout(go, 2600);
+    addEventListener('scroll', () => { go(); kick(); }, { passive: true });
+    addEventListener('resize', kick, { passive: true });
+    new ResizeObserver(build).observe(main);
+    document.fonts?.ready.then(build);
+  }
+</script>

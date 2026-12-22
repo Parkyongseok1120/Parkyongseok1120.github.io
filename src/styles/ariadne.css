@@ -1,0 +1,164 @@
+/* Ariadne 상세 페이지 전용. 키 아트의 검정 바탕, 흰 동판화, 붉은 실에 맞춘다.
+   전부 .ari-hero 가 있는 페이지에서만 걸리므로 다른 페이지에는 영향이 없다. */
+
+:root:has(.ari-hero) {
+  --ari-red: #e10124;      /* 키 아트의 실 */
+  --ari-pin: #ff0140;      /* 로고의 단자 */
+  --ari-red-text: #ff5a74; /* 검정 위에 쓰는 작은 붉은 글자 */
+}
+:root:has(.ari-hero) ::selection { background: var(--ari-red); color: #fff; }
+:root:has(.ari-hero) main { position: relative; background: #090909; }
+
+/* ── 맨 위 화면 ───────────────────────────────────── */
+.hero.ari-hero {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  min-height: clamp(640px, 56.25cqi, min(100svh, 1040px));
+  padding: 104px max(var(--pad), calc((100cqi - var(--max-w)) / 4)) 56px 55cqi;
+  background: linear-gradient(125deg, #070707 0%, #0c0c0c 38%, #212121 100%);
+}
+.ari-hero .bg::after { display: none; }
+.ari-hero .eyebrow, .ari-hero .display, .ari-hero .lede, .ari-hero .fields { text-shadow: none; }
+/* 대표 이미지가 키 아트일 때는 조각으로 다시 그린 그림을 쓴다. 관리자 화면에서 다른 사진으로 바꾸면 그 사진이 나온다 */
+.ari-hero .bg .shot > img[src*="ariadne-title-en"] { display: none; }
+.ari-hero .bg:has(.shot > img:not([src*="ariadne-title-en"]), .shot > video, .shot > .ph) .ari-art { display: none; }
+.ari-art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+.ari-art .thread { fill: none; stroke: var(--ari-red); stroke-width: 13.4; }
+
+.ari-hero .eyebrow { font-size: 14px; margin-bottom: 26px; color: rgba(255, 255, 255, .72); }
+.ari-mark { width: clamp(104px, 10.2cqi, 190px); height: auto; margin: 0 auto clamp(20px, 2.2cqi, 38px); overflow: visible; }
+.ari-mark .half { fill: #fff; }
+.ari-mark .wire { fill: none; stroke: #ff1b3f; stroke-width: 6.7; }
+.ari-mark .pin { fill: var(--ari-pin); }
+.ari-hero .display { font-size: clamp(46px, 5.55cqi, 104px); }
+.ari-tag { margin-top: clamp(24px, 2.7cqi, 46px); font-size: clamp(12px, 1.03cqi, 20px); max-width: 100%; color: rgba(255, 255, 255, .74); }
+.ari-tag svg { max-width: 100%; height: auto; fill: currentColor; }
+.ari-hero .lede { margin-top: clamp(22px, 2.2cqi, 34px); color: #fff; }
+.ari-hero .fields {
+  margin-top: clamp(26px, 2.6cqi, 44px); width: min(100%, 34rem);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px;
+}
+.ari-hero .fields li:nth-child(n + 3) { grid-column: 1 / -1; }
+.ari-hero .fields li { padding: 11px 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .2); line-height: 1.5; }
+.ari-hero .fields b { color: rgba(255, 255, 255, .56); }
+
+@media (max-width: 900px) {
+  /* 제목 아래에 그림, 그 아래에 요약. 실은 그림 아래에서 오른쪽 여백을 따라 내려간다 */
+  .hero.ari-hero { --art: min(186cqi, 1060px); min-height: 0; padding: 112px var(--gutter) 40px; }
+  .hero.ari-hero .bg { position: relative; inset: auto; order: 1; align-self: stretch; height: calc(var(--art) * .5625 - 34px); margin: 0 calc(var(--gutter) * -1); }
+  .hero.ari-hero .fields { order: 2; margin-top: 28px; width: 100%; }
+  .ari-art { inset: auto auto 0 0; width: var(--art); height: auto; aspect-ratio: 16 / 9; }
+  .ari-hero .eyebrow { margin-bottom: 18px; }
+  .ari-mark { width: 96px; margin-bottom: 18px; }
+  .ari-tag { margin-top: 18px; }
+  .ari-hero .lede { margin-top: 18px; }
+  .ari-hero .display { font-size: clamp(40px, 13cqi, 84px); }
+  .ari-tag { font-size: clamp(10px, 2.75cqi, 16px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ari-art .thread { stroke-dasharray: 1 1; animation: ari-draw 2.3s .15s cubic-bezier(.6, .05, .25, 1) both; }
+  /* 동판화처럼 빗금이 굵어지며 그림이 된다 */
+  .ari-art .fig { animation: ari-engrave 1.3s linear both; }
+  .ari-art .cut { transform-origin: 0 0; animation: ari-cut 1.3s cubic-bezier(.3, .1, .3, 1) both; }
+  .ari-mark .half { animation: ari-half .8s .15s cubic-bezier(.2, .7, .2, 1) both; }
+  .ari-mark .half.b { animation-name: ari-half-b; }
+  .ari-mark .pin { transform-box: fill-box; transform-origin: center; animation: ari-pin .4s .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .ari-mark .pin.r { animation-delay: 1.15s; }
+  .ari-mark .wire { stroke-dasharray: 1 1; animation: ari-draw .7s .6s cubic-bezier(.5, 0, .3, 1) both; }
+  .ari-hero .ari-tag, .ari-hero .fields { animation: rise .7s .3s cubic-bezier(.2, .7, .2, 1) both; }
+}
+@keyframes ari-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ari-cut { from { transform: scaleY(0); } to { transform: scaleY(1.1); } }
+@keyframes ari-engrave { 0%, 99% { mask: url(#ari-engrave); } 100% { mask: none; } }
+@keyframes ari-half { from { opacity: 0; translate: -9px -9px; } }
+@keyframes ari-half-b { from { opacity: 0; translate: 9px 9px; } }
+@keyframes ari-pin { from { scale: 0; } }
+
+/* ── 페이지를 따라 내려가는 실 ────────────────────── */
+.ari-line { display: none; position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; overflow: hidden; }
+.ari-live .ari-line { display: block; }
+.ari-line .run { fill: none; stroke: var(--ari-red); stroke-width: var(--ari-w, 5px); stroke-linejoin: round; }
+.ari-line .tip { fill: var(--ari-pin); opacity: 0; transition: opacity .25s; }
+.ari-line .tip.on { opacity: 1; }
+/* 실은 구역 배경 위, 내용 아래로 지나간다 */
+:root:has(.ari-hero) main > .sec > *, :root:has(.ari-hero) main > a.closing > * { position: relative; z-index: 1; }
+
+/* ── 구역 ─────────────────────────────────────────── */
+:root:has(.ari-hero) main > .sec[data-tone] {
+  --bg: #0b0b0b;
+  --fg: #fff;
+  --sub: rgba(255, 255, 255, .72);
+  --line: rgba(255, 255, 255, .2);
+  --card: #0e0e0e;
+  --glass-rim-a: rgba(255, 255, 255, .5);
+  --glass-rim-b: rgba(225, 1, 36, .75);
+  --glass-glow: rgba(225, 1, 36, .2);
+  background: linear-gradient(125deg, #090909 0%, #0e0e0e 45%, #1e1e1e 100%);
+}
+/* 제목 위 단자. 실이 닿으면 붉게 켜진다 */
+:root:has(.ari-hero) .shead { row-gap: 22px; }
+:root:has(.ari-hero) .shead::before, :root:has(.ari-hero) a.closing .kicker::before {
+  content: ""; grid-column: 1 / -1; display: block; width: 36px; height: 21px; border-radius: 3px; background: var(--ari-pin);
+  transition: background .25s, scale .45s cubic-bezier(.3, 1.8, .5, 1);
+}
+:root:has(.ari-hero) a.closing .kicker::before { margin: 0 auto 24px; }
+.ari-live:has(.ari-hero) .shead:not(.lit)::before, .ari-live:has(.ari-hero) a.closing .kicker:not(.lit)::before { background: #3a3a3a; scale: .8; }
+
+/* ── 빈 사진·영상 자리: 키 아트의 옷 주름을 바탕으로 쓴다 ── */
+:root:has(.ari-hero) .ph {
+  background:
+    linear-gradient(rgba(9, 9, 9, .8), rgba(9, 9, 9, .8)),
+    url("/shots/ariadne-figure.webp") 30% 92% / 210% auto no-repeat, #0a0a0a;
+}
+:root:has(.ari-hero) .ph::before { display: none; }
+:root:has(.ari-hero) .ph span { background: #0a0a0a; border: 1px solid rgba(255, 255, 255, .34); border-left: 8px solid var(--ari-pin); }
+:root:has(.ari-hero) .frame { background: #0a0a0a; box-shadow: 0 0 0 1px rgba(255, 255, 255, .26); }
+
+/* ── 카드 ─────────────────────────────────────────── */
+:root:has(.ari-hero) .sec[data-tone] .fcard {
+  background: linear-gradient(150deg, rgba(16, 16, 16, .94), rgba(6, 6, 6, .96));
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, .5);
+}
+:root:has(.ari-hero) .sec[data-tone] .fcard::before {
+  background:
+    radial-gradient(360px circle at var(--mx) var(--my), rgba(255, 1, 64, calc(.95 * var(--glow))), transparent 62%),
+    linear-gradient(135deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, .14) 30%, rgba(255, 255, 255, .06) 70%, rgba(255, 255, 255, .26) 100%);
+}
+:root:has(.ari-hero) .sec[data-tone] .fcard::after {
+  background: radial-gradient(460px circle at var(--mx) var(--my), rgba(225, 1, 36, calc(.2 * var(--glow))), transparent 62%);
+}
+:root:has(.ari-hero) .sec[data-tone] .fcard .media { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
+:root:has(.ari-hero) .fcard h3 { position: relative; }
+:root:has(.ari-hero) .fcard h3::before {
+  content: ""; position: absolute; left: -28px; top: .28em; width: 12px; height: .9em; border-radius: 0 2px 2px 0; background: var(--ari-pin);
+  transition: width .3s cubic-bezier(.2, .8, .2, 1);
+}
+:root:has(.ari-hero) .fcard:hover h3::before { width: 20px; }
+@media (max-width: 600px) { :root:has(.ari-hero) .fcard h3::before { left: -18px; width: 9px; } :root:has(.ari-hero) .fcard:hover h3::before { width: 12px; } }
+
+/* ── 기능: 글 사이를 붉은 실이 가로지르므로 줄은 뺀다 ── */
+:root:has(.ari-hero) .feat { border-top: 0; }
+:root:has(.ari-hero) .feats { gap: clamp(52px, 6vw, 92px); }
+:root:has(.ari-hero) .feat dt { color: var(--ari-red-text); }
+:root:has(.ari-hero) .feat .media { box-shadow: 0 0 0 1px rgba(255, 255, 255, .2); }
+
+/* ── 긴 글과 표 ───────────────────────────────────── */
+:root:has(.ari-hero) .prose th { border-bottom: 2px solid var(--ari-red); }
+:root:has(.ari-hero) .prose tbody tr { transition: background .2s; }
+:root:has(.ari-hero) .prose tbody tr:hover { background: rgba(225, 1, 36, .14); }
+:root:has(.ari-hero) .prose li::marker, :root:has(.ari-hero) .fcard .md li::marker { color: var(--ari-pin); }
+
+/* ── 버튼과 떠 있는 메뉴 ──────────────────────────── */
+:root:has(.ari-hero) .btn:hover { background: var(--ari-red); border-color: var(--ari-red); color: #fff; }
+:root:has(.ari-hero) .pill.here::before { width: 15px; height: 9px; background: var(--ari-pin); }
+:root:has(.ari-hero) .pill.sub a[aria-current="true"] {
+  background: linear-gradient(160deg, rgba(255, 1, 64, .82), rgba(180, 0, 30, .72));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), 0 3px 10px rgba(0, 0, 0, .3);
+}
+
+/* ── 다음 프로젝트와 맺음 ─────────────────────────── */
+:root:has(.ari-hero) .closing { background: linear-gradient(125deg, #070707 0%, #0c0c0c 45%, #1a1a1a 100%); }
+:root:has(.ari-hero) .closing::before { display: none; }
+:root:has(.ari-hero) a.closing .display { transition: color .25s; }
+:root:has(.ari-hero) a.closing:hover .display { color: var(--ari-pin); }

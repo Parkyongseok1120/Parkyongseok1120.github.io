@@ -13,7 +13,7 @@ from fontTools.pens.transformPen import TransformPen
 
 OUT = Path(__file__).resolve().parent.parent / 'public' / 'shots'
 # 사이트의 짙은 구역(--dark1)과 유리 카드에 맞춘 색
-INK, SUB, LINE, LABEL = '#FFFFFF', '#C6CDE2', '#8FA6E6', '#B9C8FF'
+INK, SUB, LINE, LABEL, BAR = '#FFFFFF', '#C6CDE2', '#8FA6E6', '#B9C8FF', '#fff'
 KIND = {  # 채움, 채움 투명도, 테두리, 테두리 투명도, 두께. 상자는 모두 반투명 검정이고 종류는 테두리로만 구분한다
     'n': ('#000000', .45, '#FFFFFF', .28, 2),
     'm': ('#000000', .45, '#FFFFFF', .85, 3),
@@ -30,6 +30,11 @@ BG = '''<defs>
 <radialGradient id="g2" cx="1" cy="1" r=".7"><stop offset="0" stop-color="#7A28C8" stop-opacity=".5"/><stop offset="1" stop-color="#7A28C8" stop-opacity="0"/></radialGradient>
 </defs>
 <rect width="1600" height="900" fill="url(#bg)"/><rect width="1600" height="900" fill="url(#g1)"/><rect width="1600" height="900" fill="url(#g2)"/>'''
+# Ariadne 는 키 아트에 맞춰 검정 바탕, 흰 글자, 붉은 선으로 그린다(src/styles/ariadne.css 와 같은 색)
+ARIADNE = ('#FFFFFF', '#C4C4C4', '#FF1B3F', '#FF7088', '#FF0140', '''<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A0A0A"/><stop offset=".45" stop-color="#101010"/><stop offset="1" stop-color="#262626"/></linearGradient>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>''')
 
 
 def font(name):
@@ -109,7 +114,7 @@ class Fig:
         else:
             self.front.append(f'<rect x="{num(x)}" y="{num(y)}" width="{w}" height="{num(h)}" {style}/>')
             if kind == 'm':
-                self.front.append(f'<rect x="{num(x)}" y="{num(y)}" width="8" height="{num(h)}" fill="#fff"/>')
+                self.front.append(f'<rect x="{num(x)}" y="{num(y)}" width="8" height="{num(h)}" fill="{BAR}"/>')
         top = y + (h - self.height(ls)) / 2
         c = kind == 'd'
         tx = cx if c else x + PAD
@@ -413,12 +418,16 @@ if __name__ == '__main__':
     for name, (title, rows, edges, frames) in D.items():
         base = TS, DS, LH, PAD, VP
         TS, DS, LH, PAD, VP = SIZE.get(name, base)
+        colors = INK, SUB, LINE, LABEL, BAR, BG
+        if name.startswith('flow-ariadne-'):
+            INK, SUB, LINE, LABEL, BAR, BG = ARIADNE
         f = Fig(name, title)
         f.rows(rows, frames)
         for e in edges:
             f.edge(*e)
         f.save()
         TS, DS, LH, PAD, VP = base
+        INK, SUB, LINE, LABEL, BAR, BG = colors
     sequence()
     prompt()
     print(len(D) + 2, '개')

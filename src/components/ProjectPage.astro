@@ -6,6 +6,10 @@ import Base from '../layouts/Base.astro';
 import DisplayTitle from './DisplayTitle.astro';
 import ScreenFrame from './ScreenFrame.astro';
 import Shot from './Shot.astro';
+import AriadneArt from './AriadneArt.astro';
+import AriadneMark from './AriadneMark.astro';
+import AriadneThread from './AriadneThread.astro';
+import '../styles/ariadne.css';
 import { L, e, eImg, md } from '../lib/site';
 import { projectUrl, type Project } from '../lib/content';
 
@@ -17,6 +21,9 @@ const E = (path: string, kind?: 'display' | 'md') => e(doc, path, kind);
 const groupKey = { game: 'groupGame', ai: 'groupAi', research: 'groupResearch' }[d.group] as 'groupGame';
 // YouTube 는 주소를 넣어도 되고 영상 ID 만 넣어도 된다
 const videoId = d.video.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/)?.[1] ?? d.video.trim();
+// Ariadne 는 키 아트(검정 바탕, 동판화 인물, 붉은 실)에 맞춘 전용 모습으로 낸다. 스타일은 src/styles/ariadne.css
+const ari = entry.id === 'ariadne';
+const light = ari ? 'black' : 'light';
 const hasSplit = !!(d.aiSplit.delegated || d.aiSplit.mine || d.aiSplit.checked);
 
 const anchors = [
@@ -37,10 +44,15 @@ const split = [
 const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
 ---
 <Base title={d.title} description={d.summary} pageName={d.title} anchors={anchors}>
-  <section class="hero short">
-    <div class="bg"><Shot src={d.cover} label={`${d.title} 대표 캡처 자리`} hue={d.hue} eager edit={eImg(doc, 'cover')} /></div>
+  <section class:list={['hero short', { 'ari-hero': ari }]}>
+    <div class="bg">
+      <Shot src={d.cover} label={`${d.title} 대표 캡처 자리`} hue={d.hue} eager={!ari} edit={eImg(doc, 'cover')} />
+      {ari && <AriadneArt />}
+    </div>
     <p class="eyebrow" {...e('site', `labels.${groupKey}`)}>{L[groupKey]}</p>
+    {ari && <AriadneMark part="logo" />}
     <DisplayTitle as="h1" text={d.title} edit={E('title', 'display')} />
+    {ari && <AriadneMark part="tagline" />}
     <p class="lede" {...E('summary')}>{d.summary}</p>
     <ul class="fields">
       <li><b>{L.period}</b><span {...E('period')}>{d.period}</span></li>
@@ -78,7 +90,7 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
   )}
 
   {d.features.length > 0 && (
-    <section class="sec" data-tone="light" id="features">
+    <section class="sec" data-tone={light} id="features">
       <div class="shead"><h2 class="reveal" {...e('site', 'labels.features')}>{L.features}</h2></div>
       <div class="feats">
         {d.features.map((f, i) => (
@@ -113,7 +125,7 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
   )}
 
   {d.verify && (
-    <section class="sec" data-tone="light" id="verify">
+    <section class="sec" data-tone={light} id="verify">
       <div class="shead"><h2 class="reveal" {...e('site', 'labels.verify')}>{L.verify}</h2></div>
       <article class="prose" style="padding-top:0; margin-left:0" set:html={md(d.verify)} {...E('verify', 'md')} />
     </section>
@@ -136,7 +148,7 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
   )}
 
   {d.retro && (
-    <section class="sec" data-tone="light" id="retro">
+    <section class="sec" data-tone={light} id="retro">
       <div class="shead"><h2 class="reveal" {...e('site', 'labels.retro')}>{L.retro}</h2></div>
       <article class="prose" style="padding-top:0; margin-left:0" set:html={md(d.retro)} {...E('retro', 'md')} />
     </section>
@@ -148,6 +160,7 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
       <DisplayTitle as="p" text={next.data.title} edit={e(`project/${next.id}`, 'title', 'display')} />
     </a>
   )}
+  {ari && <AriadneThread />}
 </Base>
 
 <script>
