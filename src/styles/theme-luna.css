@@ -69,11 +69,15 @@
   --bg: #0a0c1a; --glass-rim-a: rgba(111, 233, 245, .7); --glass-rim-b: rgba(170, 130, 255, .5); --glass-glow: rgba(74, 214, 232, .16);
   background: #0a0c1a;
 }
-.luna-scene .sky { inset: 0; background: linear-gradient(180deg, #0c0b18 0%, #141a33 46%, #27488f 82%, #4f97d6 100%); }
-.luna-scene img { position: absolute; left: -4%; width: 108%; max-width: none; height: auto; image-rendering: auto; }
-.luna-scene .c1 { bottom: 24%; opacity: .75; }
-.luna-scene .c2 { bottom: 14%; opacity: .7; }
-.luna-scene .c3 { bottom: 4%; }
+/* 건물 그림은 밑동이 층마다 다른 높이에서 잘려 있다. 그래서 층마다 아래를 흐려 없애고, 그 앞에 안개(.fog)를 깔아 바닥까지 잇는다. */
+.luna-scene .stage { --w: max(108%, 130vh); }
+.luna-scene .sky { inset: 0; background: linear-gradient(180deg, #0c0b18 0%, #141a33 46%, #234079 72%, #14234a 100%); }
+.luna-scene img { position: absolute; left: calc(50% - var(--w) / 2); width: var(--w); max-width: none; height: auto; image-rendering: auto; }
+.luna-scene :is(.c1, .c2, .c3) { -webkit-mask-image: linear-gradient(#000 var(--cut), transparent var(--end)); mask-image: linear-gradient(#000 var(--cut), transparent var(--end)); }
+.luna-scene .c1 { bottom: 22%; opacity: .75; --cut: 40%; --end: 78%; }
+.luna-scene .c2 { bottom: 10%; opacity: .85; --cut: 62%; --end: 98%; }
+.luna-scene .c3 { bottom: 1%; --cut: 66%; --end: 79%; }
+.luna-scene .fog { inset: auto 0 0; height: 34%; background: linear-gradient(transparent, rgba(24, 46, 96, .34) 38%, #10204a 76%, #0a1230); }
 .luna-scene .c4 { bottom: -2px; }
 .luna-scene .shade { inset: 0; background: linear-gradient(180deg, rgba(8, 10, 22, .5), rgba(8, 10, 22, .12) 50%, rgba(8, 10, 22, .55)); }
 /* 천장의 호박색 등 */

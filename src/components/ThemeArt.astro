@@ -37,7 +37,8 @@ const key = `${theme}-${part}`;
 {key === 'luna-scene' && (
   <div class="scene luna-scene" aria-hidden="true"><div class="stage">
     <i class="sky" />
-    {[1, 2, 3, 4].map((n) => <img class={`c${n}`} src={`/shots/theme-luna-city-${n}.webp`} alt="" loading="lazy" decoding="async" />)}
+    {/* 크기를 적어 두지 않으면 맨 앞 층(4)은 높이가 0 이라 늦게 불러오기가 끝내 시작되지 않는다 */}
+    {[412, 403, 375, 216].map((h, i) => <>{i === 3 && <i class="fog" />}<img class={`c${i + 1}`} src={`/shots/theme-luna-city-${i + 1}.webp`} width="1920" height={h} alt="" loading="lazy" decoding="async" /></>)}
     <i class="shade" />
   </div></div>
 )}

@@ -362,6 +362,12 @@ async function openMap(sel, title = true) {
   await loadTitles('_'); setView('map'); mapSel = sel; mark('ch', sel);
   if (title) { document.title = '지도, Visual GameMath'; $('#pick').textContent = '지도'; }
   drawMap($('#mapsvg'), { CH, GROUPS, EDGES, byId, sel, state, pick: id => openMap(mapSel === id ? null : id, false), open: go });
+  // 지도가 칸보다 크면(휴대폰) 고른 장이 보이게 옮긴다. 처음 열 때는 1장을 가운데에 둔다.
+  const v = $('.mapv'), n = (sel || title) && $(`#mapsvg [data-id="${sel ?? CH[0].id}"]`);
+  if (n && v.scrollWidth > v.clientWidth) {
+    const a = n.getBoundingClientRect(), b = v.getBoundingClientRect();
+    if (title || a.left < b.left || a.right > b.right || a.top < b.top || a.bottom > b.bottom) v.scrollBy({ left: (a.left + a.right - b.left - b.right) / 2, top: (a.top + a.bottom - b.top - b.bottom) / 2, behavior: title || reduce.matches ? 'auto' : 'smooth' });
+  }
   const link = (id, t) => `<button class="lk" data-map="${id}"><b>${byId[id].n}장 ${byId[id].short}</b><span>${ref(t)}</span></button>`;
   const c = byId[sel]; $('#ptabs').innerHTML = '';
   $('#pbody').innerHTML = c ? `<div><h2 class="mt">${c.n}장 ${c.title}</h2><p>${ref(c.lead)}</p><div class="btns"><button class="btn pri" data-go="${sel}">이 장 열기</button></div>

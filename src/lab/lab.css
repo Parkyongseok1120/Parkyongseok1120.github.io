@@ -326,7 +326,8 @@ code { font: inherit; }
   .go { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; } .go .cnt { margin: 0; justify-self: start; } .go:has(.cnt) { grid-template-columns: auto 1fr 1fr; gap: 10px; }
   .btn { padding: 0 10px; min-height: 44px; }
   body[data-v="map"] { grid-template: "top" 52px "view" minmax(0, 1fr) "panel" 38% / minmax(0, 1fr); }
-  body[data-v="map"] .mapv { grid-area: view; }
+  body[data-v="map"] .mapv { grid-area: view; overscroll-behavior: contain; }
+  .mapv svg { width: 880px; height: auto; } /* 화면에 맞춰 줄이지 않고 글자를 읽을 크기로 그린 뒤 밀어서 본다 */
   body[data-v="exam"] .examv { grid-area: 2 / 1 / 5 / 2; display: block; }
   .exq { padding: 22px 16px 34px; } .exq h2 { font-size: 32px; } .exr { padding: 22px 16px 40px; border: 0; border-top: 1px solid var(--line); }
   [data-theme="pixel"] body { padding: 0; gap: 0; }
