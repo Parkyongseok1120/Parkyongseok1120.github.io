@@ -10,7 +10,7 @@
   "status": "개발 중단 (2026.09)",
   "awards": "",
   "repo": "https://github.com/True-Sync/Project_MJS",
-  "video": "",
+  "video": "https://youtu.be/S6fqM10R_Eo?si=U5-Qnvgu4EThI4Jf",
   "cover": "/shots/mjs-2-l266.webp",
   "clip": "",
   "clipPoster": "",
@@ -19,7 +19,7 @@
     {
       "title": "단일 소유권 기반 컷신 디렉터",
       "desc": "UWorldSubsystem 기반 디렉터가 재생 상태를 단독 소유하고, 참가자 통지와 종료 후 동작은 별도 코디네이터 및 실행기로 분리해 자연 종료, 중단, 교체가 모두 하나의 종료 경로를 타게 했습니다.",
-      "image": ""
+      "image": "/shots/mjs-mjs-cinematic-director-ro2x.webp"
     },
     {
       "title": "핸들 기반 중첩 입력 잠금",
