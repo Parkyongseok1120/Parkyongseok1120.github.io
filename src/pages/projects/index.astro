@@ -1,7 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import ProjectCard from '../../components/ProjectCard.astro';
+import ProjectBand from '../../components/ProjectBand.astro';
+import ColorBar from '../../components/ColorBar.astro';
 import { L, e } from '../../lib/site';
 import { getProjects, getPage } from '../../lib/content';
 
@@ -12,14 +13,13 @@ const groups = [
   { key: 'groupAi' as const, list: await getProjects('ai') },
 ].filter((g) => g.list.length > 0);
 ---
-<Base title={page.title} pageName={page.title}>
+<Base title={page.title} pageName={page.title} shell="projects">
   <PageHero id="projects" page={page} hue={18} />
+  <ColorBar projects={groups.flatMap((g) => g.list)} links="anchor" />
   {groups.map((g) => (
-    <section class="sec" data-tone="light">
-      <div class="shead"><h2 {...e('site', `labels.${g.key}`)}>{L[g.key]}</h2></div>
-      <div class="fgrid">
-        {g.list.map((p) => <ProjectCard p={p} style="width:auto" />)}
-      </div>
+    <section class="bands" data-tone="black">
+      <h2 class="glabel" {...e('site', `labels.${g.key}`)}>{L[g.key]}</h2>
+      {g.list.map((p) => <ProjectBand p={p} />)}
     </section>
   ))}
 </Base>

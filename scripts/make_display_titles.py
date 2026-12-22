@@ -78,6 +78,7 @@ def wanted():
     out.append(("Light", site.get("labels", {}).get("closing", "")))
     hero = home.get("hero", {})
     out += [("Light", hero.get("title", "")), ("Light", hero.get("titleNarrow", ""))]
+    out.append(("Regular", home.get("intro", {}).get("title", "")))
     for d in ("pages", "projects"):
         for p in sorted(glob.glob(os.path.join(ROOT, "src", "content", d, "*.json"))):
             title = read(p).get("title", "")

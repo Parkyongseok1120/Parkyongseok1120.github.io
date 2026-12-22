@@ -7,10 +7,12 @@ import PostCover from '../components/PostCover.astro';
 import ScreenFrame from '../components/ScreenFrame.astro';
 import Shot from '../components/Shot.astro';
 import Rail from '../components/Rail.astro';
-import FeatureCards from '../components/FeatureCards.astro';
-import ProjectCard from '../components/ProjectCard.astro';
+import ColorBar from '../components/ColorBar.astro';
+import SelectScreen from '../components/SelectScreen.astro';
+import ThemeFrame from '../components/ThemeFrame.astro';
 import { site, home, L, e, eImg, md, isVideo } from '../lib/site';
-import { getProjects, getPosts, fmtDate } from '../lib/content';
+import { getProjects, getPosts, fmtDate, projectUrl } from '../lib/content';
+import { colorOf, colorIn } from '../lib/theme';
 
 const projects = await getProjects();
 const byId = Object.fromEntries(projects.map((p) => [p.id, p]));
@@ -27,7 +29,7 @@ const anchors = [
   { id: 'posts', label: home.posts.label },
 ].filter((a) => a.label);
 ---
-<Base pageName={site.name} anchors={anchors}>
+<Base pageName={site.name} anchors={anchors} shell="home">
   <!-- 1. 히어로 + 2. 화면 틀 -->
   <section class={`hero${hasHeroClip ? '' : ' full'}`}>
     <div class="bg">
@@ -47,18 +49,19 @@ const anchors = [
       </button>
     )}
   </section>
+  <ColorBar projects={projects} />
 
   <!-- 소개 띠: 누구인지 첫 스크롤에 보이게 -->
   <section class="sec intro" data-tone="black" id="intro">
     <div class="intro-grid">
       <div class="who reveal">
-        <h2 {...H('intro.title')}>{home.intro.title}</h2>
+        <DisplayTitle as="h2" weight="Regular" text={home.intro.title} edit={H('intro.title', 'display')} />
         {home.intro.role && <p class="role" {...H('intro.role')}>{home.intro.role}</p>}
       </div>
       <div class="facts reveal late">
         <dl>
           {home.intro.facts.map((f, i) => (
-            <div class="row">
+            <div class="row" data-p={colorIn(f.body, projects) || undefined}>
               <dt {...H(`intro.facts.${i}.title`)}>{f.title}</dt>
               <dd {...H(`intro.facts.${i}.body`)}>{f.body}</dd>
             </div>
@@ -72,33 +75,41 @@ const anchors = [
   </section>
 
   <!-- 3. 프로젝트 -->
-  <section class="sec" data-tone="light" id="projects">
+  <section class="sec selsec" data-tone="black" id="projects">
     <div class="shead">
       <h2 class="reveal" {...H('projects.title')}>{home.projects.title}</h2>
       <div class="side end reveal late"><a class="btn" href="/projects/" {...H('projects.button')}>{home.projects.button}</a></div>
     </div>
-    <Rail marquee>
-      {projects.map((p) => <ProjectCard p={p} />)}
-    </Rail>
+    <SelectScreen projects={projects} />
   </section>
 
-  <!-- 4. 강점 -->
-  <section class="sec" data-tone="dark1" id="strengths">
-    <div class="shead">
-      <h2 class="reveal" {...H('strengths.title')}>{home.strengths.title}</h2>
-      <div class="side end reveal late"><a class="btn" href="/projects/" {...H('strengths.button')}>{home.strengths.button}</a></div>
-    </div>
-    <FeatureCards cards={home.strengths.cards} doc="home" base="strengths.cards" byId={byId} />
-  </section>
-
-  <!-- 5. AI -->
-  <section class="sec" data-tone="dark2" id="ai">
-    <div class="shead">
-      <h2 class="reveal" {...H('ai.title')}>{home.ai.title}</h2>
-      <div class="side end reveal late"><a class="btn" href="/ai/" {...H('ai.button')}>{home.ai.button}</a></div>
-    </div>
-    <FeatureCards cards={home.ai.cards} doc="home" base="ai.cards" byId={byId} />
-  </section>
+  <!-- 4. 강점 / 5. AI -->
+  {[
+    { key: 'strengths', tone: 'dark1', href: '/projects/', part: home.strengths },
+    { key: 'ai', tone: 'dark2', href: '/ai/', part: home.ai },
+  ].map(({ key, tone, href, part }) => (
+    <section class="sec" data-tone={tone} id={key}>
+      <div class="shead">
+        <h2 class="reveal" {...H(`${key}.title`)}>{part.title}</h2>
+        <div class="side end reveal late"><a class="btn" href={href} {...H(`${key}.button`)}>{part.button}</a></div>
+      </div>
+      <div class="works">
+        {part.cards.map((card, i) => {
+          const pr = byId[card.project]; const k = pr ? colorOf(pr.id) : '';
+          return (
+            <a class="work reveal" data-p={k || undefined} href={pr ? projectUrl(pr) : href}>
+              <ThemeFrame k={k} src={card.image} name={pr?.data.title} label={`${card.title} 사진 및 클립 자리`} hue={pr?.data.hue} edit={eImg('home', `${key}.cards.${i}.image`)} />
+              <div class="wtxt">
+                {pr && <p class="wname">{pr.data.title}</p>}
+                <h3 {...H(`${key}.cards.${i}.title`)}>{card.title}</h3>
+                <p {...H(`${key}.cards.${i}.desc`)}>{card.desc}</p>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  ))}
 
   <!-- 6. 최근 글 -->
   <section class="sec" data-tone="black" id="posts">
@@ -125,14 +136,14 @@ const anchors = [
 
   <!-- 7. 소개 -->
   <section class="sec" data-tone="black" id="about">
-    {home.about.items.map((it, i) => (
-      <details class="acc">
-        <summary><span {...H(`about.items.${i}.title`)}>{it.title}</span></summary>
-        <div class="body">
-          <div set:html={md(it.body)} {...H(`about.items.${i}.body`, 'md')} />
-          <p><a href="/about/" {...H('about.button')}>{home.about.button}</a></p>
+    <div class="notes">
+      {home.about.items.map((it, i) => (
+        <div class="note-box">
+          <h3 {...H(`about.items.${i}.title`)}>{it.title}</h3>
+          <div class="body" set:html={md(it.body)} {...H(`about.items.${i}.body`, 'md')} />
         </div>
-      </details>
-    ))}
+      ))}
+    </div>
+    <p class="more"><a class="btn" href="/about/" {...H('about.button')}>{home.about.button}</a></p>
   </section>
 </Base>

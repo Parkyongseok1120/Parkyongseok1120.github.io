@@ -1,0 +1,40 @@
+---
+// 프로젝트 목록의 한 줄. 상세 페이지 맨 아래의 다음 프로젝트 띠와 같은 그림, 로고, 색을 쓴다(src/styles/next-project.css).
+import DisplayTitle from './DisplayTitle.astro';
+import Shot from './Shot.astro';
+import ThemeArt from './ThemeArt.astro';
+import AriadneArt from './AriadneArt.astro';
+import AriadneMark from './AriadneMark.astro';
+import '../styles/theme-joe.css';
+import '../styles/theme-mjs.css';
+import '../styles/theme-luna.css';
+import '../styles/theme-agent.css';
+import '../styles/ariadne.css';
+import '../styles/next-project.css';
+import { e, eImg } from '../lib/site';
+import { projectUrl, type Project } from '../lib/content';
+import { colorOf, heroTitleOf } from '../lib/theme';
+interface Props { p: Project }
+const { p } = Astro.props;
+const d = p.data; const doc = `project/${p.id}`; const k = colorOf(p.id);
+const BAKED: Record<string, string> = { joe: 'joe-1-cfe5', mjs: 'mjs-2-l266', luna: 'luna-7f794997', agent: 'ue-local-llm-agent-617501437', ari: 'ariadne-title-en' };
+const baked = !!k && d.cover.includes(BAKED[k]);
+const plain = { joe: '/shots/theme-joe-art.webp', luna: '/shots/theme-luna-street.webp', mjs: d.cover }[k as string];
+const facts = [['period', d.period], ['team', d.team], ['role', d.role], ['stack', d.stack]].filter(([, v]) => v);
+---
+<a class:list={['np', 'band', k && `np-${k}`, baked && 'baked']} id={p.id} href={projectUrl(p)}>
+  <div class="np-art" aria-hidden="true">
+    {baked && k === 'ari' && <AriadneArt />}
+    {baked && plain && <img class="pic" src={plain} alt="" loading="lazy" decoding="async" />}
+    {!baked && <Shot src={d.cover} label="" hue={d.hue} edit={eImg(doc, 'cover')} />}
+    <i class="edge" /><i class="panel" />
+  </div>
+  <div class="np-box">
+    <p class="np-label" {...e(doc, 'status')}>{d.status}</p>
+    {k === 'ari' ? <AriadneMark part="logo" /> : k && <ThemeArt theme={k} part="logo" />}
+    <DisplayTitle as="h3" text={heroTitleOf(p)} edit={e(doc, 'title', 'display')} />
+    {d.summary.trim() && <p class="np-sum" {...e(doc, 'summary')}>{d.summary.trim()}</p>}
+    <p class="np-facts">{facts.map(([f, v]) => <span {...e(doc, f)}>{v}</span>)}</p>
+    <span class="np-go" aria-hidden="true"><svg viewBox="0 0 54 14"><path d="M0 7h52" /><path class="tip" d="M46 1l6 6-6 6" /></svg></span>
+  </div>
+</a>

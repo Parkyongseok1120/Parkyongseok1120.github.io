@@ -3,9 +3,10 @@
 //  - 미리보기에서 글자나 사진 자리를 누르면 오른쪽의 그 칸으로 간다.
 //  - 저장: 로컬(npm run dev)에서는 이 PC 의 파일을, 배포본에서는 GitHub 저장소를 고친다(backends.js).
 import { Marked } from './vendor/marked.esm.js';
-import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=7';
+import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=8';
 import { detectLocal, makeLocal, makeGitHub } from './backends.js';
-import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js?v=3';
+import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js?v=4';
+import { dress } from './dress.js?v=1';
 import { passkeySupported, savedPasskey, forgetPasskey, lockWithPasskey, unlockWithPasskey, passkeyError } from './passkey.js';
 import { openWriter, postView, tagPicker, orphanDrafts, readDraft, dropDraft, draftKey } from './writer.js?v=6';
 import { wireSplitter } from './split.js?v=1';
@@ -1470,12 +1471,26 @@ function imgMismatch(el) {
   return cur !== v;
 }
 
+// AI 페이지와 소개 페이지의 본문은 사이트와 같은 모양(표의 프로젝트 색, 칸 나누기)으로 그린다.
+// 프로젝트 이름 그림은 사이트가 이미 그려 둔 것을 다시 쓴다.
+const nameMarks = new Map();
+function dressPreview(el, html) {
+  el.querySelectorAll('td.nm').forEach((td) => {
+    const name = td.querySelector('.sr-only')?.textContent;
+    if (name) nameMarks.set(name, td.innerHTML);
+  });
+  const projects = [...S.docs.values()].filter((d) => d.id.startsWith('project/'))
+    .map((d) => ({ id: d.id.slice('project/'.length), title: d.data.title }));
+  return dress(html, projects, (t) => nameMarks.get(t) ?? t);
+}
+
 function paintText(el) {
   const d = el.ownerDocument;
   const v = String(valueOf(el.dataset.e));
   const kind = el.dataset.eKind;
   if (kind === 'md') {
-    el.innerHTML = withHeadingIds((el.dataset.e.startsWith('blog/') ? blogMarked : marked).parse(v));
+    const html = withHeadingIds((el.dataset.e.startsWith('blog/') ? blogMarked : marked).parse(v));
+    el.innerHTML = 'eDress' in el.dataset ? dressPreview(el, html) : html;
     el.querySelectorAll('img').forEach((img) => { const u = S.uploads.get(img.getAttribute('src'))?.url; if (u) img.src = u; });
     return;
   }

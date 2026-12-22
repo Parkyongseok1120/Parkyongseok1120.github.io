@@ -6,9 +6,9 @@ import { getPosts, getPage } from '../../lib/content';
 const page = await getPage('blog');
 const posts = await getPosts();
 ---
-<Base title={page.title} pageName={page.title}>
+<Base title={page.title} pageName={page.title} shell="blog">
   <PageHero id="blog" page={page} hue={215} />
-  <section class="sec" data-tone="light">
+  <section class="sec" data-tone="black">
     <BlogList all={posts} posts={posts} />
   </section>
 </Base>

@@ -1,37 +1,29 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/PageHero.astro';
-import Shot from '../../components/Shot.astro';
-import { L, e, eImg, md } from '../../lib/site';
-import { getProjects, getPage, projectUrl, headings, withIds } from '../../lib/content';
+import ProjectBand from '../../components/ProjectBand.astro';
+import { L, e, md } from '../../lib/site';
+import { dressBody } from '../../lib/theme';
+import { getProjects, getPage, headings, withIds } from '../../lib/content';
 
 const page = await getPage('ai');
 const ai = await getProjects('ai');
-const anchors = [...headings(page.body), ...(ai.length > 0 ? [{ id: 'ai-projects', label: L.footProjects }] : [])];
+const all = await getProjects();
+const anchors = [...headings(page.body), ...(ai.length > 0 ? [{ id: 'ai-projects', label: L.aiProjects }] : [])];
 ---
-<Base title={page.title} pageName={page.title} anchors={anchors}>
+<Base title={page.title} pageName={page.title} anchors={anchors} shell="ai">
   <PageHero id="ai" page={page} hue={332} />
 
   {page.body && (
-    <section class="sec" data-tone="light">
-      <article class="prose" set:html={withIds(md(page.body))} {...e('page/ai', 'body', 'md')} />
+    <section class="sec flow" data-tone="dark2">
+      <article class="prose doc" set:html={dressBody(withIds(md(page.body)), all)} data-e-dress {...e('page/ai', 'body', 'md')} />
     </section>
   )}
 
   {ai.length > 0 && (
-    <section class="sec" data-tone="dark2" id="ai-projects">
-      <div class="shead"><h2 {...e('site', 'labels.footProjects')}>{L.footProjects}</h2></div>
-      <div class="fgrid">
-        {ai.map((p) => (
-          <a class="fcard" href={projectUrl(p)}>
-            <div class="txt">
-              <h3 {...e(`project/${p.id}`, 'title')}>{p.data.title}</h3>
-              <p {...e(`project/${p.id}`, 'summary')}>{p.data.summary}</p>
-            </div>
-            <div class="media"><Shot src={p.data.cover} label={`${p.data.title} 대표 캡처 자리`} hue={p.data.hue} edit={eImg(`project/${p.id}`, 'cover')} /></div>
-          </a>
-        ))}
-      </div>
+    <section class="bands" data-tone="black" id="ai-projects">
+      <h2 class="glabel" {...e('site', 'labels.aiProjects')}>{L.aiProjects}</h2>
+      {ai.map((p) => <ProjectBand p={p} />)}
     </section>
   )}
 </Base>

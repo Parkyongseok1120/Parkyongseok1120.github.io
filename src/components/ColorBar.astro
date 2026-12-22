@@ -1,0 +1,12 @@
+---
+// 프로젝트 다섯 색 막대. links 를 켜면 누르는 목차가 된다.
+import { colorOf } from '../lib/theme';
+import { projectUrl, type Project } from '../lib/content';
+interface Props { projects: Project[]; links?: 'page' | 'anchor' }
+const { projects, links } = Astro.props;
+---
+{links ? (
+  <nav class="cbar named" aria-label="프로젝트">
+    {projects.map((p) => <a data-p={colorOf(p.id)} href={links === 'anchor' ? `#${p.id}` : projectUrl(p)}>{p.data.title}</a>)}
+  </nav>
+) : <div class="cbar" aria-hidden="true">{projects.map((p) => <i data-p={colorOf(p.id)} />)}</div>}

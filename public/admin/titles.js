@@ -12,8 +12,11 @@ export function wantedTitles({ site, home, pages, projects }) {
     ['Light', site?.labels?.closing],
     ['Light', home?.hero?.title],
     ['Light', home?.hero?.titleNarrow],
+    ['Regular', home?.intro?.title],
     ...Object.values(pages ?? {}).map((p) => ['Light', p?.title]),
     ...Object.values(projects ?? {}).map((p) => ['Light', p?.title]),
+    // 로고처럼 두 줄로 쌓은 제목(src/lib/theme.ts 의 heroTitleOf)
+    ['Light', projects?.['project/mjs']?.title?.trim().replace(' ', '\n')],
     // 첫 화면 카드 안의 프로젝트 이동 버튼(작은 글자라 Regular)
     ...Object.values(projects ?? {}).map((p) => ['Regular', p?.title]),
   ];

@@ -14,9 +14,9 @@ const { tag, all } = Astro.props;
 const page = await getPage('blog');
 const posts = all.filter((p) => p.data.tags.includes(tag));
 ---
-<Base title={`${tag} · ${page.title}`} pageName={page.title}>
+<Base title={`${tag} · ${page.title}`} pageName={page.title} shell="blog">
   <PageHero id="blog" page={page} hue={215} />
-  <section class="sec" data-tone="light">
+  <section class="sec" data-tone="black">
     <BlogList all={all} posts={posts} active={tag} />
   </section>
 </Base>

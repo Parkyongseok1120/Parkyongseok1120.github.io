@@ -1,0 +1,55 @@
+---
+// 메인의 프로젝트 고르기 화면. 마우스를 올리거나 초점을 주면 그 칸이 넓어진다. 좁은 화면에서는 위아래로 쌓는다.
+import Shot from './Shot.astro';
+import ThemeArt from './ThemeArt.astro';
+import AriadneArt from './AriadneArt.astro';
+import AriadneMark from './AriadneMark.astro';
+import DisplayTitle from './DisplayTitle.astro';
+import titles from '../data/display-titles.generated.json';
+import '../styles/theme-joe.css';
+import '../styles/theme-mjs.css';
+import '../styles/theme-luna.css';
+import '../styles/theme-agent.css';
+import '../styles/ariadne.css';
+import { e, eImg } from '../lib/site';
+import { projectUrl, type Project } from '../lib/content';
+import { colorOf, heroTitleOf } from '../lib/theme';
+interface Props { projects: Project[] }
+const { projects } = Astro.props;
+const BAKED: Record<string, string> = { joe: 'joe-1-cfe5', mjs: 'mjs-2-l266', luna: 'luna-7f794997', agent: 'ue-local-llm-agent-617501437', ari: 'ariadne-title-en' };
+const PIC: Record<string, string> = { joe: '/shots/theme-joe-art.webp', luna: '/shots/theme-luna-street.webp' };
+const mark = (t: string) => (titles as any)[`Regular|${t}`];
+---
+<div class="sel" data-sel>
+  {projects.map((p, i) => {
+    const k = colorOf(p.id); const d = p.data; const doc = `project/${p.id}`;
+    const baked = d.cover.includes(BAKED[k]); const m = mark(d.title);
+    return (
+      <a class:list={['sp', `sp-${k}`, `np-${k}`, { on: i === 0, baked }]} data-p={k} href={projectUrl(p)}>
+        <span class="art" aria-hidden="true">
+          {baked && k === 'ari' ? <AriadneArt /> : baked && k === 'agent' ? <i class="violet" /> : baked && PIC[k] ? <img src={PIC[k]} alt="" loading="lazy" decoding="async" /> : <Shot src={d.cover} label="" hue={d.hue} edit={eImg(doc, 'cover')} />}
+        </span>
+        <span class="spine" aria-hidden="true">
+          {m ? <svg viewBox={`0 ${-m.ascent} ${m.lines[0].w} ${m.ascent - m.descent}`}><path d={m.lines[0].d} /></svg> : d.title}
+        </span>
+        <span class="face">
+          {k === 'ari' ? <AriadneMark part="logo" /> : k && <ThemeArt theme={k} part="logo" />}
+          <DisplayTitle as="span" text={heroTitleOf(p)} edit={e(doc, 'title', 'display')} />
+          <span class="sum" {...e(doc, 'summary')}>{d.summary.trim()}</span>
+          <span class="meta"><span {...e(doc, 'role')}>{d.role}</span><span {...e(doc, 'stack')}>{d.stack}</span><span {...e(doc, 'status')}>{d.status}</span></span>
+        </span>
+      </a>
+    );
+  })}
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-sel]').forEach((box) => {
+    const all = [...box.querySelectorAll<HTMLElement>('.sp')];
+    const pick = (t: EventTarget | null) => {
+      const p = (t as HTMLElement | null)?.closest<HTMLElement>('.sp');
+      if (p && !p.classList.contains('on')) all.forEach((a) => a.classList.toggle('on', a === p));
+    };
+    box.addEventListener('pointerover', (ev) => { if (ev.pointerType === 'mouse') pick(ev.target); });
+    box.addEventListener('focusin', (ev) => pick(ev.target));
+  });
+</script>

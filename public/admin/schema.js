@@ -19,10 +19,9 @@ const cardFields = [
   text('title', '제목'),
   area('desc', '설명'),
   select('project', '이어질 프로젝트', 'projects', { help: '고르면 카드를 눌렀을 때 그 프로젝트 페이지로 갑니다.' }),
-  file('image', '사진·클립'),
-  bool('tall', '넓은 대표 카드(가로 두 칸)'),
+  file('image', '사진·클립', { help: '이어질 프로젝트의 테마 틀에 담겨 나옵니다.' }),
 ];
-const blankCard = { title: '', desc: '', project: '', image: '', tall: false };
+const blankCard = { title: '', desc: '', project: '', image: '' };
 
 const sectionHead = (extra = []) => [
   text('title', '구역 제목'),
@@ -47,7 +46,7 @@ export const DOCS = {
         file('clipPoster', '클립이 뜨기 전 정지 화면', { accept: 'image' }),
       ], { open: true }),
       group('intro', '소개 띠 (맨 위 바로 아래)', [
-        text('title', '이름'),
+        text('title', '이름', { help: DISPLAY_HELP }),
         text('role', '이름 아래 작은 글', { help: '비우면 나오지 않습니다.' }),
         list('facts', '줄', [text('title', '구분'), text('body', '내용')], { title: '', body: '' }),
         text('button', '버튼 글자', { help: '소개 페이지(/about/)로 갑니다. 비우면 버튼이 사라집니다.' }),
@@ -57,7 +56,7 @@ export const DOCS = {
       group('strengths', '강점 구역', sectionHead([list('cards', '카드', cardFields, blankCard)])),
       group('ai', 'AI 구역', sectionHead([list('cards', '카드', cardFields, blankCard)])),
       group('posts', '최근 글 구역', sectionHead()),
-      group('about', '소개(펼침 목록)', [
+      group('about', '맨 아래 소개 칸', [
         text('button', '아래 링크 글자'),
         list('items', '항목', [text('title', '제목'), md('body', '내용', { rows: 5 })], { title: '', body: '' }),
       ]),
@@ -101,7 +100,7 @@ export const DOCS = {
         ]),
         section('프로젝트 요약 칸 이름', [
           text('period', '기간'), text('teamRole', '인원·역할'), text('stack', '엔진·언어'), text('status', '상태'), text('awards', '출품·수상'),
-          text('groupGame', '묶음: 게임'), text('groupAi', '묶음: AI'), text('groupResearch', '묶음: 개인 연구'),
+          text('groupGame', '묶음: 게임'), text('groupAi', '묶음: AI'), text('groupResearch', '묶음: 개인 연구'), text('aiProjects', 'AI 페이지의 프로젝트 묶음'),
         ]),
         section('바닥글과 블로그', [
           text('footProjects', '바닥글: 프로젝트'), text('footAi', '바닥글: AI'), text('footBlog', '바닥글: 블로그'), text('footContact', '바닥글: 연락'),
@@ -177,7 +176,7 @@ export const projectDoc = (slug) => ({
       text('title', '제목', { help: DISPLAY_HELP }),
       area('summary', '한 줄 설명', { rows: 2 }),
       select('group', '묶음', [['game', '게임 프로젝트'], ['ai', 'AI 프로젝트'], ['research', '개인 연구']],
-        { help: 'AI 로 두면 주소가 /ai/ 아래로 가고 첫 화면의 프로젝트 줄에서 빠집니다.' }),
+        { help: 'AI 로 두면 주소가 /ai/ 아래로 가고, 프로젝트 목록의 AI 묶음과 AI 페이지에 나옵니다.' }),
       num('order', '순서(작을수록 앞)', 1, 30, 1),
       text('period', '기간'), text('team', '인원'), text('role', '역할'), text('stack', '엔진·언어'), text('status', '상태'),
       text('awards', '출품·수상', { help: '비우면 나오지 않습니다.' }),
@@ -226,7 +225,7 @@ export const blogDoc = (slug) => ({
       text('date', '작성일 (YYYY-MM-DD)', { help: '예: 2026-12-21' }),
       { type: 'tags', key: 'tags', label: '카테고리', help: '눌러서 넣고 뺍니다. 블로그 목록의 카테고리 줄과 /blog/tags/… 페이지, 첫 화면 글 카드의 작은 글씨가 이 값으로 만들어집니다.' },
       area('summary', '요약', { rows: 2 }),
-      file('cover', '대표 이미지 (선택)', { accept: 'image', help: '첫 화면 글 카드 위쪽에 가로 3 : 세로 4로 잘려 나옵니다. 비워 두면 글마다 다른 무작위 그라데이션 무늬가 들어갑니다.' }),
+      file('cover', '대표 이미지 (선택)', { accept: 'image', help: '첫 화면과 블로그 목록의 글 카드에 가로 3 : 세로 4로 잘려 나옵니다. 비워 두면 글마다 다른 무작위 그라데이션 무늬가 들어갑니다.' }),
       bool('draft', '비공개(사이트에 나오지 않음)', { help: '체크하면 로컬 미리보기에서만 보이고 배포 사이트에는 올라가지 않습니다.' }),
     ], { open: true }),
     section('본문', [

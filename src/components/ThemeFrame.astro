@@ -1,0 +1,10 @@
+---
+// 사진 한 장을 프로젝트 테마의 틀에 넣는다. 틀 모양은 src/styles/shell.css 의 .tf-<이름>
+import Shot from './Shot.astro';
+interface Props { k: string; src: string; label: string; hue?: number; edit?: Record<string, string>; name?: string }
+const { k, src, label, hue, edit, name } = Astro.props;
+---
+<div class:list={['tf', k && `tf-${k}`]} data-p={k || undefined}>
+  {(k === 'agent' || k === 'luna') && <span class="tf-bar">{name}</span>}
+  <div class="tf-in"><Shot src={src} label={label} hue={hue} edit={edit} /></div>
+</div>
