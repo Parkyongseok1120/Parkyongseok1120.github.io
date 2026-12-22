@@ -1,0 +1,49 @@
+---
+// 소개 페이지의 질문과 답. 넓은 화면에서는 왼쪽 질문을 고르면 오른쪽 같은 높이에 답이 나오고,
+// 좁은 화면에서는 질문 바로 아래에 펼쳐진다. 내용은 src/content/pages/about.json 의 talk
+import { e, md } from '../lib/site';
+import { projectUrl, type Project } from '../lib/content';
+import { colorOf } from '../lib/theme';
+interface Props { title: string; items: { title: string; body: string; project: string }[]; projects: Project[] }
+const { title, items, projects } = Astro.props;
+const doc = 'page/about';
+const rows = items.map((t, i) => {
+  const p = projects.find((x) => x.id === t.project);
+  return { ...t, i, p, color: p ? colorOf(p.id) : undefined };
+}).filter((t) => t.title.trim() || t.body.trim());
+---
+{rows.length > 0 && (
+  <div class="talk">
+    <div class="talk-head">
+      <h2 id="talk" {...e(doc, 'talkTitle')}>{title}</h2>
+      <button class="talk-fold" type="button" aria-expanded="true" aria-controls="qa">접기</button>
+    </div>
+    <div class="qa" id="qa" style={`--n:${rows.length}`}>
+      {rows.map((t, n) => (
+        <div class:list={['turn', { on: n === 0 }]} data-p={t.color}>
+          <h3 class="q"><button type="button" aria-expanded={String(n === 0)} aria-controls={`qa-${t.i}`}><span {...e(doc, `talk.${t.i}.title`)}>{t.title}</span></button></h3>
+          <div class="ans" id={`qa-${t.i}`}>
+            <div class="say" set:html={md(t.body)} {...e(doc, `talk.${t.i}.body`, 'md')} />
+            {t.p && <a class="go" href={projectUrl(t.p)}>{t.p.data.title}<svg viewBox="0 0 34 12" aria-hidden="true"><path d="M0 6h32M27 1l5 5-5 5" /></svg></a>}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
+<script>
+  const talk = document.querySelector<HTMLElement>('.talk');
+  if (talk) {
+    const wide = matchMedia('(min-width: 901px)');
+    const turns = [...talk.querySelectorAll<HTMLElement>('.turn')];
+    const set = (t: HTMLElement, on: boolean) => { t.classList.toggle('on', on); t.querySelector('.q button')!.setAttribute('aria-expanded', String(on)); };
+    // 넓은 화면은 늘 하나만, 좁은 화면은 따로따로 여닫는다
+    turns.forEach((t) => t.querySelector('.q button')!.addEventListener('click', () => {
+      if (wide.matches) turns.forEach((x) => set(x, x === t));
+      else set(t, !t.classList.contains('on'));
+    }));
+    wide.addEventListener('change', () => { if (wide.matches) { const keep = turns.find((t) => t.classList.contains('on')) ?? turns[0]; turns.forEach((x) => set(x, x === keep)); } });
+    const fold = talk.querySelector<HTMLButtonElement>('.talk-fold')!;
+    fold.addEventListener('click', () => { const f = talk.classList.toggle('folded'); fold.setAttribute('aria-expanded', String(!f)); fold.textContent = f ? '펼치기' : '접기'; });
+  }
+</script>

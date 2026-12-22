@@ -4,6 +4,7 @@
 import { Code } from 'astro:components';
 import Base from '../layouts/Base.astro';
 import DisplayTitle from './DisplayTitle.astro';
+import StatusTags from './StatusTags.astro';
 import ScreenFrame from './ScreenFrame.astro';
 import Shot from './Shot.astro';
 import AriadneArt from './AriadneArt.astro';
@@ -85,7 +86,7 @@ const splitShown = split.filter(([, key]) => d.aiSplit[key].trim());
       <li><b>{L.period}</b><span {...E('period')}>{d.period}</span></li>
       <li><b>{L.teamRole}</b><span {...E('team')}>{d.team}</span>, <span {...E('role')}>{d.role}</span></li>
       <li><b>{L.stack}</b><span {...E('stack')}>{d.stack}</span></li>
-      <li><b>{L.status}</b><span {...E('status')}>{d.status}</span></li>
+      <li><b>{L.status}</b><StatusTags id={entry.id} text={d.status} /></li>
       {d.awards && <li><b>{L.awards}</b><span {...E('awards')}>{d.awards}</span></li>}
     </ul>
     {d.repo && <a class="btn" href={d.repo} {...e('site', 'labels.repo')}>{L.repo}</a>}

@@ -10,7 +10,7 @@ export const style = styleData;
 export const L = siteData.labels;
 
 /** 미리보기에서 이 요소가 어느 칸의 글인지 알려 주는 표시. 관리자 화면이 이걸 보고 바로 바꿔 그린다. */
-export const e = (doc: string, path: string, kind?: 'display' | 'md') =>
+export const e = (doc: string, path: string, kind?: 'display' | 'md' | 'tags') =>
   ({ 'data-e': `${doc}:${path}`, ...(kind ? { 'data-e-kind': kind } : {}) });
 /** 사진·영상 자리 표시. */
 export const eImg = (doc: string, path: string) => ({ 'data-e-img': `${doc}:${path}` });

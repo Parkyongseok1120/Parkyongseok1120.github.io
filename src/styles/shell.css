@@ -1,11 +1,6 @@
 /* 공통 페이지(메인, 프로젝트, AI, 블로그, 소개). body.shell 안에서만 걸리고 프로젝트 상세 페이지에는 영향이 없다.
    규칙은 하나다. 프로젝트마다 색이 하나씩 있고, 어느 페이지에서든 그 색은 그 프로젝트를 뜻한다. */
 
-[data-p="joe"]   { --pc: #ff4b9e; --pt: #ff86bd; }
-[data-p="mjs"]   { --pc: #f2661a; --pt: #ff8a45; }
-[data-p="luna"]  { --pc: #5fe3f0; --pt: #6fe9f5; }
-[data-p="agent"] { --pc: #8b5cff; --pt: #b9a8ff; }
-[data-p="ari"]   { --pc: #e10124; --pt: #ff7088; }
 
 .shell { --box: rgba(0, 0, 0, .46); --ease: cubic-bezier(.2, .8, .2, 1); }
 
@@ -31,7 +26,7 @@
    .adm-slots 는 관리자 미리보기의 사진 자리 표시로, 켜면 빈 자리도 보인다 */
 .shell .hero.short:has(.bg .ph) { background: none; }
 :root:not(.adm-slots) .shell .hero.short:has(.bg .ph) .bg { display: none; }
-.sh-ai main, .sh-about main { --head: clamp(320px, 36cqi, 560px); }
+.sh-ai main { --head: clamp(320px, 36cqi, 560px); }
 .sh-ai .hero.short, .sh-about .hero.short { z-index: 1; height: var(--head); min-height: 0; }
 .hero.short:has(.bg .ph) + .flow { margin-top: calc(var(--head) * -1); padding-top: var(--head); }
 .sh-projects main, .sh-blog main { background: #000; }
@@ -99,6 +94,7 @@
 .face .agent-mark { width: 44px; margin: 0 0 20px; animation: none; }
 .face .ari-mark { width: 84px; margin: 0 0 18px; }
 .face .sum { margin-top: 18px; font-size: 17px; font-weight: 700; line-height: 1.55; }
+.face .tags { margin-top: 16px; }
 .face .meta { margin-top: 16px; display: grid; gap: 4px; font-size: 14px; color: rgba(255, 255, 255, .82); }
 
 /* ── 메인: 강점, AI ───────────────────────────────── */
@@ -187,6 +183,42 @@
 .items > div > p:first-child { font-size: clamp(20px, 1.8cqi, 26px); line-height: 1.4; letter-spacing: -.02em; color: #fff; }
 .items > div > p:first-child strong { font-weight: 500; }
 
+/* 소개: 맨 위의 소개 문장과 그림. 그림이 없으면 자리를 없애고 높이도 줄인다 */
+.sh-about main { --head: clamp(370px, 36cqi, 560px); }
+.sh-about main:has(.me .shot > img), .adm-slots .sh-about main { --head: clamp(400px, 43cqi, 680px); }
+:root:not(.adm-slots) .me:not(:has(.shot > img)) { display: none; }
+.sh-about .hero.short .lede { margin-top: clamp(30px, 4cqi, 60px); max-width: 21em; font-size: clamp(20px, 2.1cqi, 32px); font-weight: 500; line-height: 1.5; letter-spacing: -.02em; color: #fff; word-break: keep-all; text-wrap: balance; }
+.me { position: absolute; right: var(--gutter); bottom: 0; width: clamp(330px, 39cqi, 610px); aspect-ratio: 1272 / 1226; }
+.me .shot { position: absolute; inset: 0; }
+.me .shot > img { object-fit: contain; object-position: 50% 100%; }
+
+/* 소개: 질문과 답. 왼쪽에서 질문을 고르면 오른쪽에 답이 나온다 */
+.talk { padding-top: clamp(56px, 7cqi, 104px); }
+.talk-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: clamp(20px, 2.2cqi, 32px); }
+.talk h2 { font-size: var(--h2); font-weight: 400; }
+.talk-fold { min-height: 44px; padding: 9px 20px; border: 0; font: inherit; font-size: 15px; font-weight: 700; color: #fff; background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6); cursor: pointer; transition: background .2s, color .2s; }
+.talk-fold:hover, .talk-fold:focus-visible { color: #0b0b0b; background: #fff; }
+.talk.folded .talk-head { margin-bottom: 0; }
+.talk.folded .qa { display: none; }
+/* 답을 모두 같은 칸에 겹쳐 두어 질문을 바꿔도 높이가 변하지 않는다 */
+.qa { display: grid; grid-template-columns: minmax(290px, 5fr) 9fr; grid-template-rows: repeat(var(--n), minmax(60px, 1fr)); row-gap: 2px; }
+.turn { --bar: var(--pc, #fff); display: contents; }
+.q { grid-column: 1; margin: 0; font-size: 17px; line-height: 1.5; letter-spacing: -.01em; }
+.q button { display: flex; align-items: center; gap: 14px; width: 100%; height: 100%; padding: 14px 20px; border: 0; font: inherit; font-weight: 700; text-align: left; color: rgba(255, 255, 255, .84); background: var(--box); cursor: pointer; transition: background .2s, color .2s; }
+.q button::before { content: ""; flex: none; width: 12px; height: 12px; background: var(--pc, rgba(255, 255, 255, .42)); }
+.q button:hover { color: #fff; background: rgba(255, 255, 255, .16); }
+.q button:focus-visible { position: relative; z-index: 1; outline: 3px solid #4cc2ff; outline-offset: -3px; }
+.turn.on .q button { color: #0b0b0b; background: #fff; }
+.turn.on .q button::before { background: var(--pc, #0b0b0b); }
+.ans { grid-column: 2; grid-row: 1 / -1; padding: clamp(24px, 2.6cqi, 38px) clamp(24px, 3cqi, 44px); background: var(--box); box-shadow: inset 12px 0 0 var(--bar); padding-left: calc(12px + clamp(24px, 3cqi, 44px)); }
+.turn:not(.on) .ans { visibility: hidden; opacity: 0; }
+.say { max-width: 46em; font-size: 17px; line-height: 1.85; color: rgba(255, 255, 255, .92); }
+.say p + p { margin-top: 14px; }
+.say a { text-underline-offset: 4px; }
+.turn .go { display: inline-flex; align-items: center; gap: 14px; margin-top: 20px; padding: 9px 16px; font-size: 14px; font-weight: 700; color: var(--pt); text-decoration: none; box-shadow: inset 0 0 0 1px currentColor; transition: background .2s, color .2s; }
+.turn .go svg { width: 34px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.turn .go:hover, .turn .go:focus-visible { color: #0b0b0b; background: var(--pt); }
+
 /* ── 블로그 목록 ──────────────────────────────────── */
 .shelf { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: clamp(32px, 5cqi, 80px); align-items: start; padding-top: 12px; }
 .cats { position: sticky; top: 96px; display: grid; }
@@ -234,6 +266,18 @@
   .by-project tr { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .rows tr, .rows[data-cols="3"] tr { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .shelf { grid-template-columns: minmax(0, 1fr); }
+  /* 그림을 제목과 소개 문장 아래로 내린다 */
+  .sh-about main:has(.me .shot > img), .adm-slots .sh-about main { --me: min(90cqi, 480px); --head: calc(360px + var(--me) * 1.01); }
+  .sh-about .hero.short { justify-content: flex-start; padding-top: 128px; }
+  .me { right: 50%; translate: 50% 0; width: var(--me); }
+  .qa, .turn { display: block; }
+  .turn + .turn { margin-top: 2px; }
+  .q button { min-height: 58px; padding: 14px 16px; }
+  .q button::after { content: ""; flex: none; width: 14px; height: 14px; margin-left: auto; background: linear-gradient(currentColor, currentColor) 50% / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) 50% / 2px 100% no-repeat; }
+  .turn.on .q button::after { background-size: 100% 2px, 2px 0; }
+  .turn:not(.on) .ans { display: none; }
+  .ans { padding: 20px 20px 24px 28px; box-shadow: inset 8px 0 0 var(--bar); }
+  .say { font-size: 16px; line-height: 1.8; }
   .cats { position: static; display: flex; gap: 18px; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; }
   .cats a { flex: none; gap: 6px; }
   .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 14px; }
@@ -248,4 +292,10 @@
   .cbar:not(.named) > :nth-child(2) { animation-delay: .08s; } .cbar:not(.named) > :nth-child(3) { animation-delay: .16s; }
   .cbar:not(.named) > :nth-child(4) { animation-delay: .24s; } .cbar:not(.named) > :nth-child(5) { animation-delay: .32s; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .turn.on .ans { animation: ans-in .28s var(--ease) both; }
+}
+@keyframes ans-in { from { opacity: 0; translate: 10px 0; } to { opacity: 1; translate: none; } }
+/* 스크립트가 없거나 인쇄할 때는 답을 모두 보여 준다 */
+@media print, (scripting: none) { .qa, .talk.folded .qa, .turn { display: block; } .turn:not(.on) .ans { display: block; visibility: visible; opacity: 1; } .talk-fold { display: none; } }
 @keyframes bar-in { from { transform: scaleX(0); } to { transform: none; } }

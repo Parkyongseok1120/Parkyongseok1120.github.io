@@ -1,0 +1,8 @@
+---
+// 프로젝트 상태를 네모 칸으로. 상태 글을 " / "로 나눈 만큼 칸이 나온다. 나누는 규칙은 public/admin/dress.js, 모양은 global.css 의 .tags
+import { e } from '../lib/site';
+import { colorOf, statusTags } from '../lib/theme';
+interface Props { id: string; text: string }
+const { id, text } = Astro.props;
+---
+<span class="tags" data-p={colorOf(id)} {...e(`project/${id}`, 'status', 'tags')} set:html={statusTags(text)} />

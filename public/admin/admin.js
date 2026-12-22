@@ -3,10 +3,10 @@
 //  - 미리보기에서 글자나 사진 자리를 누르면 오른쪽의 그 칸으로 간다.
 //  - 저장: 로컬(npm run dev)에서는 이 PC 의 파일을, 배포본에서는 GitHub 저장소를 고친다(backends.js).
 import { Marked } from './vendor/marked.esm.js';
-import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=8';
+import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=11';
 import { detectLocal, makeLocal, makeGitHub } from './backends.js';
 import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js?v=4';
-import { dress } from './dress.js?v=1';
+import { dress, statusTags } from './dress.js?v=2';
 import { passkeySupported, savedPasskey, forgetPasskey, lockWithPasskey, unlockWithPasskey, passkeyError } from './passkey.js';
 import { openWriter, postView, tagPicker, orphanDrafts, readDraft, dropDraft, draftKey } from './writer.js?v=6';
 import { wireSplitter } from './split.js?v=1';
@@ -1453,6 +1453,7 @@ function textMismatch(el) {
   const v = String(valueOf(ref));
   const kind = el.dataset.eKind;
   if (kind === 'md') return S.backend?.kind === 'github';
+  if (kind === 'tags') return el.innerHTML !== statusTags(v);
   if (kind === 'display') {
     const sr = el.querySelector('.sr-only')?.textContent?.trim();
     const built = sr ?? [...el.querySelectorAll('.wide .dl, :scope > .dl')].map((n) => n.textContent.trim()).join(' ');
@@ -1494,6 +1495,7 @@ function paintText(el) {
     el.querySelectorAll('img').forEach((img) => { const u = S.uploads.get(img.getAttribute('src'))?.url; if (u) img.src = u; });
     return;
   }
+  if (kind === 'tags') { el.innerHTML = statusTags(v); return; }
   if (kind !== 'display') { el.textContent = v; return; }
   const narrow = el.dataset.eNarrow ? String(valueOf(el.dataset.eNarrow)).trim() : '';
   const block = (cls, text) => {
@@ -1821,6 +1823,7 @@ function wire() {
   $('#form').addEventListener('focusin', (e) => {
     const ref = e.target.dataset?.ref;
     const el = ref && fdoc()?.querySelector(`[data-e="${ref}"],[data-e-img="${ref}"]`);
+    el?.closest('.turn:not(.on)')?.querySelector('.q button').click(); // 질문과 답은 고치는 항목을 펼친다
     if (el && el.getClientRects().length) { el.scrollIntoView({ block: 'nearest' }); flash(el, frame().contentWindow); }
   });
   addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {

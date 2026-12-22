@@ -156,9 +156,19 @@ export const pageDoc = (id) => ({
     text('title', '제목', { help: `${DISPLAY_HELP} 맨 위 메뉴의 이름은 "사이트 공통"에서 따로 고칩니다.` }),
     area('lede', '제목 아래 설명', { rows: 2, help: '비우면 나오지 않습니다.' }),
     file('cover', '배경 사진', { accept: 'image' }),
+    ...(id === 'about' ? [file('portrait', '제목 오른쪽 그림', { accept: 'image', help: '배경이 투명한 PNG 나 WebP 를 넣습니다. 비워 두면 페이지에 그림 자리가 나오지 않습니다.' })] : []),
     ...(id === 'ai' || id === 'about'
       ? [md('body', '본문', { rows: 22, help: 'Markdown. "## 제목" 한 줄이 구역 하나가 되고 떠 있는 메뉴에도 들어갑니다. 표는 | 로 그립니다.' })]
       : []),
+    ...(id === 'about' ? [
+      text('talkTitle', '질문과 답 구역 제목', { help: '위 본문 아래에 나옵니다. PC 에서는 왼쪽 질문을 고르면 오른쪽에 답이 나오고, 휴대폰에서는 질문 아래에 펼쳐집니다.' }),
+      list('talk', '질문과 답', [
+        text('title', '질문'),
+        md('body', '답', { rows: 8 }),
+        select('project', '관련 프로젝트', 'projects', { help: '고르면 답 옆에 그 프로젝트의 색이 붙고 아래에 이동 버튼이 나옵니다.' }),
+      ], { title: '', body: '', project: '' }),
+      md('more', '질문과 답 아래 본문', { rows: 14, help: '쓰는 법은 위 본문과 같습니다.' }),
+    ] : []),
   ],
 });
 
@@ -178,7 +188,8 @@ export const projectDoc = (slug) => ({
       select('group', '묶음', [['game', '게임 프로젝트'], ['ai', 'AI 프로젝트'], ['research', '개인 연구']],
         { help: 'AI 로 두면 주소가 /ai/ 아래로 가고, 프로젝트 목록의 AI 묶음과 AI 페이지에 나옵니다.' }),
       num('order', '순서(작을수록 앞)', 1, 30, 1),
-      text('period', '기간'), text('team', '인원'), text('role', '역할'), text('stack', '엔진·언어'), text('status', '상태'),
+      text('period', '기간'), text('team', '인원'), text('role', '역할'), text('stack', '엔진·언어'),
+      text('status', '상태', { help: '네모 칸으로 나옵니다. 「 / 」로 나누면 칸이 따로 생기고, 「개발 중」이나 「진행 중」이 들어간 칸은 색이 채워집니다.' }),
       text('awards', '출품·수상', { help: '비우면 나오지 않습니다.' }),
       text('repo', 'GitHub 저장소 주소', { help: '비우면 버튼이 나오지 않습니다.' }),
       bool('draft', '숨기기(사이트에 올리지 않음)'),

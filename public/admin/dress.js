@@ -5,6 +5,11 @@
 const COLORS = { joe: 'joe', mjs: 'mjs', luna: 'luna', 'ue-local-llm-agent': 'agent', ariadne: 'ari' };
 export const colorOf = (id) => COLORS[id] ?? '';
 
+/** 프로젝트 상태를 네모 칸으로. " / "로 나누고, "개발 중"이나 "진행 중"처럼 이어지는 일은 색을 채운 칸(live)으로 낸다 */
+export const statusTags = (text) => String(text).split(/\s+\/\s+/).map((t) => t.trim()).filter(Boolean)
+  .map((t) => `<span class="tag${/(개발|진행|제작|작업|보수) ?중(?!단)/.test(t) ? ' live' : ''}">${t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`)
+  .join('');
+
 /**
  * 표
  *  - 첫 칸이 프로젝트 이름인 줄에는 그 프로젝트 색을 붙인다. 이름은 mark 가 돌려주는 모양(리틱체 그림)으로 바꾼다

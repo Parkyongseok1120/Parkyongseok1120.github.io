@@ -1,6 +1,7 @@
 ---
 // 프로젝트 목록의 한 줄. 상세 페이지 맨 아래의 다음 프로젝트 띠와 같은 그림, 로고, 색을 쓴다(src/styles/next-project.css).
 import DisplayTitle from './DisplayTitle.astro';
+import StatusTags from './StatusTags.astro';
 import Shot from './Shot.astro';
 import ThemeArt from './ThemeArt.astro';
 import AriadneArt from './AriadneArt.astro';
@@ -30,7 +31,8 @@ const facts = [['period', d.period], ['team', d.team], ['role', d.role], ['stack
     <i class="edge" /><i class="panel" />
   </div>
   <div class="np-box">
-    <p class="np-label" {...e(doc, 'status')}>{d.status}</p>
+    {/* 에이전트는 터미널 창의 제목 줄 안에 넣는다 */}
+    <p class={k === 'agent' ? 'np-label' : 'np-status'}><StatusTags id={p.id} text={d.status} /></p>
     {k === 'ari' ? <AriadneMark part="logo" /> : k && <ThemeArt theme={k} part="logo" />}
     <DisplayTitle as="h3" text={heroTitleOf(p)} edit={e(doc, 'title', 'display')} />
     {d.summary.trim() && <p class="np-sum" {...e(doc, 'summary')}>{d.summary.trim()}</p>}

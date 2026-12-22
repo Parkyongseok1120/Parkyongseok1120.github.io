@@ -11,4 +11,5 @@ const doc = `page/${id}`;
   <div class="bg"><Shot src={page.cover} label={`${page.title} 배경 사진 자리`} hue={hue} eager edit={eImg(doc, 'cover')} /></div>
   <DisplayTitle as="h1" text={page.title} edit={e(doc, 'title', 'display')} />
   <p class="lede" {...e(doc, 'lede')}>{page.lede}</p>
+  <slot />
 </section>

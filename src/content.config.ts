@@ -52,7 +52,11 @@ const pages = defineCollection({
     title: z.string(),
     lede: z.string().default(''),
     cover: z.string().default(''),
+    portrait: z.string().default(''), // 여기부터 talk, more 는 소개 페이지에만 있다
+    talkTitle: z.string().default(''),
+    talk: z.array(z.object({ title: z.string().default(''), body: z.string().default(''), project: z.string().default('') })).default([]),
     body: z.string().default(''),
+    more: z.string().default(''),
   }),
 });
 

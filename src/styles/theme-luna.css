@@ -47,6 +47,7 @@
 .luna-hero .lede::before { content: ""; position: absolute; left: -18px; top: 0; bottom: 0; width: 5px; background: #9df5ff; box-shadow: 0 0 12px var(--luna-cy); }
 .luna-hero .fields { display: block; margin: 16px 0 0 18px; }
 .luna-hero .fields li { position: relative; padding: 10px 20px 10px calc(20px + 6.8em); border: 0; border-bottom: 1px solid rgba(111, 233, 245, .16); line-height: 1.55; }
+.luna-hero .fields .tags { margin-top: -2px; }
 .luna-hero .fields b { position: absolute; left: 20px; top: 10px; font-size: 13px; line-height: 1.7; color: #8fc9d3; }
 .luna-hero .btn { margin: 24px 0 0 18px; border-color: var(--luna-cy); color: #dffbff; background: rgba(8, 24, 32, .7); }
 .luna-hero .btn:hover { background: #35e4f2; border-color: #35e4f2; color: #04141a; }

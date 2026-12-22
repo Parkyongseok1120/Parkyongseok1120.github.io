@@ -1,0 +1,7 @@
+---
+// 소개 페이지 제목 오른쪽의 그림. 비어 있으면 페이지에는 나오지 않고, 관리자 미리보기에서만 자리가 보인다.
+import Shot from './Shot.astro';
+import { eImg } from '../lib/site';
+interface Props { src: string }
+---
+<div class="me"><Shot src={Astro.props.src} alt="박용석" label="제목 오른쪽 그림 자리" eager edit={eImg('page/about', 'portrait')} /></div>

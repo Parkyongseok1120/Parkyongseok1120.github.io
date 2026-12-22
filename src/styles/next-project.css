@@ -14,6 +14,7 @@
 .np-art .panel { background: linear-gradient(90deg, rgba(6, 6, 9, .94) 0%, rgba(6, 6, 9, .8) 34%, transparent 74%); }
 .np-box { position: relative; display: flex; flex-direction: column; align-items: flex-start; width: min(100%, 44cqi, 640px); }
 .np-label { font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, .78); }
+.np-status { margin: 0 0 6px; }
 .np .display { margin-top: 14px; font-size: clamp(38px, 4.9cqi, 88px); }
 .np-sum { margin-top: 18px; font-size: clamp(15px, 1.25cqi, 18px); line-height: 1.55; white-space: pre-line; }
 .np-go { display: flex; align-items: center; height: 46px; margin-top: 24px; padding: 0 22px; box-shadow: inset 0 0 0 1px currentColor; transition: background .2s, color .2s, padding .3s cubic-bezier(.2, .8, .2, 1); }
@@ -125,7 +126,7 @@
     .np-joe .panel, .np-joe .edge { animation: np-slide linear both; animation-timeline: --np; animation-range: entry 10% entry 92%; }
     .np-joe .edge { animation-range: entry 0% entry 80%; }
     .np-mjs .np-box::before { animation: np-grow linear both; animation-timeline: --np; animation-range: entry 30% entry 100%; }
-    .np-luna .np-label, .np-luna .luna-logo, .np-luna .np-sum, .np-luna .np-go { animation: np-flick linear both; animation-timeline: --np; animation-range: entry 30% entry 88%; }
+    .np-luna .np-label, .np-luna .np-status, .np-luna .luna-logo, .np-luna .np-sum, .np-luna .np-go { animation: np-flick linear both; animation-timeline: --np; animation-range: entry 30% entry 88%; }
     .np-ari .ari-art .thread { stroke-dasharray: 1 1; animation: ari-draw linear both; animation-timeline: --np; animation-range: entry 20% cover 52%; }
   }
   .np-luna:hover .luna-logo .g { animation: luna-tear2 .62s steps(1) both; }

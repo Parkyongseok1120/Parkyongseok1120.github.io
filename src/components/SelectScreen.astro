@@ -5,6 +5,7 @@ import ThemeArt from './ThemeArt.astro';
 import AriadneArt from './AriadneArt.astro';
 import AriadneMark from './AriadneMark.astro';
 import DisplayTitle from './DisplayTitle.astro';
+import StatusTags from './StatusTags.astro';
 import titles from '../data/display-titles.generated.json';
 import '../styles/theme-joe.css';
 import '../styles/theme-mjs.css';
@@ -36,7 +37,8 @@ const mark = (t: string) => (titles as any)[`Regular|${t}`];
           {k === 'ari' ? <AriadneMark part="logo" /> : k && <ThemeArt theme={k} part="logo" />}
           <DisplayTitle as="span" text={heroTitleOf(p)} edit={e(doc, 'title', 'display')} />
           <span class="sum" {...e(doc, 'summary')}>{d.summary.trim()}</span>
-          <span class="meta"><span {...e(doc, 'role')}>{d.role}</span><span {...e(doc, 'stack')}>{d.stack}</span><span {...e(doc, 'status')}>{d.status}</span></span>
+          <span class="meta"><span {...e(doc, 'role')}>{d.role}</span><span {...e(doc, 'stack')}>{d.stack}</span></span>
+          <StatusTags id={p.id} text={d.status} />
         </span>
       </a>
     );

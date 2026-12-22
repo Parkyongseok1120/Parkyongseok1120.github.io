@@ -1,15 +1,23 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
+import Portrait from '../components/Portrait.astro';
+import Talk from '../components/Talk.astro';
 import { e, md } from '../lib/site';
 import { getPage, getProjects, headings, withIds } from '../lib/content';
 import { dressBody } from '../lib/theme';
 const page = await getPage('about');
 const all = await getProjects();
+const anchors = [...headings(page.body), ...(page.talk.length ? [{ id: 'talk', label: page.talkTitle }] : []), ...headings(page.more)];
+const html = (text: string) => dressBody(withIds(md(text)), all);
 ---
-<Base title={page.title} pageName={page.title} anchors={headings(page.body)} shell="about">
-  <PageHero id="about" page={page} hue={280} />
+<Base title={page.title} pageName={page.title} anchors={anchors} shell="about">
+  <PageHero id="about" page={page} hue={280}>
+    <Portrait src={page.portrait} />
+  </PageHero>
   <section class="sec flow" data-tone="dark1">
-    <article class="prose doc" set:html={dressBody(withIds(md(page.body)), all)} data-e-dress {...e('page/about', 'body', 'md')} />
+    <article class="prose doc" set:html={html(page.body)} data-e-dress {...e('page/about', 'body', 'md')} />
+    <Talk title={page.talkTitle} items={page.talk} projects={all} />
+    <article class="prose doc" set:html={html(page.more)} data-e-dress {...e('page/about', 'more', 'md')} />
   </section>
 </Base>
