@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>관리자 화면</title>
-    <link rel="stylesheet" href="./admin.css?v=5" />
+    <link rel="stylesheet" href="./admin.css?v=6" />
   </head>
   <body>
     <!-- 배포된 사이트에서 열었을 때만 나오는 로그인 -->
@@ -48,52 +48,63 @@
 
     <div id="app" hidden>
       <header class="bar">
-        <button type="button" id="navToggle" aria-pressed="true" title="왼쪽 페이지 목록 접기/펼치기">☰ 목록</button>
+        <button type="button" id="navToggle" aria-pressed="true" title="왼쪽 목록 접기/펼치기">☰ 목록</button>
+        <div class="seg" id="tabs" role="group" aria-label="작업 화면">
+          <button type="button" data-v="site" aria-pressed="true">사이트</button>
+          <button type="button" data-v="posts" aria-pressed="false">블로그 글</button>
+        </div>
+        <button type="button" id="newPost">＋ 새 글</button>
+        <button type="button" id="openMedia" title="올려 둔 사진과 영상 보기">미디어</button>
         <div class="crumb" id="crumb" aria-live="polite"></div>
-        <div class="seg" id="mode" role="group" aria-label="미리보기를 눌렀을 때">
-          <button type="button" data-v="edit" aria-pressed="true" title="미리보기의 글자·사진을 누르면 오른쪽의 그 칸으로 갑니다 (Ctrl+클릭으로 링크 이동)">편집</button>
-          <button type="button" data-v="move" aria-pressed="false" title="미리보기의 링크를 눌러 다른 페이지로 갑니다">이동</button>
-        </div>
-        <div class="seg" id="vp" role="group" aria-label="미리보기 폭">
-          <button type="button" data-v="pc" aria-pressed="true">PC</button>
-          <button type="button" data-v="tablet" aria-pressed="false">태블릿</button>
-          <button type="button" data-v="mobile" aria-pressed="false">휴대폰</button>
-        </div>
-        <label class="chk"><input type="checkbox" id="slots" checked /><span>사진 자리</span></label>
-        <button type="button" id="openMedia" class="mini" title="올려둔 이미지·영상 라이브러리 열기">미디어</button>
-        <button type="button" id="reloadPreview" class="mini" title="미리보기 새로고침">↻</button>
-        <span class="grow"></span>
+        <span id="status" role="status"></span>
         <button type="button" id="dirty" hidden title="저장하지 않은 변경 보기"></button>
         <button type="button" id="discard" disabled title="저장하지 않은 변경을 모두 버립니다. 하나씩 되돌리려면 저장 대기를 누르세요.">모두 되돌리기</button>
         <button type="button" id="save" class="primary" disabled title="Ctrl+S">저장</button>
       </header>
-      <div class="sub">
-        <span id="where"></span>
-        <button type="button" id="logout" class="mini" hidden>로그아웃</button>
-        <span id="status" role="status"></span>
-        <span class="grow"></span>
-        <a id="openLive" class="sublink" href="/" target="_blank" rel="noopener">새 탭에서 열기 ↗</a>
-      </div>
       <main class="split" id="split">
         <aside class="navpane" id="navpane" aria-label="페이지 및 카테고리 탐색">
           <div class="navsearch">
             <input type="search" id="navFilter" placeholder="페이지, 프로젝트, 글 검색" autocomplete="off" />
           </div>
           <nav class="navtree" id="navtree"></nav>
+          <div class="navfoot">
+            <span id="where"></span>
+            <button type="button" id="logout" class="mini" hidden>로그아웃</button>
+          </div>
         </aside>
-        <div class="stage" id="stage" data-vp="pc"><iframe id="frame" title="사이트 미리보기"></iframe></div>
-        <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="오른쪽 칸 너비" tabindex="0" title="끌어서 너비를 바꿉니다. 두 번 누르면 처음 너비로 돌아갑니다."></div>
-        <section class="posts" id="posts" aria-label="블로그 글 관리" hidden></section>
+        <div class="stagecol">
+          <div class="stagebar">
+            <div class="seg" id="mode" role="group" aria-label="미리보기를 눌렀을 때">
+              <button type="button" data-v="edit" aria-pressed="true" title="미리보기의 글자나 사진을 누르면 오른쪽의 그 칸으로 갑니다 (Ctrl+클릭으로 링크 이동)">편집</button>
+              <button type="button" data-v="move" aria-pressed="false" title="미리보기의 링크를 눌러 다른 페이지로 갑니다">이동</button>
+            </div>
+            <div class="seg" id="vp" role="group" aria-label="미리보기 폭">
+              <button type="button" data-v="pc" aria-pressed="true">PC</button>
+              <button type="button" data-v="tablet" aria-pressed="false">태블릿</button>
+              <button type="button" data-v="mobile" aria-pressed="false">휴대폰</button>
+            </div>
+            <span id="zoom"></span>
+            <label class="chk"><input type="checkbox" id="slots" checked /><span>사진 자리</span></label>
+            <span class="barend">
+              <button type="button" id="reloadPreview" title="미리보기 새로고침" aria-label="미리보기 새로고침">↻</button>
+              <a id="openLive" class="sublink" href="/" target="_blank" rel="noopener">새 탭에서 열기 ↗</a>
+              <button type="button" id="panelToggle" aria-pressed="true" title="오른쪽 칸 숨기기/보이기">고치는 칸</button>
+            </span>
+          </div>
+          <div class="stage" id="stage" data-vp="pc"><iframe id="frame" title="사이트 미리보기"></iframe></div>
+        </div>
+        <div class="splitter" id="splitter" aria-label="오른쪽 칸 너비"></div>
         <aside class="panel">
           <div id="panelHead"></div>
           <form id="form" autocomplete="off" onsubmit="return false"></form>
           <div id="panelExtra"></div>
         </aside>
+        <section class="posts" id="posts" aria-label="블로그 글 관리" hidden></section>
       </main>
     </div>
 
     <div id="toast" role="status" hidden></div>
     <dialog id="dlg"></dialog>
-    <script type="module" src="./admin.js?v=6"></script>
+    <script type="module" src="./admin.js?v=7"></script>
   </body>
 </html>

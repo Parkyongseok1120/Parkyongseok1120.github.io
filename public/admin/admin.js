@@ -3,11 +3,12 @@
 //  - 미리보기에서 글자나 사진 자리를 누르면 오른쪽의 그 칸으로 간다.
 //  - 저장: 로컬(npm run dev)에서는 이 PC 의 파일을, 배포본에서는 GitHub 저장소를 고친다(backends.js).
 import { Marked } from './vendor/marked.esm.js';
-import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=6';
+import { DOCS, PAGE_IDS, pageDoc, projectDoc, blankProject, blogDoc, blankBlog, styleVars } from './schema.js?v=7';
 import { detectLocal, makeLocal, makeGitHub } from './backends.js';
 import { wantedTitles, buildTitles, serializeTitles, titleKey } from './titles.js?v=3';
 import { passkeySupported, savedPasskey, forgetPasskey, lockWithPasskey, unlockWithPasskey, passkeyError } from './passkey.js';
-import { openWriter, tagPicker, orphanDrafts, readDraft, dropDraft, draftKey } from './writer.js?v=5';
+import { openWriter, postView, tagPicker, orphanDrafts, readDraft, dropDraft, draftKey } from './writer.js?v=6';
+import { wireSplitter } from './split.js?v=1';
 
 // 범위를 적는 물결표(19~22ms)가 취소선이 되지 않게 한다. src/lib/site.ts 와 같은 규칙.
 const marked = new Marked({
@@ -23,8 +24,8 @@ const marked = new Marked({
 const TITLES_FILE = 'src/data/display-titles.generated.json';
 const LOGIN_KEY = 'portfolio-admin-login';
 const NAV_COLLAPSED_KEY = 'portfolio-admin-nav-collapsed';
-const PANEL_W_KEY = 'portfolio-admin-panel-width';
-const NAV_RECENT = 5; // 왼쪽 목록에 보여 줄 최근 글 수
+const PANEL_OFF_KEY = 'portfolio-admin-panel-hidden';
+const VP_WIDTH = { pc: 1280, tablet: 768, mobile: 390 }; // 미리보기를 그리는 폭
 const MAX_UPLOAD = 25 * 1024 * 1024;
 
 const S = {
@@ -45,7 +46,8 @@ const S = {
   scrollY: null,
   writer: null,        // 열려 있는 블로그 글쓰기 화면
   view: 'site',        // site: 미리보기와 칸 / posts: 블로그 글 관리
-  posts: { q: '', state: 'all', tag: '', sort: 'new' },
+  siteDoc: 'home',     // 사이트 화면으로 돌아왔을 때 열 문서(마지막으로 본 것)
+  posts: { q: '', state: 'all', tag: '', sort: 'new', sel: null, rows: [], shown: '' }, // sel: 옆에 보이는 글
 };
 
 // ── 작은 도구 ───────────────────────────────────────
@@ -87,6 +89,7 @@ function say(text, kind = '', link) {
   el.className = kind;
   const kids = () => [text, link ? h('a', { href: link.href, target: '_blank', rel: 'noopener', text: link.text }) : ''];
   el.replaceChildren(...kids());
+  el.title = text;
   // 저장 결과와 오류는 눈에 띄게 아래에도 띄운다. 오류는 누를 때까지 남는다.
   const toast = $('#toast');
   clearTimeout(say.timer);
@@ -252,11 +255,7 @@ function docCategoryLabel(d) {
 function updateCrumb() {
   const cur = S.docs.get(S.current);
   const crumb = $('#crumb');
-  if (S.view === 'posts') {
-    crumb.replaceChildren(h('span', { class: 'cg', text: '블로그 /' }), h('span', { class: 'ct', text: '글 관리' }));
-    $('#openLive').href = '/blog/';
-    return;
-  }
+  if (S.view === 'posts') return crumb.replaceChildren();
   if (crumb && cur) {
     crumb.replaceChildren(h('span', { class: 'cg', text: `${docCategoryLabel(cur)} /` }), h('span', { class: 'ct', text: docLabel(cur) }));
   }
@@ -270,27 +269,32 @@ function updateCrumb() {
 function renderNav() {
   const tree = $('#navtree');
   if (!tree) return;
+  if (S.view === 'posts') {
+    tree.replaceChildren(...postsNav());
+    updateCrumb();
+    return;
+  }
   const q = S.navFilter.trim().toLowerCase();
   const match = (text, extra = '') => !q || `${text} ${extra}`.toLowerCase().includes(q);
 
-  const navBtn = (id, label, { dirty = false, tag = '', active = false, sub = false, onclick } = {}) =>
+  const navBtn = (id, label, { dirty = false, tag = '', active = false } = {}) =>
     h('button', {
       type: 'button',
-      class: `ni${active ? ' active' : ''}${sub ? ' sub-item' : ''}`,
+      class: `ni${active ? ' active' : ''}`,
       title: label,
-      onclick: onclick ?? (() => openDoc(id, { writer: true })),
+      onclick: () => openDoc(id, { writer: true }),
     },
       dirty ? h('span', { class: 'ndot', title: '저장 안 한 변경 있음' }) : '',
       h('span', { class: 'nl', text: label }),
       tag ? h('span', { class: 'ntag', text: tag }) : '');
 
-  const groupBox = (key, title, items, { count, addGroup, onAdd, addLabel } = {}) => {
+  const groupBox = (key, title, items, { count, addGroup } = {}) => {
     if (q && items.length === 0) return null;
     const isOpen = !!q || S.navGroups.has(key);
-    const addBtn = (addGroup || onAdd)
+    const addBtn = addGroup
       ? h('button', {
-          type: 'button', class: 'ng-add', text: addLabel ?? '＋', title: `${title} 추가`,
-          onclick: (e) => { e.preventDefault(); e.stopPropagation(); if (onAdd) onAdd(); else newProject(addGroup); },
+          type: 'button', class: 'ng-add', text: '＋', title: `${title} 추가`,
+          onclick: (e) => { e.preventDefault(); e.stopPropagation(); newProject(addGroup); },
         })
       : '';
     const d = h('details', { class: 'ng', open: isOpen },
@@ -306,13 +310,13 @@ function renderNav() {
     return d;
   };
 
-  const docItem = (id, { reorderIds, sub = false } = {}) => {
+  const docItem = (id, { reorderIds } = {}) => {
     const d = S.docs.get(id);
     if (!d) return null;
     const label = docLabel(d);
     if (!match(label, `${d.id} ${d.data.summary ?? ''} ${d.data.tags ?? ''}`)) return null;
     const tag = d.data.draft ? (id.startsWith('blog/') ? '비공개' : '숨김') : d.isNew ? '새 글' : '';
-    const btn = navBtn(id, label, { dirty: isDirty(d), tag, active: S.view === 'site' && S.current === id, sub });
+    const btn = navBtn(id, label, { dirty: isDirty(d), tag, active: S.current === id });
     if (!reorderIds || q || reorderIds.length < 2) return btn;
     const idx = reorderIds.indexOf(id);
     return h('div', { class: 'ni-row' },
@@ -330,10 +334,8 @@ function renderNav() {
   const gameItems = gameIds.map((id) => docItem(id, { reorderIds: gameIds })).filter(Boolean);
   const aiItems = aiIds.map((id) => docItem(id, { reorderIds: aiIds })).filter(Boolean);
   const researchItems = researchIds.map((id) => docItem(id, { reorderIds: researchIds })).filter(Boolean);
-  // 글이 많으므로 평소에는 최근 글과 고치는 중인 글만 보이고, 검색하면 전부에서 찾는다
-  const postItems = bIds
-    .filter((id, i) => q || i < NAV_RECENT || isDirty(S.docs.get(id)) || (S.view === 'site' && S.current === id))
-    .map((id) => docItem(id, { sub: true })).filter(Boolean);
+  // 글은 블로그 글 화면에서 고른다. 여기서는 검색했을 때와 미리보기로 보고 있을 때만 나온다
+  const postItems = bIds.filter((id) => q || S.current === id).map((id) => docItem(id)).filter(Boolean);
 
   const globalItems = ['site', 'style'].map((id) => docItem(id)).filter(Boolean);
 
@@ -346,10 +348,7 @@ function renderNav() {
           h('button', { type: 'button', class: 'ni action', text: '＋ 개인 연구 추가', onclick: () => newProject('research') }),
         ], { count: researchIds.length, addGroup: 'research' })
       : null,
-    groupBox('blog', '블로그 글', [
-      !q ? navBtn('', '글 관리', { active: S.view === 'posts', onclick: () => openPosts() }) : null,
-      ...postItems,
-    ].filter(Boolean), { count: bIds.length, onAdd: () => newBlogPost(), addLabel: '＋ 새 글' }),
+    postItems.length ? groupBox('blog', '블로그 글', postItems) : null,
     groupBox('global', '사이트 설정', globalItems),
   ].filter(Boolean);
 
@@ -378,6 +377,7 @@ function openDoc(id, { navigate = true, writer = false } = {}) {
   const doc = S.docs.get(id);
   if (!doc) return;
   S.current = id;
+  if (!id.startsWith('blog/')) S.siteDoc = id;
   setView('site');
   renderNav();
   renderPanel();
@@ -427,8 +427,14 @@ function renameBlog(doc, s) {
   return null;
 }
 
-/** 블로그 글쓰기 화면(writer.js)을 연다. */
-function launchWriter(id) {
+/** 옆에 띄우거나 읽기 전용으로 그릴 때 쓰는 글 정보. url 은 지금 공개돼 있는 글에만 있다. */
+const asPost = (d) => ({
+  id: d.id, title: docLabel(d), date: d.data.date ?? '', tags: d.data.tags ?? '', body: d.data.body ?? '', draft: !!d.data.draft,
+  url: !d.isNew && !d.origData?.draft ? docUrl(d) : null,
+});
+
+/** 블로그 글쓰기 화면(writer.js)을 연다. ref 는 처음부터 옆에 띄울 글의 id. */
+function launchWriter(id, { ref } = {}) {
   const doc = S.docs.get(id);
   if (!doc || S.writer) return;
   S.current = id;
@@ -453,7 +459,9 @@ function launchWriter(id) {
     tell,
     mdToolbar: (ta) => renderMdToolbar(doc, 'body', ta),
     canPreview: () => !doc.isNew,
-    onClose: ({ saved, deleted, discard, preview } = {}) => {
+    ref,
+    posts: () => blogIds().filter((x) => x !== doc.id).map((x) => asPost(S.docs.get(x))),
+    onClose: ({ saved, deleted, discard, preview, next } = {}) => {
       S.writer = null;
       if (discard) {
         S.docs.delete(doc.id);
@@ -461,6 +469,8 @@ function launchWriter(id) {
       }
       if (deleted || discard) S.current = S.docs.has('page/blog') ? 'page/blog' : 'home';
       updateStatus();
+      // 옆에 띄운 글을 이어서 고친다
+      if (next && S.docs.has(next)) return launchWriter(next);
       // 글 관리에서 열었으면 그 자리로 돌아간다
       if (S.view === 'posts' && !preview) openPosts();
       else openDoc(S.current, { navigate: !S.docs.get(S.current).isNew });
@@ -508,20 +518,20 @@ async function deletePostFromWriter(doc) {
   say(`"${label}" 글을 삭제했습니다.${S.backend.kind === 'local' ? '' : ' 사이트에는 1~2분 뒤에 반영됩니다.'}`, 'ok');
 }
 
-async function newBlogPost() {
+async function newBlogPost({ ref } = {}) {
   const left = orphanDrafts((id) => S.docs.has(id));
   if (left.length) {
     const o = left[0];
     const r = await ask(`저장하지 않은 새 글 "${o.title || '제목 없음'}"(${new Date(o.at).toLocaleString('ko-KR')})이 이 브라우저에 남아 있습니다.`,
       [['cont', '이어서 쓰기', true], ['new', '새 글 쓰기'], ['cancel', '취소']]);
     if (r === 'cancel') return;
-    if (r === 'cont') return startPost(o);
+    if (r === 'cont') return startPost(o, { ref });
   }
-  startPost();
+  startPost(null, { ref });
 }
 
 /** 새 글을 만들어 글쓰기 화면을 연다. restore 는 이 브라우저에 자동 보관된 글(orphanDrafts 의 한 항목). */
-function startPost(restore) {
+function startPost(restore, { ref } = {}) {
   const today = localToday();
   let slug = restore && !S.docs.has(restore.id) && !S.deleted.has(restore.id) ? restore.slug : '';
   if (!slug) {
@@ -534,18 +544,38 @@ function startPost(restore) {
   if (restore) for (const k of ['title', 'body', 'tags', 'summary', 'date', 'cover']) if (restore[k] !== undefined) data[k] = restore[k];
   const id = `blog/${slug}`;
   S.docs.set(id, { id, def: blogDoc(slug), data, orig: '', origData: {}, shown: {}, isNew: true, format: 'md' });
-  S.navGroups.add('blog');
   updateStatus();
-  launchWriter(id);
+  launchWriter(id, { ref });
 }
 
-// ── 블로그 글 관리(가운데 전체 화면 목록) ───────────
+// ── 블로그 글 관리: 왼쪽 거르기, 가운데 목록, 오른쪽에 고른 글 ──
 function setView(v) {
   S.view = v;
   $('#split').classList.toggle('show-posts', v === 'posts');
-  // 미리보기에만 쓰는 단추는 글 관리에서 숨긴다
-  for (const el of [$('#mode'), $('#vp'), $('#slots').closest('label'), $('#reloadPreview')]) el.hidden = v === 'posts';
   $('#posts').hidden = v !== 'posts';
+  $('#tabs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+}
+
+const POST_STATES = [
+  ['all', '전체', () => true], ['pub', '공개', (d) => !d.data.draft], ['draft', '비공개', (d) => d.data.draft], ['dirty', '저장 대기', (d) => isDirty(d)],
+];
+const tagsOf = (d) => String(d.data.tags ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+/** 목록 옆에 글을 보여 줄 자리가 있는가. 좁은 화면에서는 바로 글쓰기 화면을 연다. */
+const hasSide = () => !matchMedia('(max-width: 900px)').matches;
+
+/** 블로그 글 화면의 왼쪽: 상태와 카테고리로 거르기 */
+function postsNav() {
+  const p = S.posts;
+  const all = blogIds().map((id) => S.docs.get(id));
+  const item = (label, n, on, patch) => h('button', {
+    type: 'button', class: `ni${on ? ' active' : ''}`, 'aria-pressed': String(on), title: label,
+    onclick: () => { Object.assign(p, patch); openPosts(); },
+  }, h('span', { class: 'nl', text: label }), h('span', { class: 'nnum', text: String(n) }));
+  const group = (title, kids) => h('div', { class: 'ng' }, h('p', { class: 'ngt', text: title }), h('div', { class: 'ng-list' }, kids));
+  return [
+    group('상태', POST_STATES.map(([v, t, fn]) => item(t, all.filter(fn).length, p.state === v, { state: v }))),
+    group('카테고리', [item('모든 카테고리', all.length, !p.tag, { tag: '' }), ...blogTagCounts().map(([t, n]) => item(t, n, p.tag === t, { tag: t }))]),
+  ];
 }
 
 function openPosts() {
@@ -553,30 +583,84 @@ function openPosts() {
   renderNav();
   const p = S.posts;
   const box = $('#posts');
+  const top = $('#poMain')?.scrollTop ?? 0;
   const search = h('input', { type: 'search', placeholder: '제목, 본문, 카테고리에서 찾기', value: p.q, 'aria-label': '글 찾기', oninput: (e) => { p.q = e.target.value; drawPosts(); } });
-  const tag = h('select', { 'aria-label': '카테고리', onchange: (e) => { p.tag = e.target.value; drawPosts(); } },
+  // 상태와 카테고리는 왼쪽 목록에 있다. 왼쪽을 접었거나 화면이 좁을 때만 여기 나온다
+  const tag = h('select', { class: 'po-alt', 'aria-label': '카테고리', onchange: (e) => { p.tag = e.target.value; renderNav(); drawPosts(); } },
     h('option', { value: '', text: '모든 카테고리' }), ...blogTagCounts().map(([t, n]) => h('option', { value: t, text: `${t} (${n})` })));
   tag.value = p.tag;
   if (tag.selectedIndex < 0) { tag.value = ''; p.tag = ''; }
   const sort = h('select', { 'aria-label': '순서', onchange: (e) => { p.sort = e.target.value; drawPosts(); } },
     [['new', '최신순'], ['old', '오래된순'], ['title', '제목순']].map(([v, t]) => h('option', { value: v, text: t })));
   sort.value = p.sort;
+  const bar = h('div', { class: 'splitter', 'aria-label': '고른 글 너비' });
+  const side = h('aside', { class: 'po-side', id: 'poSide', 'aria-label': '고른 글' });
   box.replaceChildren(
-    h('div', { class: 'po-head' }, h('h2', { text: '글 관리' }),
-      h('button', { type: 'button', text: '목록 페이지 꾸미기', title: '블로그 목록 페이지의 제목과 배경을 고칩니다', onclick: () => openDoc('page/blog') }),
-      h('button', { type: 'button', class: 'primary', text: '＋ 새 글', onclick: () => newBlogPost() })),
-    h('div', { id: 'poLeft' }),
-    h('div', { class: 'po-filter' }, search, h('div', { class: 'seg', id: 'poState', role: 'group', 'aria-label': '상태' }), tag, sort),
-    h('div', { id: 'poList' }));
+    h('div', { class: 'po-main', id: 'poMain' },
+      h('div', { class: 'po-head' }, h('h2', { id: 'poTitle' }),
+        h('button', { type: 'button', text: '목록 페이지 꾸미기', title: '블로그 목록 페이지의 제목과 배경을 고칩니다', onclick: () => openDoc('page/blog') })),
+      h('div', { id: 'poLeft' }),
+      h('div', { class: 'po-filter' }, search, h('div', { class: 'seg po-alt', id: 'poState', role: 'group', 'aria-label': '상태' }), tag, sort),
+      h('div', { id: 'poList' })),
+    bar, side);
+  wireSplitter(bar, { host: box, prop: '--po-side-w', pane: side, key: 'portfolio-admin-posts-width', min: 360, max: 0.6 });
+  // 위아래 방향키로 옆에 보이는 글을 바꾼다
+  $('#poList').addEventListener('keydown', (e) => {
+    if (!e.target.classList.contains('po-title') || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    e.preventDefault();
+    const at = p.rows.indexOf(e.target.closest('.po-row').dataset.id);
+    const to = p.rows[at + (e.key === 'ArrowDown' ? 1 : -1)];
+    if (to) pickPost(to, { focus: true });
+  });
+  p.shown = '';
   drawPosts();
+  $('#poMain').scrollTop = top;
+}
+
+/** 목록 옆에 글을 보여 준다. 빈 값이면 닫는다. */
+function pickPost(id, { focus = false } = {}) {
+  S.posts.sel = id;
+  drawPosts();
+  const row = id && $(`.po-row[data-id="${id}"]`);
+  if (!row) return;
+  row.scrollIntoView({ block: 'nearest' });
+  if (focus) row.querySelector('.po-title').focus({ preventScroll: true });
+}
+
+function drawPostSide() {
+  const p = S.posts;
+  const d = S.docs.get(p.sel);
+  if (!d) p.sel = null;
+  $('#posts').classList.toggle('has-side', !!d);
+  const box = $('#poSide');
+  const at = p.rows.indexOf(p.sel);
+  // 목록만 다시 그린 것이면 읽던 자리가 그대로 있게 둔다
+  const key = d ? JSON.stringify([d.id, d.data, p.rows.length, at]) : '';
+  if (key === p.shown) return;
+  const same = p.shown && d && JSON.parse(p.shown)[0] === d.id;
+  const top = same ? $('.po-read')?.scrollTop ?? 0 : 0;
+  p.shown = key;
+  if (!d) return box.replaceChildren();
+  const post = asPost(d);
+  const move = (label, tip, to) => h('button', { type: 'button', class: 'x', text: label, title: tip, 'aria-label': tip, disabled: !to, onclick: () => pickPost(to) });
+  const read = h('div', { class: 'po-read' }, postView(post, { marked, mediaSrc }));
+  box.replaceChildren(
+    h('div', { class: 'po-sbar' },
+      h('button', { type: 'button', class: 'primary', text: '고치기', title: '글쓰기 화면을 엽니다', onclick: () => launchWriter(d.id) }),
+      h('button', { type: 'button', text: '옆에 두고 새 글', title: '이 글을 오른쪽에 띄운 채 새 글을 씁니다', onclick: () => newBlogPost({ ref: d.id }) }),
+      post.url ? h('a', { class: 'sublink', href: post.url, target: '_blank', rel: 'noopener', text: '보기 ↗', title: '사이트에서 보기' }) : '',
+      h('span', { class: 'barend' }, move('↑', '목록의 윗글', p.rows[at - 1]), move('↓', '목록의 아랫글', at < 0 ? p.rows[0] : p.rows[at + 1]),
+      h('button', { type: 'button', class: 'x', text: '×', title: '닫기', 'aria-label': '고른 글 닫기', onclick: () => pickPost(null) }))),
+    read);
+  read.scrollTop = top;
 }
 
 function drawPosts() {
   const p = S.posts;
   const all = blogIds().map((id) => S.docs.get(id));
-  const states = { all: () => true, pub: (d) => !d.data.draft, draft: (d) => d.data.draft, dirty: isDirty };
-  $('#poState').replaceChildren(...[['all', '전체'], ['pub', '공개'], ['draft', '비공개'], ['dirty', '저장 대기']].map(([v, t]) => h('button', {
-    type: 'button', text: `${t} ${all.filter(states[v]).length}`, 'aria-pressed': String(p.state === v), onclick: () => { p.state = v; drawPosts(); },
+  const inState = POST_STATES.find(([v]) => v === p.state)[2];
+  $('#poState').replaceChildren(...POST_STATES.map(([v, t, fn]) => h('button', {
+    type: 'button', text: `${t} ${all.filter(fn).length}`, 'aria-pressed': String(p.state === v), onclick: () => { p.state = v; renderNav(); drawPosts(); },
   })));
 
   const left = orphanDrafts((id) => S.docs.has(id));
@@ -595,35 +679,42 @@ function drawPosts() {
       })))) : '');
 
   const q = p.q.trim().toLowerCase();
-  const tagsOf = (d) => String(d.data.tags ?? '').split(',').map((t) => t.trim()).filter(Boolean);
-  const rows = all.filter((d) => states[p.state](d) && (!p.tag || tagsOf(d).includes(p.tag))
+  const rows = all.filter((d) => inState(d) && (!p.tag || tagsOf(d).includes(p.tag))
     && (!q || `${docLabel(d)} ${d.data.tags} ${d.data.summary} ${d.id} ${d.data.body}`.toLowerCase().includes(q)));
   if (p.sort === 'old') rows.reverse();
   if (p.sort === 'title') rows.sort((a, b) => docLabel(a).localeCompare(docLabel(b), 'ko'));
+  p.rows = rows.map((d) => d.id);
+  $('#poTitle').replaceChildren(p.tag || (p.state === 'all' ? '블로그 글' : POST_STATES.find(([v]) => v === p.state)[1]), h('small', { text: `${rows.length}개` }));
   if (!rows.length) {
     const filtered = q || p.tag || p.state !== 'all';
     $('#poList').replaceChildren(h('div', { class: 'po-empty' }, h('p', { text: filtered ? '조건에 맞는 글이 없습니다.' : '아직 글이 없습니다.' }),
       filtered ? h('button', { type: 'button', text: '조건 지우기', onclick: () => { Object.assign(p, { q: '', tag: '', state: 'all' }); openPosts(); } }) : ''));
-    return;
+    return drawPostSide();
   }
   $('#poList').replaceChildren(...rows.map((d) => {
     const cover = d.data.cover ? h('img', { src: mediaSrc(d.data.cover), alt: '', loading: 'lazy' }) : h('span', { text: '무늬' });
     if (d.data.cover) rawFallback(cover, d.data.cover);
-    const live = !d.isNew && !d.origData?.draft;
-    return h('div', { class: 'po-row' },
+    const url = asPost(d).url;
+    const on = p.sel === d.id;
+    return h('div', { class: `po-row${on ? ' on' : ''}`, dataset: { id: d.id } },
       h('div', { class: 'po-thumb' }, cover),
-      h('button', { type: 'button', class: 'po-title', title: '글쓰기 화면 열기', onclick: () => launchWriter(d.id) },
+      h('button', {
+        type: 'button', class: 'po-title', title: '누르면 옆에 보이고, 두 번 누르면 글쓰기 화면을 엽니다', 'aria-pressed': String(on),
+        onclick: (e) => { if (!hasSide() || e.detail > 1) launchWriter(d.id); else pickPost(d.id, { focus: true }); },
+      },
         h('b', {}, isDirty(d) ? h('span', { class: 'ndot', title: '저장 안 한 변경 있음' }) : '', docLabel(d)),
-        h('small', { text: tagsOf(d).join(', ') || '카테고리 없음' })),
+        h('small', {}, h('span', { class: 'po-d2', text: `${d.data.date ?? ''}, ` }), tagsOf(d).join(', ') || '카테고리 없음')),
       h('span', { class: 'po-date', text: d.data.date ?? '' }),
       h('button', {
         type: 'button', class: `pillbtn ${d.data.draft ? 'hid' : 'pub'}`, text: d.data.draft ? '비공개' : '공개',
         title: d.data.draft ? '눌러서 공개로 바꾸기 (저장하면 반영됩니다)' : '눌러서 비공개로 바꾸기 (저장하면 반영됩니다)', onclick: () => toggleProjectDraft(d.id),
       }),
       h('div', { class: 'po-ops' },
-        live ? h('a', { href: docUrl(d), target: '_blank', rel: 'noopener', text: '보기 ↗' }) : '',
+        h('button', { type: 'button', class: 'mini', text: '고치기', onclick: () => launchWriter(d.id) }),
+        url ? h('a', { href: url, target: '_blank', rel: 'noopener', text: '보기 ↗', title: '사이트에서 보기' }) : '',
         h('button', { type: 'button', class: 'mini danger', text: '삭제', onclick: () => deleteDoc(d.id) })));
   }));
+  drawPostSide();
 }
 
 async function newProject(defaultGroup = 'game') {
@@ -770,7 +861,7 @@ function renderPanelExtra(doc) {
     box.replaceChildren(h('div', { class: 'relbox' },
       h('h3', {}, h('span', { text: `블로그 글 (${blogIds().length})` }), h('a', { class: 'sublink', href: './posts/', target: '_blank', rel: 'noopener', text: 'CMS ↗' })),
       h('div', { class: 'fbtn' },
-        h('button', { type: 'button', text: '글 관리 열기', onclick: () => openPosts() }),
+        h('button', { type: 'button', text: '블로그 글 열기', onclick: () => openPosts() }),
         h('button', { type: 'button', text: '＋ 새 글', onclick: () => newBlogPost() }))));
     return;
   }
@@ -787,7 +878,8 @@ function renderPanel() {
         h('button', {
           type: 'button',
           class: `pillbtn ${doc.data.draft ? 'hid' : 'pub'}`,
-          text: doc.data.draft ? '숨김 (눌러서 공개)' : '공개 중 (눌러서 숨김)',
+          text: doc.data.draft ? '숨김' : '공개',
+          title: doc.data.draft ? '눌러서 공개로 바꾸기 (저장하면 반영됩니다)' : '눌러서 숨기기 (저장하면 반영됩니다)',
           onclick: () => toggleProjectDraft(doc.id),
         }),
         h('button', { type: 'button', class: 'mini', text: '복제', onclick: () => duplicateProject(doc.id) }),
@@ -798,15 +890,14 @@ function renderPanel() {
           h('button', {
             type: 'button',
             class: `pillbtn ${doc.data.draft ? 'hid' : 'pub'}`,
-            text: doc.data.draft ? '비공개 (눌러서 공개)' : '공개 중 (눌러서 비공개)',
+            text: doc.data.draft ? '비공개' : '공개',
+            title: doc.data.draft ? '눌러서 공개로 바꾸기 (저장하면 반영됩니다)' : '눌러서 비공개로 바꾸기 (저장하면 반영됩니다)',
             onclick: () => toggleProjectDraft(doc.id),
           }),
           h('button', { type: 'button', class: 'mini danger', text: '삭제', onclick: () => deleteDoc(doc.id) }))
       : '';
   $('#panelHead').replaceChildren(
-    h('h2', { text: docLabel(doc) }),
-    h('p', { class: 'file', text: doc.def.file }),
-    actions,
+    h('div', { class: 'phead' }, h('h2', { text: docLabel(doc), title: doc.def.file }), actions),
     doc.isNew ? h('p', { class: 'note', text: '아직 저장하지 않은 새 문서입니다.' }) : '',
     jumpBar(doc),
   );
@@ -1255,6 +1346,22 @@ function framePath() {
   try { return frame().contentWindow.location.pathname; } catch { return null; }
 }
 
+/** 미리보기를 정해진 폭으로 그리고, 칸이 더 좁으면 통째로 줄여서 보여 준다. */
+function fitFrame() {
+  const st = $('#stage');
+  const vp = st.dataset.vp;
+  const pad = vp === 'pc' ? 0 : 12;
+  const cw = st.clientWidth, ch = st.clientHeight - pad * 2;
+  if (cw < 1 || ch < 1) return;
+  const want = vp === 'pc' ? Math.max(VP_WIDTH.pc, cw) : VP_WIDTH[vp];
+  const k = Math.min(1, cw / want);
+  Object.assign(frame().style, {
+    width: `${want}px`, height: `${Math.round(ch / k)}px`, top: `${pad}px`, left: `${Math.max(0, Math.round((cw - want * k) / 2))}px`, transform: k < 1 ? `scale(${k})` : '',
+  });
+  $('#zoom').textContent = k < 1 ? `${Math.round(k * 100)}%` : '';
+  $('#zoom').title = `폭 ${want}px 화면을 칸에 맞게 줄여서 보여 줍니다`;
+}
+
 function syncFrameFlags() {
   const root = fdoc()?.documentElement;
   if (!root) return;
@@ -1305,6 +1412,7 @@ function focusRef(ref) {
   const [id] = splitRef(ref);
   if (!S.docs.has(id)) return;
   if (id !== S.current) openDoc(id, { navigate: false });
+  setPanelHidden(false);
   const input = $(`#form [data-ref="${ref}"]`);
   if (!input) return say('이 글자를 고치는 칸을 찾지 못했습니다.');
   for (let p = input.parentElement; p && p.id !== 'form'; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
@@ -1647,33 +1755,10 @@ function setNavCollapsed(collapsed) {
   try { localStorage.setItem(NAV_COLLAPSED_KEY, collapsed ? '1' : '0'); } catch { /* ignore */ }
 }
 
-/** 오른쪽 칸 너비: 끌거나 방향키로 바꾸고, 두 번 누르면 처음 너비로. 이 브라우저에 기억한다. */
-function wireSplitter() {
-  const bar = $('#splitter');
-  const split = $('#split');
-  const set = (w) => {
-    if (w == null) split.style.removeProperty('--panel-w');
-    else split.style.setProperty('--panel-w', `${Math.round(Math.min(Math.max(w, 320), innerWidth * 0.6))}px`);
-    try { if (w == null) localStorage.removeItem(PANEL_W_KEY); else localStorage.setItem(PANEL_W_KEY, String(Math.round(w))); } catch { /* ignore */ }
-  };
-  try { const w = Number(localStorage.getItem(PANEL_W_KEY)); if (w) set(w); } catch { /* ignore */ }
-  const width = () => $('.panel').getBoundingClientRect().width;
-  bar.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    bar.setPointerCapture(e.pointerId);
-    const from = width() + e.clientX;
-    const move = (ev) => set(from - ev.clientX);
-    const stop = () => { document.body.classList.remove('resizing'); bar.removeEventListener('pointermove', move); };
-    document.body.classList.add('resizing');
-    bar.addEventListener('pointermove', move);
-    bar.addEventListener('lostpointercapture', stop, { once: true });
-  });
-  bar.addEventListener('dblclick', () => set(null));
-  bar.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    set(width() + (e.key === 'ArrowLeft' ? 24 : -24));
-  });
+function setPanelHidden(hidden) {
+  $('#split').classList.toggle('panel-hidden', hidden);
+  $('#panelToggle').setAttribute('aria-pressed', String(!hidden));
+  try { localStorage.setItem(PANEL_OFF_KEY, hidden ? '1' : '0'); } catch { /* ignore */ }
 }
 
 function wire() {
@@ -1685,7 +1770,16 @@ function wire() {
   $('#reloadPreview').addEventListener('click', reloadFrame);
   $('#save').addEventListener('click', () => save());
   $('#dirty').addEventListener('click', pendingList);
-  wireSplitter();
+  wireSplitter($('#splitter'), { host: $('#split'), prop: '--panel-w', pane: $('.panel'), key: 'portfolio-admin-panel-width' });
+  setPanelHidden((() => { try { return localStorage.getItem(PANEL_OFF_KEY) === '1'; } catch { return false; } })());
+  $('#panelToggle').addEventListener('click', () => setPanelHidden(!$('#split').classList.contains('panel-hidden')));
+  $('#tabs').addEventListener('click', (e) => {
+    const v = e.target.closest('button')?.dataset.v;
+    if (v === 'posts') openPosts();
+    else if (v) openDoc(S.docs.has(S.siteDoc) ? S.siteDoc : 'home');
+  });
+  $('#newPost').addEventListener('click', () => newBlogPost());
+  new ResizeObserver(fitFrame).observe($('#stage'));
   $('#discard').addEventListener('click', discard);
   $('#slots').addEventListener('change', syncFrameFlags);
   const seg = (id, fn) => $(id).addEventListener('click', (e) => {
@@ -1695,7 +1789,7 @@ function wire() {
     fn(b.dataset.v);
   });
   seg('#mode', (v) => { S.mode = v; syncFrameFlags(); });
-  seg('#vp', (v) => { $('#stage').dataset.vp = v; });
+  seg('#vp', (v) => { $('#stage').dataset.vp = v; fitFrame(); });
   frame().addEventListener('load', onFrameLoad);
   // 칸에 들어가면 미리보기에서 그 자리를 보여 준다
   $('#form').addEventListener('focusin', (e) => {

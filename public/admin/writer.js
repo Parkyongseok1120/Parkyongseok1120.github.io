@@ -3,7 +3,9 @@
 //  - 마크다운 모드: 왼쪽 원문, 오른쪽 미리보기.
 //  - 위: 카테고리와 큰 제목. 완료를 누르면 발행 설정(공개·날짜·카테고리·요약·대표 이미지·주소)이 뜬다.
 //  - 사진은 버튼, 붙여넣기, 끌어놓기로 넣는다. 쓰는 동안 이 브라우저에 자동으로 임시 저장한다.
+//  - 오른쪽 칸에 다른 글을 띄워 놓고 보면서 쓸 수 있다(다른 글 보기).
 import { cleanHtml, htmlToMd } from './mdhtml.js?v=3';
+import { wireSplitter } from './split.js?v=1';
 
 const DRAFT_PREFIX = 'portfolio-admin-draft:';
 const MODE_KEY = 'portfolio-admin-writer-mode';
@@ -98,13 +100,36 @@ export function tagPicker({ get, set, known, raw = true }) {
   return el;
 }
 
+// ── 읽기 전용으로 글 그리기(옆에 띄운 글, 글 관리의 미리보기) ──
+/** post: { title, date, tags, body } */
+export function postView(post, { marked, mediaSrc }) {
+  const body = h('div', { class: 'wr-prose' });
+  body.innerHTML = marked.parse(post.body ?? '');
+  cleanHtml(body);
+  body.querySelectorAll('img').forEach((img) => {
+    const p = img.getAttribute('src') ?? '';
+    img.dataset.src = p;
+    img.loading = 'lazy';
+    img.src = mediaSrc(p);
+  });
+  body.querySelectorAll('a[href]').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
+  if (!body.textContent.trim() && !body.querySelector('img')) body.append(h('p', { class: 'pv-none', text: '본문이 비어 있습니다.' }));
+  return h('article', { class: 'pv' },
+    h('p', { class: 'pv-meta', text: [post.date, ...splitTags(post.tags)].filter(Boolean).join(', ') }),
+    h('h1', { text: post.title }), body);
+}
+
+// 옆 칸은 다른 글을 고치러 가도 그대로 남는다
+const side = { open: false, id: null, q: '', tag: '', scroll: new Map() };
+
 // ── 글쓰기 화면 ─────────────────────────────────────
 /**
  * ctx = {
  *   doc, set(path, v), marked, mediaSrc(p), upload(file) → {sitePath, url, info}, pickMedia() → 경로|null,
  *   knownTags() → [[t, n]], save() → true | 오류 문구(이 글만 저장한다), isDirty(), rename(slug) → null | 오류 문구, canRename(), remove(),
  *   ask(content, buttons), tell(text), mdToolbar(ta), proseSize, canPreview(),
- *   onClose({ preview, saved, deleted, discard })  discard: 아무것도 쓰지 않은 새 글이라 버린다
+ *   posts() → 이 글을 뺀 글 목록 [{ id, title, date, tags, body, draft, url }], ref: 처음부터 옆에 띄울 글의 id,
+ *   onClose({ preview, saved, deleted, discard, next })  discard: 아무것도 쓰지 않은 새 글이라 버린다, next: 이어서 고칠 글의 id
  * }
  */
 export function openWriter(ctx) {
@@ -133,12 +158,17 @@ export function openWriter(ctx) {
   const saveBtn = h('button', { type: 'button', onclick: () => quickSave() });
   const doneBtn = h('button', { type: 'button', class: 'primary', text: '완료', title: '공개 여부, 발행일, 카테고리, 대표 이미지를 정하고 저장합니다.' });
   const state = h('span', { class: 'wr-state' });
+  const docName = h('span', { class: 'wr-doc', 'aria-hidden': 'true' });
+  const sideBtn = h('button', { type: 'button', class: 'wr-sidebtn', text: '다른 글 보기', title: '다른 글을 오른쪽에 띄웁니다 (Ctrl+\\)', onclick: () => toggleSide() });
   const top = h('header', { class: 'wr-top' },
     h('button', { type: 'button', class: 'wr-back', text: '← 나가기', title: '관리자 화면으로 돌아갑니다.', onclick: () => leave() }),
-    modeSeg, state, h('span', { class: 'grow' }), status, count, previewBtn, delBtn, saveBtn, doneBtn);
+    state, docName, status, modeSeg, sideBtn, previewBtn, saveBtn, doneBtn);
+  const foot = h('footer', { class: 'wr-foot' }, count, h('span', { class: 'grow' }),
+    h('button', { type: 'button', text: '단축키', title: '단축키와 바로 바뀌는 입력', onclick: () => showHelp() }), delBtn);
   /** 글 상태와 저장 버튼. 공개 중인 글은 공개한 채로 저장하고, 나머지는 비공개로 임시저장한다. */
   function paintState() {
     const live = isLive();
+    docName.textContent = doc.data.title ?? '';
     const dirty = ctx.isDirty();
     state.className = `wr-state ${live ? 'live' : ''}${dirty ? ' dirty' : ''}`;
     state.textContent = `${doc.isNew && !doc.renamedFrom ? '새 글' : live ? '공개 중' : '비공개'}${dirty ? ', 저장 안 됨' : ''}`;
@@ -163,8 +193,11 @@ export function openWriter(ctx) {
   const scroll = h('div', { class: 'wr-scroll' }, page);
   const outline = h('nav', { class: 'wr-outline', 'aria-label': '목차', hidden: true });
   const main = h('div', { class: 'wr-main' }, scroll, outline);
+  const sideBar = h('div', { class: 'splitter', 'aria-label': '옆에 띄운 글 너비', hidden: true });
+  const sidePane = h('aside', { class: 'wr-side', 'aria-label': '옆에 띄운 글', hidden: true });
   const filePick = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/avif', multiple: true, hidden: true });
-  const root = h('div', { id: 'writer', class: 'wr', role: 'dialog', 'aria-label': '블로그 글쓰기' }, top, tools, main, mdWrap, filePick);
+  const root = h('div', { id: 'writer', class: 'wr', role: 'dialog', 'aria-label': '블로그 글쓰기' }, top, tools,
+    h('div', { class: 'wr-work' }, h('div', { class: 'wr-edit' }, main, mdWrap), sideBar, sidePane), foot, filePick);
   if (ctx.proseSize) root.style.setProperty('--w-size', `${ctx.proseSize}px`);
   document.body.append(root);
   document.body.classList.add('writing');
@@ -251,7 +284,7 @@ export function openWriter(ctx) {
     heads.forEach((x, i) => { if (x.getBoundingClientRect().top <= line) on = i; });
     [...outline.querySelectorAll('button')].forEach((b, i) => b.classList.toggle('on', i === on));
   }
-  scroll.addEventListener('scroll', () => { markOutline(); placeCtx(); }, { passive: true });
+  scroll.addEventListener('scroll', () => { markOutline(); placeCtx(); root.classList.toggle('scrolled', scroll.scrollTop > 110); }, { passive: true });
 
   // ── 선택 범위 ──
   const inBody = (n) => n && body.contains(n.nodeType === 1 ? n : n.parentNode);
@@ -308,14 +341,14 @@ export function openWriter(ctx) {
     tb('• 목록', '글머리 목록', () => toggleList('ul')), tb('1. 목록', '번호 목록', () => toggleList('ol')), sep(),
     tb('링크', '링크 (Ctrl+K)', editLink), tb('사진', '사진 올려서 넣기 (붙여넣기, 끌어놓기도 됩니다)', pickPhotos), tb('올린 사진', '전에 올려 둔 사진에서 골라 넣기', fromLibrary), tb('코드 블록', '코드 블록', insertCodeBlock), tb('표', '표 넣기', insertTable), sep(),
     tb('↶', '실행 취소 (Ctrl+Z)', () => exec('undo')), tb('↷', '다시 실행 (Ctrl+Y)', () => exec('redo')),
-    h('span', { class: 'grow' }), tb('단축키', '단축키와 바로 바뀌는 입력', showHelp));
+  );
 
   function showHelp() {
     keepSel();
     const rows = (list) => list.map(([k, t]) => h('div', { class: 'wr-key' }, h('kbd', { text: k }), h('span', { text: t })));
     ctx.ask(h('div', { class: 'wr-help' },
       h('h3', { text: '단축키' }),
-      ...rows([['Ctrl+S', '저장 (비공개 글은 임시저장)'], ['Ctrl+B / Ctrl+I', '굵게 / 기울임'], ['Ctrl+K', '링크'], ['Ctrl+Alt+0~3', '본문 / 제목 1~3'], ['Ctrl+Z / Ctrl+Y', '실행 취소 / 다시 실행'], ['Ctrl+클릭', '링크 열기']]),
+      ...rows([['Ctrl+S', '저장 (비공개 글은 임시저장)'], ['Ctrl+B / Ctrl+I', '굵게 / 기울임'], ['Ctrl+K', '링크'], ['Ctrl+Alt+0~3', '본문 / 제목 1~3'], ['Ctrl+Z / Ctrl+Y', '실행 취소 / 다시 실행'], ['Ctrl+클릭', '링크 열기'], ['Ctrl+\\ (₩ 키)', '다른 글 옆에 띄우기 / 닫기']]),
       h('h3', { text: '줄 맨 앞에 치면 바로 바뀌는 입력' }),
       ...rows([['## + 띄어쓰기', '제목 1 (###은 제목 2, ####는 제목 3)'], ['- + 띄어쓰기', '글머리 목록'], ['1. + 띄어쓰기', '번호 목록'], ['> + 띄어쓰기', '인용'], ['```cpp + Enter', '코드 블록 (언어는 생략 가능)'], ['--- + Enter', '구분선'], ['빈 줄에서 Enter', '인용, 목록, 코드 블록에서 나가기']]),
       h('h3', { text: '그 밖에' }),
@@ -791,20 +824,39 @@ export function openWriter(ctx) {
       else exec('insertText', text);
       return;
     }
-    const d = new DOMParser().parseFromString(html, 'text/html');
-    cleanHtml(d.body);
-    d.body.querySelectorAll('img').forEach((img) => { img.dataset.src = img.getAttribute('src') ?? ''; });
-    exec('insertHTML', d.body.innerHTML);
+    insertHtml(html);
   });
+  /** 다른 곳에서 복사한 글을 정리해서 넣는다. 이 사이트의 사진과 링크는 주소를 /shots/…, /blog/… 로 되돌린다. */
+  function insertHtml(html) {
+    const d = new DOMParser().parseFromString(html, 'text/html');
+    const local = (u) => (u.startsWith(`${location.origin}/`) ? u.slice(location.origin.length) : u);
+    const srcs = [...d.body.querySelectorAll('img')].map((img) => img.dataset.src || local(img.getAttribute('src') ?? ''));
+    d.body.querySelectorAll('img').forEach((img, i) => img.setAttribute('src', srcs[i]));
+    d.body.querySelectorAll('a[href]').forEach((a) => a.setAttribute('href', local(a.getAttribute('href'))));
+    cleanHtml(d.body);
+    d.body.querySelectorAll('img').forEach((img) => {
+      const p = img.getAttribute('src') ?? '';
+      img.dataset.src = p;
+      img.src = ctx.mediaSrc(p);
+    });
+    exec('insertHTML', d.body.innerHTML);
+  }
 
   body.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.items ?? [])].some((i) => i.kind === 'file')) { e.preventDefault(); body.classList.add('drop'); } });
   body.addEventListener('dragleave', () => body.classList.remove('drop'));
   body.addEventListener('drop', (e) => {
     body.classList.remove('drop');
     const files = [...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith('image/'));
+    const r = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+    // 옆에 띄운 글에서 끌어온 것은 붙여넣기와 똑같이 정리해서 넣는다
+    if (fromSide) {
+      e.preventDefault();
+      if (r && inBody(r.startContainer)) { body.focus({ preventScroll: true }); getSelection().removeAllRanges(); getSelection().addRange(r); keepSel(); }
+      insertHtml(e.dataTransfer.getData('text/html') || esc(e.dataTransfer.getData('text/plain')));
+      return;
+    }
     if (!files.length) return;
     e.preventDefault();
-    const r = document.caretRangeFromPoint?.(e.clientX, e.clientY);
     insertFiles(files, r ?? null);
   });
 
@@ -822,6 +874,78 @@ export function openWriter(ctx) {
       growTitle(t);
     });
   }
+
+  // ── 다른 글 옆에 띄우기 ──
+  let fromSide = false; // 옆 칸에서 끌고 있는 중인가
+  sidePane.addEventListener('dragstart', () => { fromSide = true; });
+  sidePane.addEventListener('dragend', () => { fromSide = false; });
+  wireSplitter(sideBar, { host: root, prop: '--side-w', pane: sidePane, key: 'portfolio-admin-ref-width', min: 300, max: 0.62 });
+  function toggleSide(open = !side.open) {
+    side.open = open;
+    sideBar.hidden = sidePane.hidden = !open;
+    sideBtn.setAttribute('aria-pressed', String(open));
+    root.classList.toggle('with-side', open);
+    if (open) drawSide(); else sidePane.replaceChildren();
+  }
+  const closeSide = () => h('button', { type: 'button', class: 'x', text: '×', title: '닫기 (Ctrl+\\)', 'aria-label': '옆에 띄운 글 닫기', onclick: () => toggleSide(false) });
+  function drawSide() {
+    const post = side.id && ctx.posts().find((x) => x.id === side.id);
+    if (post) drawSidePost(post); else drawSideList();
+  }
+  function drawSideList() {
+    side.id = null;
+    const list = h('div', { class: 'ws-list' });
+    const paint = () => {
+      const q = side.q.trim().toLowerCase();
+      const rows = ctx.posts().filter((x) => (!side.tag || splitTags(x.tags).includes(side.tag)) && (!q || `${x.title} ${x.tags} ${x.body}`.toLowerCase().includes(q)));
+      list.replaceChildren(...(rows.length ? rows.map((x) => h('button', { type: 'button', onclick: () => { side.id = x.id; drawSide(); } },
+        h('b', { text: x.title }), h('small', { text: [x.date, x.draft ? '비공개' : '', ...splitTags(x.tags)].filter(Boolean).join(', ') }))) : [h('p', { text: '찾는 글이 없습니다.' })]));
+    };
+    const search = h('input', { type: 'text', placeholder: '제목, 본문에서 찾기', value: side.q, spellcheck: false, 'aria-label': '다른 글 찾기', oninput: () => { side.q = search.value; paint(); } });
+    const tag = h('select', { 'aria-label': '카테고리', onchange: () => { side.tag = tag.value; paint(); } },
+      h('option', { value: '', text: '모든 카테고리' }), ...ctx.knownTags().filter(([, n]) => n).map(([t]) => h('option', { value: t, text: t })));
+    tag.value = side.tag;
+    if (tag.selectedIndex < 0) { tag.value = ''; side.tag = ''; }
+    sidePane.replaceChildren(
+      h('div', { class: 'ws-head' }, h('b', { text: '다른 글' }), h('span', { class: 'grow' }), closeSide()),
+      h('div', { class: 'ws-find' }, search, tag), list);
+    paint();
+  }
+  function drawSidePost(post) {
+    const view = postView(post, ctx);
+    const box = h('div', { class: 'ws-body' }, view);
+    const hs = [...view.querySelectorAll('.wr-prose > :is(h2, h3)')].filter((x) => x.textContent.trim());
+    const jump = h('select', { 'aria-label': '목차', title: '목차', onchange: () => { box.scrollTop += hs[Number(jump.value)].getBoundingClientRect().top - box.getBoundingClientRect().top - 16; jump.selectedIndex = 0; } },
+      h('option', { value: '', text: '목차' }), ...hs.map((x, i) => h('option', { value: String(i), text: `${x.tagName === 'H3' ? '\u2003' : ''}${x.textContent.trim()}` })));
+    sidePane.replaceChildren(
+      h('div', { class: 'ws-head' },
+        h('button', { type: 'button', text: '← 글 목록', title: '다른 글 고르기', onclick: drawSideList }),
+        hs.length > 1 ? jump : '', h('span', { class: 'grow' }),
+        h('button', { type: 'button', text: '링크 넣기', disabled: !post.url, title: post.url ? '지금 쓰는 글에 이 글의 링크를 넣습니다. 글자를 골라 두었으면 그 글자에 겁니다.' : '공개하지 않은 글은 링크를 넣을 수 없습니다.', onmousedown: (e) => e.preventDefault(), onclick: () => linkTo(post) }),
+        h('button', { type: 'button', text: '이 글 고치기', title: '지금 쓰는 글과 자리를 바꿉니다. 저장하지 않은 내용이 있으면 먼저 묻습니다.', onclick: () => leave(post.id) }),
+        closeSide()),
+      box);
+    box.scrollTop = side.scroll.get(post.id) ?? 0;
+    box.addEventListener('scroll', () => side.scroll.set(post.id, box.scrollTop), { passive: true });
+  }
+  /** 지금 커서 자리에 다른 글의 링크를 넣는다 */
+  function linkTo(post) {
+    if (mode === 'md') {
+      const picked = mdTa.value.slice(mdTa.selectionStart, mdTa.selectionEnd);
+      mdTa.setRangeText(`[${picked || post.title}](${post.url})`, mdTa.selectionStart, mdTa.selectionEnd, 'end');
+      mdTa.dispatchEvent(new Event('input'));
+      mdTa.focus();
+      return;
+    }
+    if (!saved || !inBody(saved.startContainer)) placeCaret(body.lastElementChild ?? body, true);
+    restoreSel();
+    if (getSelection().isCollapsed) exec('insertHTML', `<a href="${esc(post.url)}">${esc(post.title)}</a>`);
+    else exec('createLink', post.url);
+  }
+  const onKey = (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (['Backslash', 'IntlBackslash'].includes(e.code) || e.key === '\\') && !document.querySelector('dialog[open]')) { e.preventDefault(); toggleSide(); }
+  };
+  document.addEventListener('keydown', onKey);
 
   // ── 마크다운 모드 ──
   let viewTimer = 0;
@@ -997,18 +1121,20 @@ export function openWriter(ctx) {
   const isBlank = () => doc.isNew && !doc.renamedFrom && ![doc.data.title, doc.data.body, doc.data.summary, doc.data.cover].some((v) => String(v ?? '').trim());
 
   // ── 나가기 ──
-  async function leave() {
+  /** next: 닫고 나서 이어서 고칠 글(옆에 띄운 글). 지금 글이 그 자리로 간다. */
+  async function leave(next) {
     if (saving) return;
     syncNow();
-    if (isBlank()) return close({ discard: true });
-    if (!ctx.isDirty()) return close();
+    if (isBlank()) return close({ discard: true, next });
+    const go = (opts = {}) => { if (next) side.id = doc.id; close({ ...opts, next }); };
+    if (!ctx.isDirty()) return go();
     const r = await ctx.ask(h('div', { class: 'dform' },
       h('h3', { text: '저장하지 않은 내용이 있습니다' }),
       h('p', { text: isLive() ? '저장하면 공개 중인 글이 바뀝니다.' : '저장하면 비공개로 보관됩니다. 사이트에는 나오지 않습니다.' }),
       h('p', { text: '저장하지 않고 나가면 관리자 화면의 저장 대기 목록에 남습니다.' })),
     [['save', isLive() ? '저장하고 나가기' : '임시저장하고 나가기', true], ['keep', '저장하지 않고 나가기'], ['cancel', '계속 쓰기']]);
-    if (r === 'keep') close();
-    else if (r === 'save' && await quickSave()) close({ saved: true });
+    if (r === 'keep') go();
+    else if (r === 'save' && await quickSave()) go({ saved: true });
   }
   delBtn.addEventListener('click', () => ctx.remove());
   previewBtn.addEventListener('click', () => {
@@ -1022,7 +1148,8 @@ export function openWriter(ctx) {
     closed = true;
     clearTimeout(draftTimer);
     document.removeEventListener('selectionchange', onSelChange);
-    removeEventListener('resize', placeCtx);
+    document.removeEventListener('keydown', onKey);
+    sizes.disconnect();
     document.body.classList.remove('writing');
     root.remove();
     ctx.onClose(opts);
@@ -1042,7 +1169,12 @@ export function openWriter(ctx) {
   previewBtn.disabled = !ctx.canPreview();
   paintCount();
   paintState();
-  addEventListener('resize', placeCtx);
+  // 창 크기나 옆 칸 너비가 바뀌면 제목 높이와 떠 있는 도구 자리를 다시 맞춘다
+  const sizes = new ResizeObserver(() => { growTitle(mode === 'rich' ? title : mdTitle); placeCtx(); markOutline(); });
+  sizes.observe(main);
+  sizes.observe(mdWrap);
+  if (ctx.ref) side.id = ctx.ref;
+  toggleSide(!!ctx.ref || side.open);
 
   // 이 브라우저에 더 최근에 쓴 임시 저장본이 있으면 이어 쓸지 묻는다
   const st = readDraft(doc.id);
