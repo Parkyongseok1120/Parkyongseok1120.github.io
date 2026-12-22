@@ -24,12 +24,12 @@
     {
       "title": "해시 기반 낙관적 동시성 제어(Optimistic Lock)",
       "desc": "파일을 읽을 때 내용 해시로 버전 근거(Version Receipt)를 발급합니다. 쓰기 직전 디스크 상태와 다르면 FILE_VERSION_CONFLICT로 거부해, 예전에 읽은 내용을 기준으로 덮어쓰지 않게 했습니다. 성공하면 새 Receipt를 돌려주고, 이전 Receipt는 다시 쓸 수 없습니다.",
-      "image": "/shots/flow-agent-receipt.svg"
+      "image": "/shots/agent-run-receipt.webp"
     },
     {
       "title": "원자적 다중 파일 번들 수정과 롤백",
       "desc": "헤더 및 소스 쌍처럼 최대 2개 파일을 경로 정렬 순서로 잠근 뒤 일괄 검증 및 적용하고, 중간 실패 시 스냅샷 기준으로 자동 롤백합니다.",
-      "image": "/shots/flow-agent-bundle.svg"
+      "image": "/shots/agent-run-bundle.webp"
     },
     {
       "title": "KV Cache 프리픽스 안정화와 대화 압축",
@@ -39,12 +39,12 @@
     {
       "title": "정적 사전 검사와 UBT 빌드 루프",
       "desc": "엔진 헤더 기준으로 확정 빌드 오류를 먼저 찾으면 UBT를 실행하지 않습니다. 빌드 결과는 종료 코드, 첫 오류의 파일 및 위치, 로그 끝부분과 전체 로그 경로로 나눠 돌려줘 모델이 다음 수정을 정하게 했습니다.",
-      "image": "/shots/flow-agent-build.svg"
+      "image": "/shots/agent-run-build.webp"
     },
     {
       "title": "구조화된 오류 코드와 복구 전략",
       "desc": "도구 실패 응답에 표준 오류 코드와 재시도 지침을 담아, 인자만 보정해 재호출할 경우와 파일을 다시 읽어야 할 경우를 모델이 구분하도록 했습니다.",
-      "image": "/shots/flow-agent-errors.svg"
+      "image": "/shots/agent-run-errors.webp"
     }
   ],
   "features": [
