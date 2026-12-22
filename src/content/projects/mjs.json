@@ -23,7 +23,7 @@
     },
     {
       "title": "핸들 기반 중첩 입력 잠금",
-      "desc": "입력을 막아야 하는 요청이 들어올 때마다 고유한 int32 잠금 핸들을 발급해 이동, 시점, 게임플레이 입력을 종류별로 나눠 잠그도록 했습니다. 여러 시스템이 동시에 잠금을 걸더라도 해당 플레이어에게 아직 다른 핸들이 남아 있으면 입력이 중간에 풀리지 않도록 유지합니다.",
+      "desc": "입력을 막는 요청이 들어올 때마다 고유한 int32 잠금 핸들을 발급해 이동, 시점, 게임플레이 입력을 종류별로 나눠 잠그도록 했습니다. 여러 시스템이 동시에 잠금을 걸더라도 해당 플레이어에게 아직 다른 핸들이 남아 있으면 입력이 중간에 풀리지 않도록 유지합니다.",
       "image": "/shots/flow-mjs-input-lock.svg"
     },
     {
@@ -38,7 +38,7 @@
     },
     {
       "title": "FMOD SoundManager 서브시스템",
-      "desc": "BGM과 캐릭터 부착 효과음부터 버스 볼륨과 일시정지까지 한곳에서 맡아 처리하며, 이미 재생 중인 것과 같은 BGM 요청이 들어오면 곡을 처음부터 다시 트는 대신 일시정지만 풀고 볼륨만 바꿉니다. 구간 효과음은 NotifyState Begin에서 핸들을 붙여 시작하고 End에서 같은 핸들로 찾아 끈 뒤 기록까지 지우도록 연결했습니다.",
+      "desc": "BGM과 캐릭터 부착 효과음부터 버스 볼륨과 일시정지까지 한곳에서 맡아 처리하고, 이미 재생 중인 것과 같은 BGM 요청이 들어오면 곡을 처음부터 다시 트는 대신 일시정지만 풀고 볼륨만 바꿉니다. 구간 효과음은 NotifyState Begin에서 핸들을 붙여 시작하고 End에서 같은 핸들로 찾아 끈 뒤 기록까지 지우도록 연결했습니다.",
       "image": "/shots/flow-mjs-fmod.svg"
     }
   ],
@@ -46,8 +46,8 @@
     {
       "title": "컷신 디렉터 책임 분리와 단일 종료 경로 설계",
       "problem": "초기 `UCinematicDirectorSubsystem`은 시퀀스 생성부터 참가자 알림, 입력 잠금, 종료 후 레벨 전환까지 한 클래스가 도맡아 처리하고 있었습니다. 당시 커밋 메시지에 스스로 \"SSOT 위반, 갓 모듈\"이라고 적어 두었을 만큼 책임이 한곳에 과하게 쏠려 있던 구조였습니다.",
-      "choice": "디렉터에게는 **현재 재생 상태 소유(SSOT)** 책임만 남기고, 시퀀스 세팅과 참가자 통지(`FCinematicParticipantCoordinator`), 종료 후 동작(`FCinematicPostActionExecutor`)은 각각 별도 객체로 쪼갰습니다.\n\n종료 흐름 역시 자연 종료와 강제 중단, 교체 요청이 모두 `FinishCinematic()` 하나만 거치도록 모았습니다. 이때 종료 처리 도중 함수가 다시 불리는 일을 막으려고 진입부에 `bIsFinishing` 재진입 가드를 두고 `Stop()` 호출 전에 `OnFinished` 동적 델리게이트부터 먼저 해제했으며, 재생 중에 새 요청이 들어오면 기본적으로 거절하되 교체 플래그(`bStopPreviousCinematic`)를 켠 요청만 기존 컷신을 정리한 뒤 이어서 시작하도록 잡았습니다.",
-      "result": "2026-07-17 리팩토링 커밋(15개 파일, +829줄 −452줄, 새로 분리한 클래스 3개 분량 504줄)으로 구조를 정리한 뒤부터는 어떤 경로로 연출이 끝나더라도 후속 동작 취소와 ViewTarget 복구가 항상 같은 함수에서 같은 순서로 실행됩니다. 이때 레벨 로드 같은 후속 동작은 연출이 끝까지 자연 종료되었을 때만 넘어가고, 도중 중단이나 교체로 끝났을 때는 실행되지 않도록 구분했습니다.\n\n다만 현재 디렉터는 로컬 싱글 플레이 환경을 기준으로 활성 재생 하나만 관리하는 구조라 여러 연출을 동시에 돌리려면 별도 설계가 필요하며, 종료 후 이어지는 동작 역시 현재는 레벨 로드 하나만 다루고 있습니다.",
+      "choice": "디렉터에게는 **현재 재생 상태 소유(SSOT)** 책임만 남기고 시퀀스 세팅과 참가자 통지(`FCinematicParticipantCoordinator`), 종료 후 동작(`FCinematicPostActionExecutor`)은 각각 별도 객체로 쪼갰습니다.\n\n종료 흐름도 자연 종료와 강제 중단, 교체 요청이 모두 `FinishCinematic()` 하나만 거치도록 모았습니다. 종료 처리 도중 함수가 다시 불리는 일을 막으려고 진입부에 `bIsFinishing` 재진입 가드를 두고 `Stop()` 호출 전에 `OnFinished` 동적 델리게이트부터 먼저 해제했고, 재생 중에 새 요청이 들어오면 기본적으로 거절하되 교체 플래그(`bStopPreviousCinematic`)를 켠 요청만 기존 컷신을 정리한 뒤 이어서 시작하도록 잡았습니다.",
+      "result": "2026-07-17 리팩토링 커밋(15개 파일, +829줄 −452줄, 새로 분리한 클래스 3개 분량 504줄)으로 구조를 정리한 뒤부터는 어떤 경로로 연출이 끝나더라도 후속 동작 취소와 ViewTarget 복구가 항상 같은 함수에서 같은 순서로 돌아가고, 레벨 로드 같은 후속 동작도 연출이 끝까지 자연 종료되었을 때만 실행되도록 나뉘었습니다. 현재 디렉터는 로컬 싱글 플레이 환경을 기준으로 활성 재생 하나만 관리하고 종료 후 동작도 레벨 로드 하나만 다루고 있어서, 여러 연출을 동시에 겹쳐 돌리려면 별도 설계가 필요한 상태입니다.",
       "clip": "/shots/flow-mjs-finish.svg",
       "code": "if (ActiveSequencePlayer)\n{\n    if (!Request.bStopPreviousCinematic)\n    {\n        UE_LOG(LogCinematicSystem, Warning, TEXT(\"PlayCinematic rejected: another cinematic is already active.\"));\n        return false;\n    }\n\n    FinishCinematic(true);\n}\n\n// ...\n\nvoid UCinematicDirectorSubsystem::FinishCinematic(bool bStopPlayback)\n{\n    if (bIsFinishing)\n    {\n        return;\n    }\n\n    if (!ActiveSequencePlayer && !ActiveSequenceActor)\n    {\n        if (bStopPlayback)\n        {\n            PostActionExecutor.Cancel(GetWorld());\n        }\n\n        return;\n    }\n\n    bIsFinishing = true;\n    const FCinematicPostActionConfig CompletedPostAction = PostActionExecutor.GetActiveConfig();\n    PostActionExecutor.Cancel(GetWorld());\n\n    if (ActiveSequencePlayer)\n    {\n        ActiveSequencePlayer->OnFinished.RemoveDynamic(this, &UCinematicDirectorSubsystem::HandleSequenceFinished);\n\n        if (bStopPlayback && ActiveSequencePlayer->IsPlaying())\n        {\n            ActiveSequencePlayer->Stop();\n        }\n    }\n\n    const bool bNaturalFinish = !bStopPlayback;",
       "codeLang": "cpp",
@@ -57,7 +57,7 @@
       "title": "Sequencer 종료 시 플레이어 위치가 원복되던 평가 순서 문제",
       "problem": "컷신 연출 안에서 캐릭터를 새로운 위치로 옮겨 놓더라도, 막상 시퀀스 재생이 끝나는 순간 플레이어가 컷신 시작 전 좌표로 순간이동하듯 되돌아가는 현상이 있었습니다.",
       "choice": "원인을 확인해 보니 시퀀스의 완료 모드가 재생 전 상태를 복원하는 쪽으로 잡혀 있을 때, 종료 시점에 시퀀서가 캐릭터 트랜스폼을 재생 전 값으로 되돌리는 것이 문제였습니다.\n\n그래서 시퀀스를 틀 때 완료 모드를 `ForceKeepState`로 덮어써 자동 원복을 막고, 자연 종료(`!bStopPlayback`)일 때는 그 시점의 `FTransform`을 저장해 두었다가 `SetTimerForNextTick`으로 다음 틱에 `TeleportTo`를 한 번 더 호출해 위치를 확정했습니다. 이때 다음 틱 람다는 `TWeakObjectPtr<APawn>`으로 폰을 안전하게 참조하도록 했고, 강제 중단이나 교체로 끝날 때는 위치를 건드리지 않도록 나눴습니다.",
-      "result": "해당 수정(2026-07-07 커밋) 이후로는 컷신이 끝난 바로 그 자리에서 캐릭터 조작이 자연스럽게 이어지며, 같은 커밋에서 시퀀스에 바인딩 태그가 빠져 있을 때 바로 알아챌 수 있도록 경고 로그를 남기는 처리도 함께 넣어 두었습니다.\n\n다만 현재 태그 탐색은 마스터 시퀀스 기준으로만 확인하기 때문에 서브시퀀스 안에 들어 있는 바인딩 태그는 찾지 못하며, 필요한 태그는 마스터 시퀀스에 직접 두어야 합니다.",
+      "result": "2026-07-07 커밋으로 수정한 뒤부터는 컷신이 끝난 바로 그 자리에서 캐릭터 조작이 자연스럽게 이어지고, 같은 커밋에서 시퀀스에 바인딩 태그가 빠져 있을 때 바로 알아챌 수 있도록 경고 로그도 함께 넣어 두었습니다. 현재 태그 탐색은 마스터 시퀀스 기준으로만 돌기 때문에 서브시퀀스 안에 들어 있는 바인딩 태그는 찾지 못해서 필요한 태그는 마스터 시퀀스에 직접 달아 두고 있습니다.",
       "clip": "/shots/mjs-cutscene-end.mp4",
       "code": "const bool bNaturalFinish = !bStopPlayback;\nTWeakObjectPtr<APawn> PawnToPreserve;\nFTransform CinematicEndTransform = FTransform::Identity;\n\nif (bNaturalFinish && ActivePlayerController)\n{\n    if (APawn* Pawn = ActivePlayerController->GetPawn())\n    {\n        if (IsValid(Pawn))\n        {\n            PawnToPreserve = Pawn;\n            CinematicEndTransform = Pawn->GetActorTransform();\n        }\n    }\n}\n\nParticipantCoordinator.NotifyParticipantsEnded(ActiveContext);\n\nif (PawnToPreserve.IsValid())\n{\n    if (UWorld* World = GetWorld())\n    {\n        World->GetTimerManager().SetTimerForNextTick([PawnToPreserve, CinematicEndTransform]()\n        {\n            if (APawn* Pawn = PawnToPreserve.Get())\n            {\n                Pawn->TeleportTo(CinematicEndTransform.GetLocation(), CinematicEndTransform.Rotator(), false, true);\n            }\n        });\n    }\n}",
       "codeLang": "cpp",
@@ -65,9 +65,9 @@
     },
     {
       "title": "수명 정책(Persistent / OneShot)을 나눈 VFX 제어",
-      "problem": "초기 VFX 실행기는 `void`만 반환하는 단발 호출 구조여서, 회피 잔상이나 무기 궤적처럼 동작이 끝나는 시점에 맞춰 꺼줘야 하는 지속형 이펙트를 외부에서 끌 방법이 없었습니다. 그렇다고 모든 이펙트를 전부 맵에 넣어 관리하자니, 재생이 끝나면 스스로 파괴되는 일회성(`OneShot`) Niagara 컴포넌트까지 맵에 죽은 포인터로 남는 문제가 걸렸습니다.",
-      "choice": "이펙트 정의(`Definition`) 단계에서부터 수명 정책(`EVFXLifetimePolicy`)을 명시해 등록 경로를 완전히 둘로 갈랐습니다. 외부 제어가 필요한 `Persistent` 이펙트만 `FGuid` 기반 `FVFXHandle`을 발급해 `ActiveInstances` 맵과 `OnSystemFinished` 콜백에 연결하고, `OneShot`은 스폰과 활성화 직후 `InvalidHandle`을 돌려주며 추적 대상에서 아예 제외했습니다.\n\n덕분에 공격이나 회피 컴포넌트 같은 호출 측에서는 루프 이펙트를 새로 켜기 전이나 몽타주가 끝날 때 보유하고 있던 핸들만 넘겨 정리하면 되도록 단순해졌습니다.",
-      "result": "2026-08-05 ~ 08-08 커밋에 걸쳐 반영하면서 호출부가 Niagara 컴포넌트 포인터를 직접 쥐고 있지 않고 핸들만으로 이펙트 수명을 관리할 수 있게 되었습니다.\n\n다만 아직 Niagara 에셋은 동기 방식으로 로드하고 있고 추적에서 뺀 `OneShot` 이펙트는 중간에 강제로 끌 수 없으며, 중복 실행 정책(무시/태그 교체/전체 교체) 역시 열거형만 먼저 정의해 둔 상태라 실행기가 아직 읽지는 않습니다.",
+      "problem": "초기 VFX 실행기는 `void`만 반환하는 단발 호출 구조여서 회피 잔상이나 무기 궤적처럼 동작이 끝나는 시점에 맞춰 끄는 지속형 이펙트를 외부에서 제어할 방법이 없었습니다. 그렇다고 모든 이펙트를 전부 맵에 넣어 관리하자니 재생이 끝나면 스스로 파괴되는 일회성(`OneShot`) Niagara 컴포넌트까지 맵에 죽은 포인터로 남는 문제가 걸렸습니다.",
+      "choice": "이펙트 정의(`Definition`) 단계에서부터 수명 정책(`EVFXLifetimePolicy`)을 명시해 등록 경로를 완전히 둘로 갈랐습니다. 외부 제어가 필요한 `Persistent` 이펙트만 `FGuid` 기반 `FVFXHandle`을 발급해 `ActiveInstances` 맵과 `OnSystemFinished` 콜백에 연결하고 `OneShot`은 스폰과 활성화 직후 `InvalidHandle`을 돌려주며 추적 대상에서 아예 제외했는데, 이 구조 덕분에 공격이나 회피 컴포넌트 같은 호출 측에서는 루프 이펙트를 새로 켜기 전이나 몽타주가 끝날 때 보유하고 있던 핸들만 넘겨 정리하면 됩니다.",
+      "result": "2026-08-05 ~ 08-08 커밋으로 이 구조를 반영한 뒤부터는 호출부에서 Niagara 컴포넌트 포인터를 직접 들고 있을 필요 없이 핸들만 넘겨 이펙트 수명을 정리하고 있습니다. 아직 Niagara 에셋을 동기로 읽어 오고 있고 추적 대상에서 뺀 `OneShot` 이펙트는 도중에 끌 수 없다는 점이나, 중복 실행 정책(무시/태그 교체/전체 교체)을 열거형만 먼저 잡아 두어 실행기 쪽 연결이 비어 있는 부분은 추후 보완할 과제로 남아 있습니다.",
       "clip": "/shots/flow-mjs-vfx-lifetime.svg",
       "code": "if (Definition->LifetimePolicy == EVFXLifetimePolicy::Persistent)\n{\n    SpawnedComponent->OnSystemFinished.AddDynamic(this, &UVFXExecutorComponent::OnNiagaraFinished);\n\n    const FVFXHandle NewHandle(FGuid::NewGuid());\n    FVFXInstanceData InstanceData;\n    InstanceData.NiagaraComponent = SpawnedComponent;\n    InstanceData.Tag = Tag;\n\n    ActiveInstances.Add(NewHandle, InstanceData);\n    SpawnedComponent->Activate(true);\n\n    UE_LOG(LogTemp, Log, TEXT(\"[VFX] 실행 성공 | Tag: %s | Component: %s\"),*Tag.ToString(), *GetNameSafe(SpawnedComponent));\n    return NewHandle;\n}\n\n// OneShot은 핸들 발급 제외.(저장 안하고 바로 파괴임.) -> 잘못하다가 Map에 저장되어서 댕글링 포인터 발생.\nif (Definition->LifetimePolicy == EVFXLifetimePolicy::OneShot)\n{\n    SpawnedComponent->Activate(true);\n    UE_LOG(LogTemp,Log,TEXT(\"[VFX] OneShot 실행 성공 | Tag: %s | Component: %s\"),*Tag.ToString(),*GetNameSafe(SpawnedComponent));\n    return InvalidHandle;\n}",
       "codeLang": "cpp",
@@ -76,8 +76,8 @@
     {
       "title": "티켓 기반 비동기 로딩 플러그인과 실패 복구 흐름",
       "problem": "메인 메뉴에서 게임 시작을 누를 때 메뉴 UI 위젯부터 먼저 내린 뒤 에셋 로드를 호출하다 보니, 정작 로드 목록이 비어 있거나 도중에 로딩이 실패해 버리면 화면에 아무 UI도 남지 않은 채 조작이 먹통이 되는 문제가 있었습니다.",
-      "choice": "우선 로딩 기능을 다른 곳에서도 재사용할 수 있는 플러그인(`TrueSyncRuntimeLoading`)의 서브시스템으로 분리하고, 모든 비동기 요청마다 `FGuid` 티켓을 발급하도록 바꿨습니다. 외부에서는 `FStreamableHandle`을 직접 만지지 않고 티켓만으로 진행률 조회(0.05초 간격)와 취소(`CancelLoad`), 핸들 해제(`ReleaseLoad`)를 호출하며, 아직 로딩 중인 티켓에 `ReleaseLoad`가 들어오면 먼저 취소 처리부터 거친 뒤 핸들을 놓도록 막아 두었습니다.\n\n메뉴 진입 흐름 역시 `위젯 → HUD → 컨트롤러` 단일 경로로 정리해 레벨 전환이 확정되기 전까지는 기존 메뉴 위젯을 지우지 않고 유지하며, 로드 목록이 비어 있을 때는 미리 읽기를 건너뛰고 바로 진입하도록 수정했습니다.",
-      "result": "2026-07-29 ~ 07-30 커밋으로 반영한 뒤부터는 로드 목록이 비어 있거나 도중에 로딩이 실패하더라도 화면이 먹통이 되지 않고 메뉴가 그대로 남게 되었습니다.\n\n아쉬운 점은 로드 목록을 한 번에 하나씩만 받는 구조인 데다 타임아웃이나 재시도 처리까지는 넣지 못했고, PSO 대기 상태 역시 정의만 해 둔 채 실제 동작까지는 연결하지 못했다는 부분입니다.",
+      "choice": "우선 로딩 기능을 다른 곳에서도 재사용할 수 있는 플러그인(`TrueSyncRuntimeLoading`)의 서브시스템으로 분리하고 모든 비동기 요청마다 `FGuid` 티켓을 발급하도록 바꿨습니다. 외부에서는 `FStreamableHandle`을 직접 만지지 않고 티켓만으로 진행률 조회(0.05초 간격)와 취소(`CancelLoad`), 핸들 해제(`ReleaseLoad`)를 호출하고, 아직 로딩 중인 티켓에 `ReleaseLoad`가 들어오면 먼저 취소 처리부터 거친 뒤 핸들을 놓도록 막아 두었습니다.\n\n메뉴 진입 흐름도 `위젯 → HUD → 컨트롤러` 단일 경로로 정리해 레벨 전환이 확정되기 전까지는 기존 메뉴 위젯을 지우지 않고 유지하고, 로드 목록이 비어 있을 때는 미리 읽기를 건너뛰고 바로 진입하도록 수정했습니다.",
+      "result": "2026-07-29 ~ 07-30 커밋으로 반영한 뒤부터는 로드 목록이 비어 있거나 도중에 로딩이 실패하더라도 화면이 먹통이 되지 않고 메뉴 상태로 안전하게 남습니다. 아직 로드 목록을 한 번에 하나씩만 받는 구조인 데다 타임아웃이나 재시도 처리까지는 넣지 못했고, PSO 대기 상태도 정의만 해 둔 채 실제 동작까지는 연결하지 못한 상태입니다.",
       "clip": "/shots/flow-mjs-menu-loading.svg",
       "code": "void UTrueSyncLoadingSubsystem::CancelLoad(FGuid Ticket)\n{\n    FActiveLoad* Load = ActiveLoads.Find(Ticket);\n    if (!Load || Load->Status.State != ETrueSyncLoadState::LoadingAssets)\n        return;\n\n    if (Load->Handle.IsValid())\n        Load->Handle->CancelHandle();\n\n    Load->Status.State = ETrueSyncLoadState::Canceled;\n    Load->Status.ErrorMessage = TEXT(\"사용자 요청으로 로드를 취소했습니다.\");\n\n    BroadcastCompletionOnce(Ticket, *Load);\n}\n\nvoid UTrueSyncLoadingSubsystem::ReleaseLoad(FGuid Ticket)\n{\n    FActiveLoad* Load = ActiveLoads.Find(Ticket);\n    if (!Load)\n        return;\n    if (Load->Status.State == ETrueSyncLoadState::LoadingAssets)\n    {\n        CancelLoad(Ticket);\n        Load = ActiveLoads.Find(Ticket);\n    }\n\n    if (Load && Load->Handle.IsValid())\n        Load->Handle->ReleaseHandle();\n\n    ActiveLoads.Remove(Ticket);\n}",
       "codeLang": "cpp",
@@ -90,6 +90,6 @@
     "mine": "- 컷신 요청 구조와 Director 설계 및 구현\n- SoundManager 구현과 노티파이 연결",
     "checked": ""
   },
-  "retro": "전체 제작 일정과 리소스 제작 일정이 서로 맞물리지 않으면서, 예정된 전시 일정 안에 처음 목표로 잡았던 범위와 품질을 모두 맞추기 어렵다고 판단해 2026년 9월에 개발을 중단하게 되었습니다. 게임플레이 시스템들은 프로토타입 단계까지 구현을 마쳤지만, 아트 리소스를 통합하고 레벨을 마무리하는 단계까지는 이어가지 못한 점이 아쉬움으로 남았습니다.",
+  "retro": "전체 제작 일정과 리소스 제작 일정이 서로 맞물리지 않으면서 예정된 전시 일정 안에 처음 목표로 잡았던 범위와 품질을 모두 맞추기 어렵다고 판단해 2026년 9월에 개발을 중단했습니다. 게임플레이 시스템들은 프로토타입 단계까지 만들어 두었지만 아트 리소스를 합치고 레벨을 마무리하는 단계까지는 이어가지 못한 점이 아쉬움으로 남습니다.",
   "draft": false
 }
