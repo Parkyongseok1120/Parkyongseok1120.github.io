@@ -1,0 +1,63 @@
+---
+// Visual GameMath 칸의 청사진 배경. 모눈 위에서 단위원이 돌며 사인 곡선을 그리고, 오른쪽에서는 벡터의 합과 정사영을 작도한다.
+// 화면에 보일 때만 움직이고, "동작 줄이기"에서는 다 그려진 채로 멈춰 있다. 모양은 src/styles/blueprint.css.
+import '../styles/blueprint.css';
+
+// 단위원의 반지름 R 과 한 주기 P 는 실제 비율(P = 2πR)이다. 곡선은 1/4 주기씩 3차 베지에로 잇는다.
+const R = 48, C = 66, X0 = 172, P = 2 * Math.PI * R, K = P / (2 * Math.PI);
+const n1 = (v: number) => +v.toFixed(1);
+const quarter = [[0.5123, 0.5123], [1.0023, 1], [Math.PI / 2, 1]];
+let wave = `M${n1(-P)} 0`;
+for (let q = -4; q < 28; q++) {
+  const rise = q % 2 === 0, s = (((q % 4) + 4) % 4) < 2 ? 1 : -1, x = (q * Math.PI) / 2;
+  const pts = rise ? quarter : [[Math.PI / 2 - 1.0023, 1], [Math.PI / 2 - 0.5123, 0.5123], [Math.PI / 2, 0]];
+  wave += 'C' + pts.map(([u, v]) => `${n1((x + u) * K)} ${n1(s * v * R)}`).join(' ');
+}
+
+// 벡터 작도: 원점 O 에서 a, b, 합, b 를 a 에 내린 정사영
+type V = [number, number];
+const O: V = [30, 176], a: V = [230, -30], b: V = [90, -120];
+const add = (p: V, q: V, k = 1): V => [p[0] + q[0] * k, p[1] + q[1] * k];
+const pt = (p: V) => `${n1(p[0])} ${n1(p[1])}`;
+const A = add(O, a), B = add(O, b), S = add(A, b);
+const foot = add(O, a, (a[0] * b[0] + a[1] * b[1]) / (a[0] ** 2 + a[1] ** 2));
+const arrow = (from: V, to: V) => {
+  const l = Math.hypot(to[0] - from[0], to[1] - from[1]), u: V = [(to[0] - from[0]) / l, (to[1] - from[1]) / l], back = add(to, u, -10), side: V = [-u[1], u[0]];
+  return `M${pt(from)}L${pt(to)}L${pt(add(back, side, 4))}L${pt(to)}L${pt(add(back, side, -4))}`;
+};
+const la = Math.hypot(...a), ua: V = [a[0] / la, a[1] / la], up: V = [ua[1], -ua[0]];
+const sq = `M${pt(add(foot, ua, -9))}L${pt(add(add(foot, ua, -9), up, 9))}L${pt(add(foot, up, 9))}`;
+const lb = Math.hypot(...b), ub: V = [b[0] / lb, b[1] / lb];
+const arc = `M${pt(add(O, ua, 40))}A40 40 0 0 0 ${pt(add(O, ub, 40))}`;
+---
+<div class="bp" aria-hidden="true">
+  <svg class="bp-wave" height="150">
+    <path class="thin" d={`M${C} 6V126M6 ${C}H4000M${X0} 6V126`} />
+    <path class="thin dash" d={`M${C} ${C - R}H4000M${C} ${C + R}H4000`} />
+    <circle class="ln" cx={C} cy={C} r={R} />
+    <g transform={`translate(${C} ${C})`}><g class="bp-spin"><path class="ln" d={`M0 0H${R}`} /><circle class="dot" cx={R} r="3.5" /></g></g>
+    <svg width={X0} height="150"><g transform={`translate(${C} ${C})`}><g class="bp-sin"><g class="bp-cos"><path class="ln dash" d="M0 0H300" /></g></g></g></svg>
+    <svg x={X0} width="4000" height="150"><g transform={`translate(0 ${C})`}><path class="ln bp-run" d={wave} /></g></svg>
+    <g transform={`translate(${X0} ${C})`}><circle class="dot bp-sin" r="3.5" /></g>
+    <text x={X0 + 6} y="142">y = sin θ</text>
+  </svg>
+  <svg class="bp-vec" viewBox="0 0 370 200" width="370" height="200">
+    <path class="ln draw d1" pathLength="1" d={arrow(O, A)} />
+    <path class="ln draw d2" pathLength="1" d={arrow(O, B)} />
+    <path class="ln draw d3" pathLength="1" d={arc} />
+    <path class="ln dash show d4" d={`M${pt(A)}L${pt(S)}L${pt(B)}`} />
+    <path class="ln draw d5" pathLength="1" d={arrow(O, S)} />
+    <path class="ln dash show d6" d={`M${pt(B)}L${pt(foot)}`} />
+    <path class="ln draw d6" pathLength="1" d={sq} />
+    <text class="show d1" x="196" y="172">a</text>
+    <text class="show d2" x="62" y="108">b</text>
+    <text class="show d3" x="67" y="146">θ</text>
+    <text class="show d5" x="248" y="102">a + b</text>
+  </svg>
+</div>
+
+<script>
+  // 화면에 보일 때만 움직인다
+  const box = document.querySelector<HTMLElement>('.bp')?.parentElement;
+  if (box) new IntersectionObserver(([en]) => box.toggleAttribute('data-on', en.isIntersecting), { rootMargin: '-12% 0px' }).observe(box);
+</script>

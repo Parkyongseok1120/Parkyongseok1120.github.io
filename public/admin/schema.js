@@ -56,9 +56,19 @@ export const DOCS = {
       group('strengths', '강점 구역', sectionHead([list('cards', '카드', cardFields, blankCard)])),
       group('ai', 'AI 구역', sectionHead([list('cards', '카드', cardFields, blankCard)])),
       group('posts', '최근 글 구역', sectionHead()),
-      group('about', '맨 아래 소개 칸', [
+      group('about', '기술, 사이트 제작 칸', [
         text('button', '아래 링크 글자'),
         list('items', '항목', [text('title', '제목'), md('body', '내용', { rows: 5 })], { title: '', body: '' }),
+      ]),
+      group('gamemath', 'Visual GameMath 구역', [
+        text('title', '제목', { help: DISPLAY_HELP }),
+        area('desc', '소개 글', { rows: 3 }),
+        text('chapters', '장 수 앞의 이름', { help: '개수는 학습 페이지에서 세어 자동으로 나옵니다.' }),
+        text('formulas', '공식 수 앞의 이름', { help: '개수는 학습 페이지에서 세어 자동으로 나옵니다.' }),
+        list('facts', '줄', [text('title', '구분'), text('body', '내용')], { title: '', body: '' }),
+        text('button', '버튼 글자', { help: '학습 페이지(/visual-gamemath/)로 갑니다.' }),
+        list('slides', '차례로 넘어가는 화면', [text('title', '테마 이름'), file('image', '화면 사진', { accept: 'image', help: '16:9' })], { title: '', image: '' }),
+        text('label', '떠 있는 메뉴에 쓰는 이름', { help: '스크롤하면 위에 뜨는 알약 메뉴의 이름. 비우면 메뉴에서 빠집니다.' }),
       ]),
     ],
   },

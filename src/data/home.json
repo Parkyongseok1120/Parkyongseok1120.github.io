@@ -91,6 +91,46 @@
     "title": "블로그",
     "button": "글 목록"
   },
+  "gamemath": {
+    "label": "게임 수학",
+    "title": "Visual GameMath",
+    "desc": "벡터, 행렬, 사원수, 카메라처럼 게임 개발에 쓰는 수학을 그래프를 직접 움직이며 익히고 C++ 코드까지 확인하는 학습 페이지입니다.",
+    "chapters": "장",
+    "formulas": "공식",
+    "facts": [
+      {
+        "title": "코드",
+        "body": "직접 구현한 C++과 언리얼 예제"
+      },
+      {
+        "title": "시험",
+        "body": "주관식 5문제, 서술식 5문제"
+      }
+    ],
+    "button": "열기",
+    "slides": [
+      {
+        "title": "모눈 노트",
+        "image": "/shots/gamemath-note.webp"
+      },
+      {
+        "title": "엔진 에디터",
+        "image": "/shots/gamemath-editor.webp"
+      },
+      {
+        "title": "청사진",
+        "image": "/shots/gamemath-blueprint.webp"
+      },
+      {
+        "title": "픽셀 게임",
+        "image": "/shots/gamemath-pixel.webp"
+      },
+      {
+        "title": "포트폴리오",
+        "image": "/shots/gamemath-portfolio.webp"
+      }
+    ]
+  },
   "about": {
     "button": "소개 전체 보기",
     "items": [

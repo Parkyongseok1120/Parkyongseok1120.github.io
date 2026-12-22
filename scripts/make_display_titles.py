@@ -4,8 +4,8 @@
 금지한다. 그래서 글꼴 파일을 사이트에 올리지 않고, 제목 글자만 그림으로 바꿔 싣는다.
 
 어떤 문구를 그릴지는 내용 파일에서 직접 읽는다(따로 목록을 관리하지 않는다).
-  src/data/site.json            name
-  src/data/home.json            hero.title, hero.titleNarrow
+  src/data/site.json            name, nav 의 게임 수학 이름
+  src/data/home.json            hero.title, hero.titleNarrow, intro.title, gamemath.title
   src/data/site.json            labels.closing
   src/content/pages/*.json      title
   src/content/projects/*.json   title (큰 제목은 Light, 카드 이동 버튼은 Regular)
@@ -40,7 +40,7 @@ def load(style):
                 break
     return _fonts[style]
 
-def line_path(font, text):
+def line_path(font, text, space=None):
     """한 줄의 윤곽선. lo/hi 는 이 줄이 실제로 차지하는 위아래 범위다.
     g, j, p, q, y 같은 글자는 글꼴이 알려 주는 높이(-120) 아래로 내려가므로 그만큼 상자를 늘려야 잘리지 않는다."""
     cmap, glyphs, hmtx = font.getBestCmap(), font.getGlyphSet(), font["hmtx"]
@@ -52,7 +52,7 @@ def line_path(font, text):
             return None          # 리틱체에 없는 글자가 있으면 이 제목은 본문 글꼴로 둔다
         adv = hmtx[name][0]
         if ch == " ":
-            x += round(adv * SPACE_SCALE)
+            x += round(adv * (SPACE_SCALE if space is None else space))
             continue
         pen = SVGPathPen(glyphs, ntos=lambda v: str(int(round(v))))
         glyphs[name].draw(TransformPen(pen, (1, 0, 0, -1, x, 0)))
@@ -70,6 +70,10 @@ def read(path):
     except (OSError, ValueError):
         return {}
 
+def gamemath_menu(site):
+    """맨 위 메뉴에서 리틱체로 쓰는 이름(게임 수학 페이지)."""
+    return [n.get("label", "").strip() for n in site.get("nav", []) if n.get("href") == "/visual-gamemath/"]
+
 def wanted():
     out = []   # (style, text)
     site = read(os.path.join(ROOT, "src", "data", "site.json"))
@@ -79,6 +83,8 @@ def wanted():
     hero = home.get("hero", {})
     out += [("Light", hero.get("title", "")), ("Light", hero.get("titleNarrow", ""))]
     out.append(("Regular", home.get("intro", {}).get("title", "")))
+    out.append(("Regular", home.get("gamemath", {}).get("title", "")))
+    out += [("Regular", t) for t in gamemath_menu(site)]
     for d in ("pages", "projects"):
         for p in sorted(glob.glob(os.path.join(ROOT, "src", "content", d, "*.json"))):
             title = read(p).get("title", "")
@@ -92,12 +98,15 @@ def wanted():
 
 if __name__ == "__main__":
     result = {}
+    # 영문 두 낱말인 게임 수학 제목은 줄이면 한 낱말로 읽혀서 글꼴의 띄어쓰기 폭을 그대로 쓴다
+    wide = [read(os.path.join(ROOT, "src", "data", "home.json")).get("gamemath", {}).get("title", "").strip()]
+    wide += gamemath_menu(read(os.path.join(ROOT, "src", "data", "site.json")))
     for style, text in wanted():
         font = load(style)
         if font is None:
             print(f"[display-titles] REATIC-{style}.ttf 가 없어 건너뜀")
             sys.exit(0)
-        lines = [line_path(font, t.strip()) for t in text.split("\n") if t.strip()]
+        lines = [line_path(font, t.strip(), 1 if text in wide else None) for t in text.split("\n") if t.strip()]
         if any(l is None for l in lines):
             print(f"[display-titles] 리틱체에 없는 글자가 있어 본문 글꼴로 둠: {text!r}")
             continue

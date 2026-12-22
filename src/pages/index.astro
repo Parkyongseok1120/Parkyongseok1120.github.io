@@ -8,16 +8,24 @@ import ScreenFrame from '../components/ScreenFrame.astro';
 import Shot from '../components/Shot.astro';
 import Rail from '../components/Rail.astro';
 import ColorBar from '../components/ColorBar.astro';
+import Blueprint from '../components/Blueprint.astro';
+import GameMathMark from '../components/GameMathMark.astro';
+import ThemeSlides from '../components/ThemeSlides.astro';
 import SelectScreen from '../components/SelectScreen.astro';
 import ThemeFrame from '../components/ThemeFrame.astro';
 import { site, home, L, e, eImg, md, isVideo } from '../lib/site';
 import { getProjects, getPosts, fmtDate, projectUrl } from '../lib/content';
 import { colorOf, colorIn } from '../lib/theme';
+import formulas from '../lab/formulas.js?raw';
 
 const projects = await getProjects();
 const byId = Object.fromEntries(projects.map((p) => [p.id, p]));
 const posts = (await getPosts()).slice(0, 4);
 const H = (path: string, kind?: 'display' | 'md') => e('home', path, kind);
+// 장과 공식의 수는 학습 페이지의 파일에서 센다. 늘리면 여기 숫자도 따라 바뀐다.
+const chapterN = Object.keys(import.meta.glob('../lab/chapters/*.js')).filter((p) => !p.endsWith('/index.js')).length;
+const formulaN = (formulas.match(/^ {4}id: '/gm) ?? []).length;
+const gm = home.gamemath;
 const hasHeroClip = Boolean(home.hero.clip || home.hero.clipPoster);
 const heroBgVideo = isVideo(home.hero.cover);
 
@@ -27,6 +35,7 @@ const anchors = [
   { id: 'strengths', label: home.strengths.label },
   { id: 'ai', label: home.ai.label },
   { id: 'posts', label: home.posts.label },
+  { id: 'gamemath', label: gm.label },
 ].filter((a) => a.label);
 ---
 <Base pageName={site.name} anchors={anchors} shell="home">
@@ -145,5 +154,28 @@ const anchors = [
       ))}
     </div>
     <p class="more"><a class="btn" href="/about/" {...H('about.button')}>{home.about.button}</a></p>
+  </section>
+
+  <!-- 8. Visual GameMath -->
+  <section class="sec gmsec" data-tone="black" id="gamemath">
+    <Blueprint />
+    <div class="gm">
+      <ThemeSlides slides={gm.slides} />
+      <div class="gm-txt reveal late">
+        <div class="gm-head">
+          <GameMathMark />
+          <DisplayTitle as="h2" weight="Regular" text={gm.title} edit={H('gamemath.title', 'display')} />
+        </div>
+        <p class="desc" {...H('gamemath.desc')}>{gm.desc}</p>
+        <dl>
+          <div class="row"><dt {...H('gamemath.chapters')}>{gm.chapters}</dt><dd>{chapterN}개</dd></div>
+          <div class="row"><dt {...H('gamemath.formulas')}>{gm.formulas}</dt><dd>{formulaN}개</dd></div>
+          {gm.facts.map((f, i) => (
+            <div class="row"><dt {...H(`gamemath.facts.${i}.title`)}>{f.title}</dt><dd {...H(`gamemath.facts.${i}.body`)}>{f.body}</dd></div>
+          ))}
+        </dl>
+        <a class="btn" href="/visual-gamemath/" {...H('gamemath.button')}>{gm.button}</a>
+      </div>
+    </div>
   </section>
 </Base>

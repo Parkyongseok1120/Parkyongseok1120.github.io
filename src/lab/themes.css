@@ -1,0 +1,96 @@
+/* 테마 5개 x 밝은 화면과 다크 모드. 화면의 색과 그래프의 색이 모두 여기 있는 변수에서 나온다.
+   목록과 이름은 themes.js 에 있고, 글자색은 바탕과의 대비가 4.5:1 이상이어야 한다.
+   a, b 는 벡터 두 개, r 은 결과, xc, yc, zc 는 축의 색이다. */
+
+/* 1. 포트폴리오 */
+[data-theme="portfolio"] { --gap: 2px; --bw: 0px; --shade: none; }
+[data-theme="portfolio"][data-mode="dark"] {
+  --bg:
+    radial-gradient(60vw 60vh at 10% 4%, hsla(222, 84%, 44%, .78), transparent 70%),
+    radial-gradient(58vw 64vh at 94% 92%, hsla(318, 78%, 40%, .66), transparent 70%),
+    radial-gradient(56vw 60vh at 66% 26%, hsla(262, 72%, 40%, .7), transparent 72%), #0b1024;
+  --pane: rgba(0, 0, 0, .56); --pane2: rgba(255, 255, 255, .11); --solid: #120d2c; --cv: rgba(0, 0, 0, .34);
+  --ink: #fff; --muted: #c6c2dc; --line: rgba(255, 255, 255, .24); --top: rgba(0, 0, 0, .72); --topink: #fff;
+  --on: #fff; --onink: #0b0b0b; --halo: #150c30;
+  --a: #86b6ff; --b: #ffb067; --r: #62e6c3; --xc: #ff9090; --yc: #8ae68a; --zc: #83c8ff;
+  --grid: rgba(255, 255, 255, .08); --grid2: rgba(255, 255, 255, .2); --ok: #62e6c3; --bad: #ff93a3;
+}
+[data-theme="portfolio"][data-mode="light"] {
+  --bg:
+    radial-gradient(60vw 60vh at 10% 4%, hsla(222, 90%, 80%, .8), transparent 70%),
+    radial-gradient(58vw 64vh at 94% 92%, hsla(330, 88%, 85%, .8), transparent 70%),
+    radial-gradient(56vw 60vh at 66% 26%, hsla(262, 80%, 86%, .8), transparent 72%), #eceefa;
+  --pane: rgba(255, 255, 255, .72); --pane2: rgba(30, 24, 80, .07); --solid: #fff; --cv: rgba(255, 255, 255, .5);
+  --ink: #0b0b14; --muted: #45425c; --line: rgba(20, 16, 60, .22); --top: #0b0b0b; --topink: #fff;
+  --on: #0b0b0b; --onink: #fff; --halo: #f9f8ff;
+  --a: #1d4ed0; --b: #9c4308; --r: #006650; --xc: #b8232f; --yc: #1b7030; --zc: #0b61a0;
+  --grid: rgba(30, 24, 80, .09); --grid2: rgba(30, 24, 80, .22); --ok: #006e4a; --bad: #b3202c;
+}
+
+/* 2. 모눈 노트 */
+[data-theme="note"] { --gap: 0px; --bw: 1px; --shade: none; }
+[data-theme="note"][data-mode="light"] {
+  --bg: #fff; --pane: #fff; --pane2: #edf2fb; --solid: #fff; --cv: #fff;
+  --ink: #0c1a33; --muted: #50607b; --line: #b4c3de; --top: #1a3fc4; --topink: #fff;
+  --on: #0c1a33; --onink: #fff; --halo: #fff;
+  --a: #1a3fc4; --b: #b8420b; --r: #00705a; --xc: #c0222d; --yc: #1b7534; --zc: #0c66a6;
+  --grid: #dde7f7; --grid2: #aec1e4; --ok: #08713f; --bad: #c0222d;
+}
+[data-theme="note"][data-mode="dark"] {
+  --bg: #121b2d; --pane: #17223a; --pane2: #22304e; --solid: #17223a; --cv: #142036;
+  --ink: #edf3ff; --muted: #a9b8d6; --line: #38496d; --top: #0d1423; --topink: #edf3ff;
+  --on: #9ec0ff; --onink: #0c1730; --halo: #142036;
+  --a: #8db4ff; --b: #ffad70; --r: #63dcbc; --xc: #ff8b8b; --yc: #86dd86; --zc: #7ec6ff;
+  --grid: #22314f; --grid2: #3a4d76; --ok: #63dcbc; --bad: #ff95a0;
+}
+
+/* 3. 엔진 에디터 */
+[data-theme="editor"] { --gap: 4px; --bw: 0px; --shade: none; }
+[data-theme="editor"][data-mode="dark"] {
+  --bg: #0c0d0f; --pane: #1e2024; --pane2: #2b2e35; --solid: #1e2024; --cv: #25282e;
+  --ink: #eceef1; --muted: #a9afba; --line: #3f434c; --top: #17181b; --topink: #eceef1;
+  --on: #2a72cc; --onink: #fff; --halo: #25282e;
+  --a: #7db2ff; --b: #ffa95c; --r: #4fdcae; --xc: #ff7d7d; --yc: #7ade7a; --zc: #6dbbff;
+  --grid: #31353d; --grid2: #484e59; --ok: #4fdcae; --bad: #ff8a8a;
+}
+[data-theme="editor"][data-mode="light"] {
+  --bg: #b9bdc4; --pane: #f0f1f3; --pane2: #dfe2e6; --solid: #f0f1f3; --cv: #e6e8eb;
+  --ink: #17191d; --muted: #4e545f; --line: #b3b8c1; --top: #2a2d33; --topink: #f3f4f6;
+  --on: #1f66bf; --onink: #fff; --halo: #e6e8eb;
+  --a: #1a56ad; --b: #97440a; --r: #0a6650; --xc: #ab222b; --yc: #216a2c; --zc: #115b93;
+  --grid: #d6d9de; --grid2: #b6bbc4; --ok: #0a6650; --bad: #ab222b;
+}
+
+/* 4. 청사진 */
+[data-theme="blueprint"] { --gap: 0px; --bw: 1px; --shade: none; }
+[data-theme="blueprint"][data-mode="dark"] {
+  --bg: #0b2f6b; --pane: #0b2f6b; --pane2: #174287; --solid: #0b2f6b; --cv: #0d3576;
+  --ink: #fff; --muted: #bcd2f7; --line: #7fa3df; --top: #08244f; --topink: #fff;
+  --on: #fff; --onink: #0b2f6b; --halo: #0d3576;
+  --a: #a9d0ff; --b: #ffcb85; --r: #8df0d2; --xc: #ffb0b0; --yc: #b2f2a4; --zc: #9fd8ff;
+  --grid: rgba(255, 255, 255, .1); --grid2: rgba(255, 255, 255, .26); --ok: #8df0d2; --bad: #ffb0b0;
+}
+[data-theme="blueprint"][data-mode="light"] {
+  --bg: #f3f7fe; --pane: #f3f7fe; --pane2: #dce7fa; --solid: #f3f7fe; --cv: #fafcff;
+  --ink: #0b2f6b; --muted: #44639a; --line: #6e93d2; --top: #f3f7fe; --topink: #0b2f6b;
+  --on: #0b2f6b; --onink: #fff; --halo: #fafcff;
+  --a: #1452b8; --b: #a6480c; --r: #006b58; --xc: #b3242e; --yc: #1f6e2c; --zc: #0c62a0;
+  --grid: #dde8fa; --grid2: #a9c2ec; --ok: #006b4a; --bad: #b3242e;
+}
+
+/* 5. 픽셀 게임 */
+[data-theme="pixel"] { --gap: 8px; --bw: 3px; --shade: inset -3px -3px 0 rgba(0, 0, 0, .28), inset 3px 3px 0 rgba(255, 255, 255, .16); }
+[data-theme="pixel"][data-mode="dark"] {
+  --bg: #10142b; --pane: #242a52; --pane2: #343c70; --solid: #242a52; --cv: #1a1f40;
+  --ink: #fdf6e3; --muted: #bfc4ea; --line: #06081a; --top: #242a52; --topink: #fdf6e3;
+  --on: #ffd84d; --onink: #1a1303; --halo: #1a1f40;
+  --a: #7fc4ff; --b: #ffa963; --r: #7ff0a0; --xc: #ff8f8f; --yc: #a5ec6c; --zc: #7fd6ff;
+  --grid: #272d59; --grid2: #414a88; --track: #4d57a0; --ok: #7ff0a0; --bad: #ff9a9a;
+}
+[data-theme="pixel"][data-mode="light"] {
+  --bg: #8ecbe8; --pane: #fff6dc; --pane2: #f3e3b6; --solid: #fff6dc; --cv: #fffbee;
+  --ink: #2b1c10; --muted: #6a5237; --line: #2b1c10; --top: #fff6dc; --topink: #2b1c10;
+  --on: #c23b2e; --onink: #fff; --halo: #fffbee;
+  --a: #1b52b5; --b: #a3450a; --r: #0b6a35; --xc: #b1242b; --yc: #2c6d14; --zc: #0f6196;
+  --grid: #f1e6c6; --grid2: #d6c391; --track: #d6c391; --ok: #0b6a35; --bad: #b1242b;
+}

@@ -10,10 +10,10 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 /** 리틱체 제목 그림을 다시 만든다. 글꼴이나 Python 이 없는 곳에서는 조용히 넘어간다. */
 function regenTitles() {
   for (const py of ['python', 'python3']) {
-    const r = spawnSync(py, ['scripts/make_display_titles.py'], {
-      cwd: ROOT, stdio: 'inherit', env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
-    });
-    if (!r.error) return;
+    const run = (f) => spawnSync(py, [f], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+    if (run('scripts/make_display_titles.py').error) continue;
+    run('scripts/make_lab_titles.py'); // Visual GameMath 의 장 제목
+    return;
   }
 }
 
@@ -46,7 +46,7 @@ function localAdmin() {
         let timer;
         server.watcher.on('change', (f) => {
           const rel = path.relative(ROOT, f).replaceAll('\\', '/');
-          if (/^src\/(data|content)\//.test(rel) && !rel.endsWith('.generated.json')) {
+          if (/^src\/(data|content|lab\/chapters)\//.test(rel) && !rel.endsWith('.generated.json')) {
             clearTimeout(timer);
             timer = setTimeout(regenTitles, 150);
           }

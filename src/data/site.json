@@ -25,6 +25,10 @@
     {
       "label": "소개",
       "href": "/about/"
+    },
+    {
+      "label": "Visual GameMath",
+      "href": "/visual-gamemath/"
     }
   ],
   "labels": {

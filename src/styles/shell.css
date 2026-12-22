@@ -125,6 +125,23 @@
 .tf-ari::after { content: ""; position: absolute; left: 0; bottom: -14px; width: 42%; height: 6px; background: var(--pc); transition: width .5s var(--ease); }
 .work:hover .tf-ari::after { width: 100%; }
 
+/* ── 메인: Visual GameMath ────────────────────────── */
+.gm { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(28px, 4.4cqi, 64px); align-items: center; }
+.gm-pic { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
+.gm-pic .shot { position: absolute; inset: 0; }
+/* 아이콘과 제목을 한 줄에 놓고, 제목 그림(글자 높이의 13.7배 폭)이 남은 폭에 딱 맞게 크기를 정한다 */
+.gm-txt { container-type: inline-size; }
+.gm-head { --ic: clamp(42px, 12cqi, 64px); display: flex; align-items: center; gap: 16px; }
+.gm-head .mk { flex: none; width: var(--ic); height: auto; fill: none; stroke-width: 3.4; stroke-linecap: round; overflow: visible; }
+.gm-head .mk path { stroke: var(--k); }
+.gm-head .mk .pg { fill: #fff; opacity: .2; stroke: none; }
+.sh-home .gm .display { font-size: min((100cqi - var(--ic) - 16px) / 13.7, 60px); }
+.gm .desc { margin-top: 22px; font-size: 16px; line-height: 1.75; color: rgba(255, 255, 255, .92); }
+.gm dl { margin: 28px 0; display: grid; gap: 2px; }
+.gm .row { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 16px; padding: 14px 18px; background: rgba(0, 0, 0, .3); font-size: 16px; }
+.gm dt { color: var(--sub); }
+.gm dd { margin: 0; }
+
 /* ── 메인: 블로그, 기술 ───────────────────────────── */
 .sh-home .tcard { background: none; }
 .sh-home .tcard .tbody { padding: 18px 0 0; }
@@ -261,7 +278,7 @@
   .face .display, .sp-agent .face .display { font-size: clamp(30px, 9cqi, 60px); }
   .work, .work:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
   .work:nth-child(even) .tf { order: 0; }
-  .notes { grid-template-columns: minmax(0, 1fr); }
+  .notes, .gm { grid-template-columns: minmax(0, 1fr); }
   .cbar.named { flex-wrap: wrap; gap: 0 16px; padding-block: 0 14px; }
   .cbar.named a { flex: 1 1 28%; padding: 18px 0 8px; font-size: 14px; }
   .by-project tr { grid-template-columns: minmax(0, 1fr); gap: 20px; }

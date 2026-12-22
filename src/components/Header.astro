@@ -8,6 +8,8 @@ interface Props { pageName: string; anchors?: Anchor[] }
 const { pageName, anchors = [] } = Astro.props;
 const path = Astro.url.pathname;
 const mark = (titles as any)[`Regular|${site.name}`];
+// Visual GameMath 는 메뉴에서도 리틱체로 쓴다. 그림이 없으면(리틱체 없이 이름을 고친 경우) 글자로 나온다.
+const drawn = (n: { label: string; href: string }) => (n.href === '/visual-gamemath/' ? (titles as any)[`Regular|${n.label.trim()}`] : undefined);
 ---
 <header class="top">
   <a class="mark" href="/" aria-label={`${site.name} 첫 화면`}>
@@ -16,9 +18,12 @@ const mark = (titles as any)[`Regular|${site.name}`];
     ) : <span {...e('site', 'name')}>{site.name}</span>}
   </a>
   <nav aria-label="전체 메뉴">
-    {site.nav.map((n, i) => (
-      <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined} {...e('site', `nav.${i}.label`)}>{n.label}</a>
-    ))}
+    {site.nav.map((n, i) => {
+      const t = drawn(n);
+      return (
+        <a href={n.href} class:list={[t && 'rt']} aria-current={path.startsWith(n.href) ? 'page' : undefined} {...e('site', `nav.${i}.label`)}>{t ? <><span class="sr-only">{n.label}</span><svg viewBox={`0 ${-t.ascent} ${t.lines[0].w} ${t.ascent - t.descent}`} aria-hidden="true"><path d={t.lines[0].d} /></svg></> : n.label}</a>
+      );
+    })}
   </nav>
   <a class="btn" href="#contact" {...e('site', 'labels.contact')}>{L.contact}</a>
 </header>
@@ -70,8 +75,13 @@ const mark = (titles as any)[`Regular|${site.name}`];
       if (el && el.getBoundingClientRect().top < window.innerHeight * 0.4) current = i;
     });
     links.forEach((a, i) => {
-      if (i === current) a.setAttribute('aria-current', 'true');
-      else a.removeAttribute('aria-current');
+      if (i !== current) a.removeAttribute('aria-current');
+      else if (!a.hasAttribute('aria-current')) {
+        a.setAttribute('aria-current', 'true');
+        // 메뉴가 화면보다 길면 지금 구역의 이름이 보이도록 옆으로 옮긴다
+        const box = a.parentElement!;
+        if (box.scrollWidth > box.clientWidth) box.scrollTo({ left: a.offsetLeft - (box.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
+      }
     });
   }
   window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });

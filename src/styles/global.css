@@ -164,6 +164,11 @@ main { container-type: inline-size; --gutter: max(var(--pad), calc((100cqi - var
 .top nav { display: flex; gap: clamp(14px, 2.2vw, 30px); }
 .top nav a { font-size: 14px; font-weight: 700; text-decoration: none; opacity: .92; white-space: nowrap; }
 .top nav a:hover, .top nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
+/* 리틱체로 그린 메뉴(Visual GameMath). 그림에는 밑줄이 생기지 않아서 줄을 따로 긋는다. */
+.top nav .rt { position: relative; }
+.top nav .rt svg { display: inline-block; height: 14px; width: auto; max-width: none; vertical-align: -1.7px; fill: currentColor; stroke: currentColor; stroke-width: 14; overflow: visible; }
+.top nav .rt::after { content: ""; position: absolute; inset: auto 0 -3px; height: 1px; background: currentColor; opacity: 0; }
+.top nav .rt:hover::after, .top nav .rt[aria-current="page"]::after { opacity: 1; }
 .top .btn { justify-self: end; min-height: 44px; padding: 0 22px; }
 [data-nav="pills"] .top { transform: translateY(-110%); }
 [data-nav="bar"] .top {
@@ -267,12 +272,18 @@ a.pill:hover { transform: translateY(-1px); }
     inset 0 -1px 0 rgba(0, 0, 0, .06),
     0 2px 6px rgba(0, 0, 0, .06);
 }
-@media (max-width: 720px) {
+@media (max-width: 860px) {
   .top { grid-template-columns: 1fr auto; row-gap: 10px; }
-  .top nav { grid-row: 2; grid-column: 1 / -1; overflow-x: auto; scrollbar-width: none; }
+  .top nav { grid-row: 2; grid-column: 1 / -1; flex-wrap: wrap; gap: 6px 18px; }
+}
+@media (max-width: 720px) {
   .pills { grid-template-columns: 1fr; }
   .pill.here, .pill.cta { display: none; }
   .pill.sub { justify-self: center; }
+}
+@media (max-width: 480px) {
+  .pill.sub { gap: 1px; }
+  .pill.sub a { padding: 9px 9px; }
 }
 
 /* ── 히어로 ───────────────────────────────────────── */

@@ -1,0 +1,53 @@
+---
+// Visual GameMath 칸의 사진. 테마와 장이 서로 다른 화면이 차례로 넘어간다.
+// 넘어가는 시간은 지금 이름 아래의 줄이 차오르는 애니메이션이 정한다(src/styles/blueprint.css). 이름을 누르면 그 화면에서 멈추고, 한 번 더 누르면 다시 넘어간다.
+import Shot from './Shot.astro';
+import { e, eImg } from '../lib/site';
+interface Props { slides: { title: string; image: string }[] }
+const { slides } = Astro.props;
+---
+<div class="gm-shot reveal">
+  <div class="gm-frame">
+    <a class="gm-pic" href="/visual-gamemath/" tabindex="-1" aria-hidden="true">
+      {slides.map((s, i) => (
+        <div class:list={['gm-slide', i === 0 && 'on']}><Shot src={s.image} label="학습 페이지 화면 자리" hue={210} edit={eImg('home', `gamemath.slides.${i}.image`)} /></div>
+      ))}
+    </a>
+    <i class="dim x" aria-hidden="true">16</i><i class="dim y" aria-hidden="true">9</i>
+  </div>
+  {slides.length > 1 && (
+    <div class="gm-themes" role="group" aria-label="학습 페이지 테마">
+      {slides.map((s, i) => <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} {...e('home', `gamemath.slides.${i}.title`)}>{s.title}</button>)}
+    </div>
+  )}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.gm-shot').forEach((box) => {
+    const pics = [...box.querySelectorAll<HTMLElement>('.gm-slide')];
+    const names = [...box.querySelectorAll<HTMLElement>('.gm-themes button')];
+    let cur = 0;
+    async function show(n: number) {
+      if (n === cur) return;
+      const from = cur;
+      cur = n;
+      names.forEach((b, i) => b.setAttribute('aria-pressed', String(i === n)));
+      await pics[n].querySelector('img')?.decode().catch(() => {});
+      if (cur !== n) return; // 그림을 푸는 사이에 다른 이름을 눌렀다
+      // 앞 그림은 그대로 두고 새 그림을 그 위에 서서히 올린다
+      pics.forEach((p, i) => { p.classList.remove('on', 'was'); if (i === from) p.classList.add('was'); });
+      void pics[n].offsetWidth;
+      pics[n].classList.add('on');
+    }
+    names.forEach((b, i) => {
+      b.addEventListener('click', () => {
+        if (i === cur && 'stay' in box.dataset) delete box.dataset.stay;
+        else { box.dataset.stay = ''; show(i); }
+      });
+    });
+    // 줄이 다 차면 다음 화면으로 넘긴다. 탭이 뒤에 있으면 animationend 가 늦거나 오지 않아서 애니메이션의 상태를 직접 본다.
+    if (names.length) setInterval(() => {
+      if (names[cur].getAnimations({ subtree: true }).some((a) => a.playState === 'finished')) show((cur + 1) % pics.length);
+    }, 200);
+  });
+</script>

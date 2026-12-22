@@ -13,6 +13,8 @@ export function wantedTitles({ site, home, pages, projects }) {
     ['Light', home?.hero?.title],
     ['Light', home?.hero?.titleNarrow],
     ['Regular', home?.intro?.title],
+    ['Regular', home?.gamemath?.title, 1], // 영문 두 낱말은 줄이면 한 낱말로 읽혀서 글꼴의 띄어쓰기 폭을 그대로 쓴다
+    ['Regular', site?.nav?.find((n) => n.href === '/visual-gamemath/')?.label, 1], // 맨 위 메뉴에서도 리틱체로 쓴다
     ...Object.values(pages ?? {}).map((p) => ['Light', p?.title]),
     ...Object.values(projects ?? {}).map((p) => ['Light', p?.title]),
     // 로고처럼 두 줄로 쌓은 제목(src/lib/theme.ts 의 heroTitleOf)
@@ -22,13 +24,13 @@ export function wantedTitles({ site, home, pages, projects }) {
   ];
   const seen = new Set();
   return out
-    .map(([style, text]) => ({ style, text: (text ?? '').trim() }))
+    .map(([style, text, space]) => ({ style, text: (text ?? '').trim(), space }))
     .filter((t) => t.text && !seen.has(`${t.style}|${t.text}`) && seen.add(`${t.style}|${t.text}`));
 }
 
 export const titleKey = (t) => `${t.style}|${t.text}`;
 
-function linePath(font, text) {
+function linePath(font, text, space = SPACE_SCALE) {
   const hhea = font.tables.hhea;
   let lo = hhea.descender;
   let hi = hhea.ascender;
@@ -38,7 +40,7 @@ function linePath(font, text) {
     if (font.charToGlyphIndex(ch) === 0) return null; // 리틱체에 없는 글자
     const glyph = font.charToGlyph(ch);
     const adv = glyph.advanceWidth;
-    if (ch === ' ') { x += Math.round(adv * SPACE_SCALE); continue; }
+    if (ch === ' ') { x += Math.round(adv * space); continue; }
     d += glyph.getPath(x, 0, font.unitsPerEm).toPathData(0);
     const m = glyph.getMetrics();
     if (Number.isFinite(m.yMin) && m.yMax > m.yMin) { lo = Math.min(lo, Math.trunc(m.yMin)); hi = Math.max(hi, Math.trunc(m.yMax)); }
@@ -57,7 +59,7 @@ export function buildTitles(fonts, wanted) {
   for (const t of wanted) {
     const font = fonts[t.style];
     if (!font) { skipped.push(t.text); continue; }
-    const lines = t.text.split('\n').map((s) => s.trim()).filter(Boolean).map((s) => linePath(font, s));
+    const lines = t.text.split('\n').map((s) => s.trim()).filter(Boolean).map((s) => linePath(font, s, t.space));
     if (lines.some((l) => l === null)) { skipped.push(t.text); continue; }
     titles[titleKey(t)] = { ascent: font.tables.hhea.ascender, descent: font.tables.hhea.descender, lines };
   }
