@@ -53,7 +53,7 @@
     },
     {
       "title": "에셋 삭제 방지 에디터 플러그인",
-      "desc": "Unity의 `AssetModificationProcessor`(`OnWillDeleteAsset`)에서 삭제를 먼저 막고, 그 에셋을 참조하는 파일을 검토 창에 보여 줍니다. 검토 창에서 확인해야만 지워집니다.",
+      "desc": "Unity의 AssetModificationProcessor(OnWillDeleteAsset)에서 삭제를 먼저 막고, 그 에셋을 참조하는 파일을 검토 창에 보여 줍니다. 검토 창에서 확인해야만 지워집니다.",
       "image": "/shots/flow-luna-delete-guard.svg"
     }
   ],
