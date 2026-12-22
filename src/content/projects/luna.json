@@ -28,7 +28,7 @@
     },
     {
       "title": "도트 격자 액체 픽셀 셰이더",
-      "desc": "맥주 따르기 미니게임의 유체 메타볼을 픽셀 격자에 스냅해 렌더링하고, 단계별 명암과 두께 감쇠로 도트 아트 스타일에 맞췄습니다.",
+      "desc": "다른 팀원이 만든 액체 물리 위에 셰이더를 넣어 그리는 방식을 바꿨습니다. 입자를 픽셀 격자와 단계별 명암으로 그려 도트 아트에 맞추고, 맥주의 거품과 과즙의 탁도처럼 재료마다 질감을 다르게 했습니다.",
       "image": "/shots/luna-pour.mp4"
     },
     {
@@ -54,7 +54,7 @@
     {
       "title": "에셋 삭제 방지 에디터 플러그인",
       "desc": "Unity의 AssetModificationProcessor(OnWillDeleteAsset)에서 삭제를 먼저 막고, 그 에셋을 참조하는 파일을 검토 창에 보여 줍니다. 검토 창에서 확인해야만 지워집니다.",
-      "image": "/shots/flow-luna-delete-guard.svg"
+      "image": "/shots/luna-delete-guard.webp"
     }
   ],
   "features": [
@@ -97,6 +97,46 @@
       "code": "for (int i = 0; i < count; i++)\n{\n    TMP_CharacterInfo ch = info.characterInfo[i];\n    if (!ch.isVisible || ch.elementType == TMP_TextElementType.Sprite) continue;\n    int material = ch.materialReferenceIndex, vertex = ch.vertexIndex;\n    if (material < 0 || material >= original.Length || vertex < 0 ||\n        vertex + 3 >= original[material].Length) continue;\n    var style = line.Characters[i];\n    if (!style.Shake && !style.Wave && !style.Pop) continue;\n    Vector3[] target = info.meshInfo[material].vertices;\n    if (target == null || vertex + 3 >= target.Length) continue;\n    Vector3[] source = original[material];\n    Vector3 center = (source[vertex] + source[vertex + 2]) * 0.5f;\n    float scale = 1f;\n    if (style.Pop && revealedAt[i] >= 0f)\n    {\n        float age = now - revealedAt[i];\n        if (age >= 0f && age < style.PopDuration)\n        {\n            float t = age / style.PopDuration;\n            float shape = t < 0.35f ? t / 0.35f : (1f - t) / 0.65f;\n            scale += (style.PopPeak - 1f) * shape;\n        }\n    }\n    Vector3 offset = Vector3.zero;\n    if (style.Wave)\n        offset.y += style.WaveAmp * Mathf.Sin((now * style.WaveHz * Mathf.PI * 2f) + i * style.WavePhase);\n    if (style.Shake)\n    {\n        // Deterministic per glyph. Never consumes UnityEngine.Random's gameplay state.\n        float phase = now * style.ShakeHz * Mathf.PI * 2f + i * 2.39996f;\n        offset.x += style.ShakeAmp * Mathf.Sin(phase);\n        offset.y += style.ShakeAmp * Mathf.Sin(phase * 1.73f);\n    }\n    for (int corner = 0; corner < 4; corner++)\n        target[vertex + corner] = center + (source[vertex + corner] - center) * scale + offset;\n}",
       "codeLang": "csharp",
       "link": "https://github.com/Team-SimChung/Human-Bartender/blob/97be14f2257cee13d781c7cf27963ace78125ca0/HumanBartender/Assets/01.Game/02.Scripts/04.Features/05.Dialogue/DialogueTextAnimator.cs#L91-L127"
+    },
+    {
+      "title": "재료마다 질감이 다른 도트 스타일 액체 렌더링",
+      "problem": "따르기 미니게임의 액체 물리는 다른 팀원이 먼저 만들어 둔 것입니다. 처음에는 가까운 입자를 한 덩어리로 이어 단색으로 칠했기 때문에, 맥주와 진이 색만 다른 물처럼 보였습니다. 그렇다고 액체만 사실적으로 그리면 도트로 된 주변 그래픽과 어울리지 않았습니다.",
+      "choice": "입자의 움직임은 그대로 CPU에서 계산하고, 그리는 부분을 GPU로 옮겼습니다. `SphLiquidRenderer`가 입자의 위치, 속도, 충격을 넘기면 `LiquidBlobSplat`이 텍스처 한 장에 모으고, `LiquidComposite`가 윤곽과 수면을 구해 픽셀 격자와 단계별 명암으로 합성합니다.\n\n재료마다 질감도 다르게 잡았습니다. 맥주는 탄산이 올라오고 세게 따를수록 거품이 두껍게 쌓입니다. 과즙은 탁하고, 진은 탄산 없이 맑습니다.",
+      "result": "입자마다 CPU에서 만들던 정점과 UV 80바이트 대신 32바이트만 GPU로 보냅니다. 다만 이 수치는 데이터 크기를 비교한 것이고, 프레임이 얼마나 빨라졌는지를 잰 값은 아닙니다.",
+      "clip": "/shots/flow-luna-liquid.svg",
+      "code": "float2 e = max(_FieldTex_TexelSize.xy,1 / _PixelGrid.xy);\nfloat2 gradient = float2(\n    occupancy(tex2D(_FieldTex,screen+float2(e.x,0)).r) - occupancy(tex2D(_FieldTex,screen-float2(e.x,0)).r),\n    occupancy(tex2D(_FieldTex,screen+float2(0,e.y)).r) - occupancy(tex2D(_FieldTex,screen-float2(0,e.y)).r));\nfloat3 normal = normalize(float3(-gradient * 1.6 + float2((local.x-0.5)*0.45*connected, cap*0.7), 1));\nfloat light = saturate(dot(normal,normalize(float3(-0.45,0.65,0.8))));\nfloat shade = floor((0.74 + light * 0.30) * _PixelGrid.z) / _PixelGrid.z;\n// 투과율을 깊이만큼 거듭제곱한다. 두꺼운 곳은 어두워지면서 색도 진해진다(맥주의 호박색).\nfloat3 color = pow(max(_Color.rgb,0.0001), 1 + _Optics.x * thickness * 0.9) * shade;",
+      "codeLang": "hlsl",
+      "link": "https://github.com/Team-SimChung/Human-Bartender/blob/c5d5790b88f2bd16836cb9db75e5a214a3a7eef1/HumanBartender/Assets/01.Game/03.Content/01.ArtResources/07.Legacy/03.Crafting/03.Minigames/04.Pour/02.Shaders/LiquidComposite.shader#L109-L117"
+    },
+    {
+      "title": "창문에 맺힌 빗방울로 배경을 굴절시키는 셰이더",
+      "problem": "비 오는 거리에서 창문에 맺힌 빗방울 너머로 풍경이 휘어 보이게 하려고 했습니다. 파티클로는 비가 내리는 모습까지만 표현되고 뒤의 화면을 휘게 할 수 없습니다. 그렇다고 화면 전체를 왜곡하면 플레이어가 읽어야 할 대사와 메뉴까지 알아보기 어려워집니다.",
+      "choice": "`WindowRainSimulation`에서 빗방울이 맺히고, 합쳐지고, 중력에 따라 흘러내리는 과정을 계산해 빗방울의 높이와 물자국을 텍스처 두 장에 기록합니다. `WindowRainComposite`는 카메라가 이미 그린 화면을 다시 읽어 그 높이대로 배경을 휘게 합니다. 가장자리일수록 많이 꺾이고, 물이 흘러내린 자리에는 얇은 물막이 남습니다.\n\n대사와 메뉴는 왜곡되면 안 되기 때문에, `WindowRainFeature`로 후처리 뒤이면서 UI를 그리기 전인 단계에 이 합성을 넣었습니다.",
+      "result": "빗방울을 세로 270칸의 가상 픽셀로 계산하기 때문에 화면 해상도가 달라져도 도트 크기가 같습니다. 빗방울 650개를 계산하는 데 CPU에서 평균 약 0.52ms가 걸렸습니다(2026-10-20 에디터 테스트, RTX 3090 PC, 빗방울 모양을 조정하기 전). 다만 이미 그려진 화면의 색을 휘게 하는 근사이고, 실제 광원을 추적하지는 않습니다.",
+      "clip": "/shots/flow-luna-window-rain.svg",
+      "code": "// 이웃 높이 차로 굴곡을 구한다. 테두리는 바깥이 0이라 기울기가 크고 굴절도 강하다.\nfloat2 slope = float2(Height(cell + float2(texel.x, 0)) - Height(cell - float2(texel.x, 0)),\n                      Height(cell + float2(0, texel.y)) - Height(cell - float2(0, texel.y))) * 0.5;\nfloat3 normal = normalize(float3(-slope * 1.2, 1));\nfloat edge = 1 - normal.z;\nfloat size = saturate(h / 3);\n// 볼록 렌즈처럼 반대편 장면을 뒤집어 비춘다. 두꺼운 방울일수록 많이 휜다.\nfloat2 offset = -normal.xy * _RainOptics.x * float2(_RainGrid.y / _RainGrid.x, 1) * (0.35 + 0.65 * size);\nfloat2 base = cell + offset;\n// 색 분산은 강하게 꺾이는 가장자리에만, 한두 픽셀 안에서.\nfloat spread = _RainOptics.y * smoothstep(0.2, 0.7, edge);\nfloat2 direction = normalize(normal.xy + float2(1e-5, 0)) * texel * spread;\nfloat3 refracted = float3(Scene(base + direction).r, Scene(base).g, Scene(base - direction).b);",
+      "codeLang": "hlsl",
+      "link": "https://github.com/Team-SimChung/Human-Bartender/blob/c5d5790b88f2bd16836cb9db75e5a214a3a7eef1/HumanBartender/Assets/01.Game/03.Content/03.Vfx/03.Shaders/WindowRainComposite.shader#L46-L58"
+    },
+    {
+      "title": "웹 프로토타입과 유니티의 CSV를 맞추는 반입 절차",
+      "problem": "PD가 웹 프로토타입으로 재미를 먼저 검증하면 프로그래머가 이를 유니티로 옮기는 방식으로 개발했습니다. 그런데 웹이 자체 데이터와 로직을 가진 별도의 게임처럼 커지면서, 같은 대사를 쓰는데도 CSV의 열 구성과 실행 규칙이 서로 달라졌습니다. 그래서 웹의 최신 데이터를 유니티로 옮길 때마다 양쪽 코드까지 같이 확인해야 했습니다.",
+      "choice": "웹 저장소의 공통 CSV를 기준으로 정하고, 유니티에는 커밋을 고정한 사본만 들어오게 했습니다. 반입 도구(`import_web_content.py`)는 가져온 커밋과 파일별 해시를 기록하고 대본 순서와 선택지 참조를 검사합니다. 웹의 실행 코드가 바뀌면 CSV가 같아도 결과가 달라질 수 있기 때문에, 이때는 유니티 쪽을 맞출 때까지 반영을 거부합니다.\n\n유니티에서는 `StoryCsvCompiler`가 웹 명령을 유니티 명령으로 바꿉니다. 이미지 주소처럼 엔진마다 다른 값은 공통 CSV에 섞지 않고 따로 관리합니다.",
+      "result": "2026-11-02부터 편집용 표 43개와 구조용 표 5개를 이 절차로 반영했습니다. 유니티에 들어온 데이터가 웹의 어느 커밋인지 파일로 확인할 수 있고, 유니티 쪽에서 직접 고친 표가 있으면 덮어쓰지 않고 멈춥니다.",
+      "clip": "/shots/flow-luna-csv-import.svg",
+      "code": "def verify_runtime_contract(tree, contract):\n    actual = {entry['path']: entry['sha'] for entry in tree['tree'] if entry['type'] == 'blob'}\n    changed = [name for name, blob in contract['files'].items() if actual.get(name) != blob]\n    if changed:\n        raise ValueError('Web execution contract changed; review native Unity handlers before importing: ' + ', '.join(changed))",
+      "codeLang": "python",
+      "link": "https://github.com/Team-SimChung/Human-Bartender/blob/0522e6642425d4e46dad2fee3664e615254828d6/HumanBartender/ContentAuthoring/import_web_content.py#L117-L121"
+    },
+    {
+      "title": "참조 중인 에셋의 삭제를 막는 Asset Delete Guard",
+      "problem": "언리얼에서는 Reference Viewer로 에셋이 어디에서 쓰이는지 볼 수 있고, 지울 때도 참조를 확인할 수 있습니다. 유니티에서는 오래된 에셋 하나를 지우려 해도 어떤 Prefab과 Scene이 쓰는지 직접 찾아야 했고, 레거시 에셋을 정리할 때마다 같은 일이 반복됐습니다.",
+      "choice": "에디터 플러그인을 만들어 삭제를 먼저 막고, 검토 창에 그 에셋을 직접 참조하는 파일과 그 파일을 다시 참조하는 파일을 나눠 보여 줍니다. 창에서 확인하면 전체를 한 번 더 검사하고, 그사이 참조가 바뀌었으면 지우지 않고 새 결과를 보여 줍니다.",
+      "result": "2026-10-07에 프로젝트에 넣었습니다. 다만 완성했을 때는 레거시 정리를 대부분 끝낸 뒤였습니다. 코드에 문자열로 적은 경로와 Addressables 참조는 찾지 못합니다.",
+      "clip": "/shots/flow-luna-delete-guard.svg",
+      "code": "",
+      "codeLang": "",
+      "link": "https://github.com/Team-SimChung/Human-Bartender/blob/879215309391a45a775851c1399482828fc037bf/Packages/Unity.AssetDeleteGuard/Editor/NativeDeleteGuard.cs"
     }
   ],
   "verify": "- 불 셰이더의 음수 UV, 카메라 흔들림 파형, 일차 전환 화면의 글자가 폰트에 모두 있는지를 에디터 테스트로 검사합니다.\n- 맥주 따르기 유체 시뮬레이션은 스텝당 이웃 탐색을 1회로 줄였습니다. 벤치마크 테스트를 같이 넣었습니다.\n- 에셋 삭제 방지 플러그인에는 테스트 파일 3개가 있습니다. 문자열 동적 경로와 Addressables 참조는 검사하지 못합니다.\n- 제 커밋은 91개이고 모두 develop 브랜치에 있습니다(2026-09-13 ~ 2026-11-24).",
@@ -105,6 +145,6 @@
     "mine": "캐릭터 림라이트, 물웅덩이 반사, 액체 셰이더 구조 설계, 대사 연출 파이프라인 설계, 전시 빌드 최종 검수를 직접 맡았습니다.",
     "checked": "공동 작성한 불 셰이더 수정과 글자 깨짐 패치에는 에디터 단위 테스트를 붙여 회귀를 막았고, 저장소에 작업 규칙(AGENTS.md)을 문서화해 AI 수정 범위를 통제했습니다."
   },
-  "retro": "Unity(URP 2D) 프로젝트에서 GPU 2×2 쿼드 미분, 압축 반사의 줄무늬, HDR 블룸과 NaN처럼 엔진과 무관한 실시간 그래픽스 문제를 다뤘습니다. 중도 합류라 기존 코드와 씬을 깨지 않는 범위에서 셰이딩과 연출을 바꿨습니다.",
+  "retro": "언리얼만 쓰다가 처음으로 유니티 팀 프로젝트에 합류했습니다. C++ 경험이 있으니 C#과 유니티 API에 익숙해지면 된다고 생각해 코드부터 봤는데, Inspector에서 연결한 참조와 DI 때문에 코드만 따라가서는 실행 흐름이 드러나지 않았습니다. 에디터의 구조와 작업 방식을 먼저 공부하고 코드로 넘어갔어야 했는데, 한 달이 조금 안 되는 기간 동안 그 순서를 반대로 진행했습니다.\n\n웹과 유니티의 CSV를 맞추는 일도 순서가 아쉬웠습니다. JSON을 CSV로 바꿀 때 어떤 데이터를 공유하고 어떤 규칙으로 실행할지부터 정했다면, CSV를 수정할 때마다 양쪽 코드를 확인하는 일이 줄었을 것입니다.\n\n자세한 과정은 블로그 글 [졸업작품을 마치며](/blog/2026-12-22-1/)에 적었습니다.",
   "draft": false
 }
