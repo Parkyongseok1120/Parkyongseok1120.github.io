@@ -126,7 +126,7 @@ export const DOCS = {
       section('색과 사진', [
         num('heroDim', '배경 사진 어둡게', 0, 0.85, 0.05, { help: '0 이면 사진 그대로. 글자가 안 읽히면 올립니다.' }),
         color('dark1', '짙은 구역 색 1 (강점, 작업 내역)'),
-        color('dark2', '짙은 구역 색 2 (AI, 맺음 구역의 빛)'),
+        color('dark2', '맺음 구역의 빛 색'),
       ], { open: true }),
       section('레이아웃·여백·비율', [
         num('maxWidth', '콘텐츠 최대 폭 (좁힐수록 좌우 여백 증가)', 960, 1600, 20, { unit: 'px' }),

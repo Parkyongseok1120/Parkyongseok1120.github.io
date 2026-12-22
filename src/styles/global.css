@@ -96,25 +96,13 @@ main { container-type: inline-size; --gutter: max(var(--pad), calc((100cqi - var
     radial-gradient(48% 42% at 32% 78%, hsla(212, 76%, 34%, .38), transparent 66%),
     var(--dark1);
 }
+/* AI 구역(메인의 AI 칸, AI 페이지, 상세의 AI 분담): 분홍에서 빨강 */
 .sec[data-tone="dark2"] {
-  --bg: var(--dark2);
+  --bg: #1a060c;
   --fg: #fff;
   --sub: rgba(255,255,255,.8);
   --line: rgba(255,255,255,.22);
   --card: rgba(255,255,255,.07);
-  --glass-rim-a: rgba(162, 248, 206, .6);
-  --glass-rim-b: rgba(255, 228, 132, .52);
-  --glass-glow: rgba(126, 228, 168, .18);
-  background:
-    radial-gradient(108% 80% at 14% 12%, hsla(152, 68%, 31%, .9), transparent 58%),
-    radial-gradient(84% 76% at 88% 86%, hsla(47, 82%, 41%, .58), transparent 58%),
-    radial-gradient(66% 56% at 54% 42%, hsla(136, 54%, 24%, .5), transparent 64%),
-    radial-gradient(48% 42% at 24% 82%, hsla(164, 62%, 22%, .38), transparent 66%),
-    var(--dark2);
-}
-/* 메인의 AI 칸: 분홍에서 빨강 */
-.sec[data-tone="dark2"]#ai {
-  --bg: #1a060c;
   --glass-rim-a: rgba(255, 176, 212, .62);
   --glass-rim-b: rgba(255, 150, 140, .54);
   --glass-glow: rgba(255, 120, 160, .2);

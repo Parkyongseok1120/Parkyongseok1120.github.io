@@ -10,7 +10,7 @@ const ai = await getProjects('ai');
 const anchors = [...headings(page.body), ...(ai.length > 0 ? [{ id: 'ai-projects', label: L.footProjects }] : [])];
 ---
 <Base title={page.title} pageName={page.title} anchors={anchors}>
-  <PageHero id="ai" page={page} hue={150} />
+  <PageHero id="ai" page={page} hue={332} />
 
   {page.body && (
     <section class="sec" data-tone="light">
@@ -35,3 +35,14 @@ const anchors = [...headings(page.body), ...(ai.length > 0 ? [{ id: 'ai-projects
     </section>
   )}
 </Base>
+
+<style is:global>
+  /* 배경 사진을 넣지 않았을 때 맨 위 배경: AI 구역과 같은 분홍에서 빨강 */
+  .hero .bg .shot[data-hue="332"] .ph {
+    background:
+      radial-gradient(108% 120% at 14% 12%, hsla(332, 80%, 45%, .95), transparent 62%),
+      radial-gradient(88% 120% at 88% 88%, hsla(2, 82%, 42%, .95), transparent 64%),
+      #1a060c;
+  }
+  .hero .bg:has(.shot[data-hue="332"] .ph)::after { background: linear-gradient(rgb(0 0 0 / .3), rgb(0 0 0 / .1) 50%, rgb(0 0 0 / .3)); }
+</style>
