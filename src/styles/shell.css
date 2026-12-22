@@ -202,12 +202,12 @@
 
 /* 소개: 맨 위의 소개 문장과 그림. 그림이 없으면 자리를 없애고 높이도 줄인다 */
 .sh-about main { --head: clamp(370px, 36cqi, 560px); }
-.sh-about main:has(.me .shot > img), .adm-slots .sh-about main { --head: clamp(400px, 43cqi, 680px); }
+.sh-about main:has(.me .shot > img), .adm-slots .sh-about main { --head: clamp(440px, 44cqi, 680px); }
 :root:not(.adm-slots) .me:not(:has(.shot > img)) { display: none; }
-.sh-about .hero.short .lede { margin-top: clamp(30px, 4cqi, 60px); max-width: 21em; font-size: clamp(20px, 2.1cqi, 32px); font-weight: 500; line-height: 1.5; letter-spacing: -.02em; color: #fff; word-break: keep-all; text-wrap: balance; }
-.me { position: absolute; right: var(--gutter); bottom: 0; width: clamp(330px, 39cqi, 610px); aspect-ratio: 1272 / 1226; }
+.sh-about .hero.short .lede { margin-top: clamp(30px, 4cqi, 60px); max-width: 21em; font-size: clamp(20px, 2.1cqi, 32px); font-weight: 500; line-height: 1.5; letter-spacing: -.02em; color: #fff; word-break: keep-all; text-wrap: balance; white-space: pre-line; }
+.me { position: absolute; right: var(--gutter); bottom: 0; width: clamp(300px, 33cqi, 520px); aspect-ratio: 49 / 48; }
 .me .shot { position: absolute; inset: 0; }
-.me .shot > img { object-fit: contain; object-position: 50% 100%; }
+.me .shot > img { object-fit: contain; object-position: 50% 100%; -webkit-mask-image: linear-gradient(#000 74%, transparent); mask-image: linear-gradient(#000 74%, transparent); } /* 그림이 배경 가운데서 뚝 끊기지 않게 아래를 흐린다 */
 
 /* 소개: 질문과 답. 왼쪽에서 질문을 고르면 오른쪽에 답이 나온다 */
 .talk { padding-top: clamp(56px, 7cqi, 104px); }
@@ -285,8 +285,8 @@
   .rows tr, .rows[data-cols="3"] tr { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .shelf { grid-template-columns: minmax(0, 1fr); }
   /* 그림을 제목과 소개 문장 아래로 내린다 */
-  .sh-about main:has(.me .shot > img), .adm-slots .sh-about main { --me: min(90cqi, 480px); --head: calc(360px + var(--me) * 1.01); }
-  .sh-about .hero.short { justify-content: flex-start; padding-top: 128px; }
+  .sh-about main:has(.me .shot > img), .adm-slots .sh-about main { --me: min(72cqi, 400px); --head: calc(360px + var(--me) * 1.01); }
+  .sh-about .hero.short { justify-content: flex-start; padding-top: 156px; }
   .me { right: 50%; translate: 50% 0; width: var(--me); }
   .qa, .turn { display: block; }
   .turn + .turn { margin-top: 2px; }
