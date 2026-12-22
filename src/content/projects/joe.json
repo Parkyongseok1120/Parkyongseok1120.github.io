@@ -7,7 +7,7 @@
   "team": "15명 (프로그래머 2, 아트 10, 기획 3)",
   "role": "클라이언트 프로그래머",
   "stack": "Unreal Engine 5.3, C++",
-  "status": "전시 완료",
+  "status": "전시 완료 / 유지 보수 진행 중(2026.12)",
   "awards": "2025 청강 크로니클 학기작 우수작품 출품, 네오위즈 사옥 1층 전시",
   "repo": "https://github.com/PosisonFrog/PoisonMainGame",
   "video": "  https://youtu.be/3vT2ePxuyKA",
@@ -28,26 +28,26 @@
     },
     {
       "title": "보스 등장 시네마틱 재생과 입력 제어",
-      "desc": "보스 등장 장면을 시퀀서로 만들고 C++(ULevelSequencePlayer)로 재생했습니다. 트리거에 들어가면 몽타주와 이동을 멈추고 이동, 시점 입력을 막은 뒤 경고 UI를 2초 띄웁니다. 1초 뒤 플레이어를 보스 앞으로 옮기고 시퀀스를 재생합니다. 시퀀스가 끝나면 OnFinished에서 입력, 이동, 카메라 설정을 되돌리고 보스 전투와 체력 바를 시작합니다.",
+      "desc": "보스 등장 장면을 시퀀서로 만들고 C++(ULevelSequencePlayer)로 재생했습니다. 트리거에 들어가면 몽타주와 이동을 멈추고 이동, 시점 입력을 막은 뒤 경고 UI를 2초 띄우고서 1초 뒤 플레이어를 보스 앞으로 옮기고 시퀀스를 재생합니다. 시퀀스가 끝나면 OnFinished에서 입력, 이동, 카메라 설정을 되돌리고 체력 바를 할당한 뒤 보스 전투를 시작합니다.",
       "image": "/shots/joe-boss-intro.mp4"
     },
     {
       "title": "몽타주 노티파이로 공격, 콤보, 재생 속도 구간 연결",
-      "desc": "구간 길이는 몽타주 트랙에서 조정하고, 실제 처리는 무기 컴포넌트에 연결했습니다. 공격 노티파이는 구간 시작 및 끝에서 판정을 켜고 끕니다(겹치는 구간은 참조 카운트로 처리). 콤보 노티파이는 Begin에서 다음 입력을 열고 End에서 닫습니다. 재생 속도 노티파이는 Begin에서 정한 속도를 적용하고 End에서 1.0으로 돌립니다.",
+      "desc": "구간 길이는 몽타주 트랙에서 조정하고 무기 컴포넌트에 연결하였으며, 공격 노티파이는 구간 시작 및 끝에서 판정을 켜고 끕니다(겹치는 구간은 참조 카운트로 처리). 콤보 노티파이는 Begin에서 다음 입력을 열고 End에서 닫습니다. 재생 속도 노티파이는 Begin에서 정한 속도를 적용하고 End에서 1.0으로 돌립니다.",
       "image": "/shots/joe-2026-12-22-163230-zgvi.webp"
     },
     {
       "title": "물리 오버라이드 대시와 입력 버퍼",
-      "desc": "대시 중에는 마찰과 감속을 낮춰 직진감을 확보하고 종료 직후 높은 감속값을 걸어 미끄러짐을 잡았습니다. 공격 중 입력된 대시는 0.2초 버퍼에 보관해 선입력을 처리합니다.",
+      "desc": "대시 중에는 마찰과 감속을 낮춰 직진감을 끌어올리고, 종료 직후 높은 감속값을 걸어 미끄러짐을 잡았습니다. 공격 중 입력된 대시는 0.2초 버퍼에 보관해 선입력을 처리합니다.",
       "image": "/shots/joe-2026-12-22-161935-j3kd.webp"
     }
   ],
   "features": [
     {
       "title": "겹치는 공격 노티파이에서 판정이 조기 종료되던 문제",
-      "problem": "애니메이션 몽타주의 `AnimNotifyState`로 무기 콜라이더를 켜고 끕니다. 콤보 전환처럼 두 노티파이 구간이 몇 프레임 겹치면, 뒤 공격이 이미 판정을 켠 상태에서 앞 공격의 `NotifyEnd`가 콜라이더를 꺼 버립니다. 모션은 휘두르는데 타격이 들어가지 않았습니다.",
-      "choice": "겹침을 몽타주 타이밍으로 피하지 않고 코드에서 흡수하게 했습니다. 무기 컴포넌트마다 열린 구간 수를 셉니다. `NotifyBegin`에서 카운트가 `0 → 1`이 될 때만 콜라이더를 켜고, `NotifyEnd`에서 `1 → 0`이 될 때만 끕니다.\n\n판정은 권한이 있는 실행 환경에서만 바꿉니다. 에디터 미리보기에서는 동작하지 않습니다.",
-      "result": "2025-09-14 커밋에 들어갔습니다. 노티파이 구간이 겹쳐도 마지막 구간이 끝날 때까지 판정이 유지됩니다. 디버그 로그 옵션을 켜면 켜짐과 건너뜀을 로그로 볼 수 있습니다.\n\n한계: 카운트 표를 노티파이 클래스의 정적(`static`) 맵으로 두었습니다. PIE를 다시 시작하거나 인스턴스가 여럿이면 값이 남을 수 있습니다. 무기 컴포넌트의 멤버로 옮기는 편이 안전합니다.",
+      "problem": "애니메이션 몽타주의 `AnimNotifyState`로 무기 콜라이더를 켜고 끄도록 설계 했는데,  콤보 전환처럼 두 노티파이 구간이 몇 프레임 겹치면 뒤 공격이 이미 판정을 켠 상태에서 앞 공격의 `NotifyEnd`가 콜라이더를 Off 시키는 것이 문제였습니다. 때문에 모션은 휘두르는데 타격이 들어가지 않게 되었습니다.",
+      "choice": "겹침을 몽타주 타이밍으로 피하지 않고 코드에서 흡수하게 하여 무기 컴포넌트마다 열린 구간 수를 세고서 `NotifyBegin`에서 카운트가 `0 → 1`이 될 때만 콜라이더를 켜고, `NotifyEnd`에서 `1 → 0`이 될 때만 끕니다.\n\n판정은 권한이 있는 실행 환경에서만 바꾸므로, \n\n에디터 미리보기에서는 동작하지 않습니다.",
+      "result": "노티파이 구간이 겹쳐도 마지막 구간이 끝날 때까지 판정이 유지되며,\n디버그 로그 옵션을 켜면 켜짐과 건너뜀을 로그로 볼 수 있습니다.\n\n한계가 있다면, 카운트 표를 노티파이 클래스의 정적(`static`) 맵으로 두었습니다. PIE를 다시 시작하거나 인스턴스가 여럿이면 값이 남을 수 있으므로, 무기 컴포넌트의 멤버로 옮기는 편이 안전합니다.",
       "clip": "/shots/joe-2025-11-16-065042-32si.webp",
       "code": "/* static */ void UCAnimNotifyState_PlayerAttack::EnableIfFirst(UCPlayerWeaponComponent* Comp, bool bDebug)\n{\n    if (!IsValid(Comp)) return;\n\n    const int32 After = IncRef(Comp);\n    if (After == 1)\n    {\n        Comp->EnableAttackBoxCollider();\n        if (bDebug)\n        {\n            UE_LOG(LogPF_PlayerAttackNotify, Log, TEXT(\"[Enable] %s (Ref=1)\"),\n                *GetNameSafe(Comp));\n        }\n    }\n    else if (bDebug)\n    {\n        UE_LOG(LogPF_PlayerAttackNotify, Verbose, TEXT(\"[Enable-Skip] %s (Ref=%d)\"),\n            *GetNameSafe(Comp), After);\n    }\n}\n\n/* static */ void UCAnimNotifyState_PlayerAttack::DisableIfNone(UCPlayerWeaponComponent* Comp, bool bDebug)\n{\n    if (!IsValid(Comp)) return;\n\n    const int32 After = DecRef(Comp);\n    if (After == 0)\n    {\n        Comp->DisableAttackBoxCollider();\n        if (bDebug)\n        {\n            UE_LOG(LogPF_PlayerAttackNotify, Log, TEXT(\"[Disable] %s (Ref=0)\"),\n                *GetNameSafe(Comp));\n        }\n    }\n    else if (bDebug)\n    {\n        UE_LOG(LogPF_PlayerAttackNotify, Verbose, TEXT(\"[Disable-Skip] %s (Ref=%d)\"),\n            *GetNameSafe(Comp), After);\n    }\n}",
       "codeLang": "cpp",
@@ -55,9 +55,9 @@
     },
     {
       "title": "가중치 추첨과 거리 조건의 충돌: 보스 패턴 실행 전 검증과 폴백",
-      "problem": "보스는 페이즈 `DataAsset`에 정의된 가중치, 쿨다운, 파워 조건으로 다음 패턴을 뽑습니다. 추첨 단계는 플레이어와의 거리를 보지 않습니다. 그래서 플레이어가 멀리 있는데 근접 내려찍기가 나가 허공을 치거나, 가까이 있는데 원거리 탄막이 나갈 수 있었습니다.",
-      "choice": "추첨(`CEnemyBossPhaseComponent`)은 확률과 자원 규칙만 맡깁니다. 실행 직전에 `UCBossPatternManager`가 거리 검증(`ValidatePatternDistance`)과 대체 패턴 선택(`GetFallbackPattern`)을 한 번 더 거칩니다.\n\n기본 공격과 내려찍기는 500 UU 이하, 탄막은 500 초과 2000 이하, 돌진은 500 초과에서만 통과합니다. 통과하지 못하면 지금 거리에 맞는 패턴으로 바꿉니다. 바꾼 패턴도 맞지 않으면 기본 공격으로 내립니다.",
-      "result": "2025-11-20 커밋에 들어갔습니다. 페이즈별 가중치는 그대로 두고 거리에 맞지 않는 패턴만 걸러집니다. 500과 2000은 C++ 헤더의 기본값입니다.\n\n한계: 패턴을 `FName` 이름 비교로 구분합니다. 패턴을 추가하면 이 함수도 같이 고쳐야 합니다.",
+      "problem": "보스의 추첨 단계는 플레이어와의 거리를 보지 않습니다. 대신 페이즈 `DataAsset`에 정의된 가중치, 쿨다운, 파워 조건으로 다음 패턴을 뽑기 때문에 그래서 플레이어가 멀리 있는데 근접 내려찍기가 나가 허공을 치거나, 가까이 있는데 원거리 스킬이 발동 되는 문제가 있었습니다.",
+      "choice": "추첨(`CEnemyBossPhaseComponent`)은 확률과 자원 규칙만 맡기고서 실행 직전에 `UCBossPatternManager`가 거리 검증(`ValidatePatternDistance`)과 대체 패턴 선택(`GetFallbackPattern`)을 한 번 더 거칩니다.\n\n기본 공격과 내려찍기는 500 UU 이하, 탄막은 500 초과 2000 이하, 돌진은 500 초과에서만 통과하므로 통과하지 못하면 지금 거리에 맞는 패턴으로 바꿉니다. 이후에 바꾼 패턴도 맞지 않으면 기본 공격으로 내리게 됩니다.",
+      "result": "페이즈별 가중치는 그대로 두고 거리에 맞지 않는 패턴만 걸러지며, 500과 2000은 C++ 헤더의 기본값입니다.\n\n기능 구현에 집중하느라 확장성을 충분히 고려하지 못했던 문제로 패턴을 FName 비교로 분기 처리하다 보니 신규 패턴 추가 시 기존 함수를 매번 수정해야 하는 구조적 한계가 발생하였습니다.\n\n초기 설계의 중요성을 체감하고 후속 프로젝트에서는 아키텍처 및 구조 설계를 중점적으로 학습해 적용하였으며, 해당 프로젝트의 기존 코드 유지 보수성 개선을 위한 리팩토링 진행 중입니다.",
       "clip": "/shots/joe-2026-12-22-160953-4xc8.webp",
       "code": "bool UCBossPatternManager::ValidatePatternDistance(FName PatternId, float Distance) const\n{\n    if (PatternId == FName(\"BasicAttack\") || PatternId == FName(\"Slam\"))\n    {\n        return Distance <= CloseRangeThreshold;\n    }\n    if (PatternId == FName(\"Barrage\"))\n    {\n        return Distance > CloseRangeThreshold && Distance <= MidRangeThreshold;\n    }\n    if (PatternId == FName(\"Rush\"))\n    {\n        return Distance > CloseRangeThreshold;\n    }\n    return true;\n}\n\nFName UCBossPatternManager::GetFallbackPattern(FName OriginalPattern, float Distance) const\n{\n    if (Distance <= CloseRangeThreshold)\n    {\n        return (OriginalPattern == FName(\"Slam\")) ? FName(\"Slam\") : FName(\"BasicAttack\");\n    }\n    if (Distance <= MidRangeThreshold)\n    {\n        return (OriginalPattern == FName(\"Rush\")) ? FName(\"Rush\") : FName(\"Barrage\");\n    }\n    return FName(\"Rush\");\n}",
       "codeLang": "cpp",
@@ -65,8 +65,8 @@
     },
     {
       "title": "리스폰 뒤 보스 돌진 피해가 들어가지 않던 문제",
-      "problem": "보스에게 죽고 리스폰한 뒤에는 보스 돌진에 닿아도 캐릭터를 그대로 통과하며 피해가 들어가지 않았습니다.",
-      "choice": "돌진 중 전방 스윕은 `SweepSingleByChannel(..., ECC_Pawn)`이었습니다. 스윕에 플레이어가 걸려도 로그만 남기고 피해 함수를 부르지 않는 분기도 있었습니다.\n\n스윕 채널을 `ECC_WorldDynamic`으로 바꾸고, 그 분기에서 `ProcessPlayerHit`를 부르게 했습니다. 흩어져 있던 피해 처리 코드도 `ProcessPlayerHit` 하나로 합쳤습니다(돌진 cpp +61줄, −82줄).",
+      "problem": "보스에게 죽고 리스폰한 뒤에는 보스 돌진에 닿아도 캐릭터를 그대로 통과하며 피해가 들어가지 않는 문제가 있었습니다. ",
+      "choice": "돌진 중 전방 스윕은 `SweepSingleByChannel(..., ECC_Pawn)`이었으며 스윕에 플레이어가 걸려도 로그만 남기고 피해 함수를 부르지 않는 분기도 있었습니다.\n\n스윕 채널을 `ECC_WorldDynamic`으로 바꾸고, 그 분기에서 `ProcessPlayerHit`를 부르게 하고서, 흩어져 있던 피해 처리 코드도 `ProcessPlayerHit` 하나로 합쳐 ",
       "result": "2025-11-22 커밋 이후 리스폰 뒤에도 돌진 피해가 들어갑니다. 피해 처리 분기는 하나로 줄었습니다.\n\n한계: 리스폰 뒤 Pawn 채널 스윕이 맞지 않던 정확한 원인은 커밋에 남기지 않았습니다. 이틀 뒤(2025-11-24)에는 리스타트 때 캐릭터 콜리전이 다시 설정되지 않는 버그를 따로 고쳤습니다.",
       "clip": "/shots/joe-2026-12-22-161137-5mmc.webp",
       "code": "void UCBossPattern_Rush::PerformCollisionTrace()\n{\n    if (!HasValidOwner()) return;\n\n    FHitResult Hit;\n\n    // [변경 1] 채널을 ECC_Pawn -> ECC_WorldDynamic으로 변경\n    // 이유: 리스폰 후 플레이어가 Pawn 채널은 Overlap하지만, WorldDynamic은 Block하므로 확실히 감지됨\n    bool bHit = GetWorld()->SweepSingleByChannel(\n        Hit,\n        OwnerBoss->GetActorLocation(),\n        OwnerBoss->GetActorLocation() + OwnerBoss->GetActorForwardVector() * CollisionTraceAhead,\n        FQuat::Identity,\n        ECC_WorldDynamic,  // <--- 여기를 변경\n        FCollisionShape::MakeSphere(CollisionRadius),\n        FCollisionQueryParams(SCENE_QUERY_STAT(RushTrace), false, OwnerBoss.Get())\n    );\n\n    if (bHit)\n    {\n        AActor* HitActor = Hit.GetActor();\n        // 플레이어(Character)이면서 AI가 아닌 경우만 처리\n        if (ACharacter* HitChar = Cast<ACharacter>(HitActor))\n        {\n            if (!Cast<AAIController>(HitChar->GetController()))\n            {\n                // [변경 2] 감지 시 데미지 함수 호출 (기존에는 로그만 있었음)\n                UE_LOG(LogTemp, Warning, TEXT(\"[Rush] Sweep Hit Player via WorldDynamic!\"));\n                ProcessPlayerHit(HitActor);\n            }\n        }\n    }\n}",
