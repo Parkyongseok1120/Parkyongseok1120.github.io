@@ -227,7 +227,7 @@ export const blogDoc = (slug) => ({
       { type: 'tags', key: 'tags', label: '카테고리', help: '눌러서 넣고 뺍니다. 블로그 목록의 카테고리 줄과 /blog/tags/… 페이지, 첫 화면 글 카드의 작은 글씨가 이 값으로 만들어집니다.' },
       area('summary', '요약', { rows: 2 }),
       file('cover', '대표 이미지 (선택)', { accept: 'image', help: '첫 화면 글 카드 위쪽에 가로 3 : 세로 4로 잘려 나옵니다. 비워 두면 글마다 다른 무작위 그라데이션 무늬가 들어갑니다.' }),
-      bool('draft', '초안(공개 사이트에 숨기기)', { help: '체크하면 로컬 미리보기에서만 보이고 배포 사이트에는 올라가지 않습니다.' }),
+      bool('draft', '비공개(사이트에 나오지 않음)', { help: '체크하면 로컬 미리보기에서만 보이고 배포 사이트에는 올라가지 않습니다.' }),
     ], { open: true }),
     section('본문', [
       md('body', 'Markdown 본문', { rows: 18 }),

@@ -102,8 +102,9 @@ export function tagPicker({ get, set, known, raw = true }) {
 /**
  * ctx = {
  *   doc, set(path, v), marked, mediaSrc(p), upload(file) → {sitePath, url, info}, pickMedia() → 경로|null,
- *   knownTags() → [[t, n]], save() → true | 오류 문구, rename(slug) → null | 오류 문구, canRename(), remove(),
- *   ask(content, buttons), tell(text), mdToolbar(ta), onClose({ preview }), canPreview()
+ *   knownTags() → [[t, n]], save() → true | 오류 문구(이 글만 저장한다), isDirty(), rename(slug) → null | 오류 문구, canRename(), remove(),
+ *   ask(content, buttons), tell(text), mdToolbar(ta), proseSize, canPreview(),
+ *   onClose({ preview, saved, deleted, discard })  discard: 아무것도 쓰지 않은 새 글이라 버린다
  * }
  */
 export function openWriter(ctx) {
@@ -117,6 +118,9 @@ export function openWriter(ctx) {
   let base = null;
   let draftTimer = 0;
   let closed = false;
+  let saving = false;
+  /** 지금 사이트에 공개돼 있는 글인가(저장된 상태 기준) */
+  const isLive = () => !doc.isNew && !doc.origData?.draft;
 
   // ── 틀 ──
   const status = h('span', { class: 'wr-auto', role: 'status' });
@@ -126,17 +130,28 @@ export function openWriter(ctx) {
     h('button', { type: 'button', dataset: { v: 'md' }, text: '마크다운' }));
   const previewBtn = h('button', { type: 'button', text: '사이트에서 보기', title: '글쓰기 화면을 닫고 왼쪽 미리보기로 봅니다(저장 전 내용도 그려집니다)' });
   const delBtn = h('button', { type: 'button', class: 'wr-del', text: '삭제', title: '이 글을 지웁니다. 지우기 전에 한 번 묻습니다.' });
-  const tempBtn = h('button', { type: 'button', text: '임시저장', title: '비공개(초안)로 사이트 파일에 저장합니다. 사이트에는 나오지 않습니다.' });
-  const doneBtn = h('button', { type: 'button', class: 'primary', text: '완료' });
+  const saveBtn = h('button', { type: 'button', onclick: () => quickSave() });
+  const doneBtn = h('button', { type: 'button', class: 'primary', text: '완료', title: '공개 여부, 발행일, 카테고리, 대표 이미지를 정하고 저장합니다.' });
+  const state = h('span', { class: 'wr-state' });
   const top = h('header', { class: 'wr-top' },
-    h('button', { type: 'button', class: 'wr-back', text: '← 나가기', title: '관리자 화면으로 돌아갑니다. 쓴 내용은 저장 대기로 남습니다.', onclick: () => close() }),
-    modeSeg, h('span', { class: 'grow' }), status, count, previewBtn, delBtn, tempBtn, doneBtn);
+    h('button', { type: 'button', class: 'wr-back', text: '← 나가기', title: '관리자 화면으로 돌아갑니다.', onclick: () => leave() }),
+    modeSeg, state, h('span', { class: 'grow' }), status, count, previewBtn, delBtn, saveBtn, doneBtn);
+  /** 글 상태와 저장 버튼. 공개 중인 글은 공개한 채로 저장하고, 나머지는 비공개로 임시저장한다. */
+  function paintState() {
+    const live = isLive();
+    const dirty = ctx.isDirty();
+    state.className = `wr-state ${live ? 'live' : ''}${dirty ? ' dirty' : ''}`;
+    state.textContent = `${doc.isNew && !doc.renamedFrom ? '새 글' : live ? '공개 중' : '비공개'}${dirty ? ', 저장 안 됨' : ''}`;
+    saveBtn.textContent = live ? '저장' : '임시저장';
+    saveBtn.title = live ? '공개한 채로 고친 내용을 저장합니다 (Ctrl+S)' : '비공개로 저장합니다. 사이트에는 나오지 않습니다 (Ctrl+S)';
+  }
 
   const tools = h('div', { class: 'wr-tools', role: 'toolbar', 'aria-label': '서식' });
   const title = h('textarea', { class: 'wr-title', rows: 1, placeholder: '제목을 입력하세요', spellcheck: false });
   const cats = h('div', { class: 'wr-cats' });
   const body = h('div', { class: 'wr-body wr-prose', contenteditable: 'true', spellcheck: false, 'aria-label': '본문', 'aria-multiline': 'true', role: 'textbox' });
-  const page = h('div', { class: 'wr-page' }, cats, title, h('div', { class: 'wr-rule' }), body);
+  const ctxBox = h('div', { class: 'wr-ctx', role: 'toolbar', 'aria-label': '고른 항목 도구', hidden: true });
+  const page = h('div', { class: 'wr-page' }, cats, title, h('div', { class: 'wr-rule' }), body, ctxBox);
   const mdTa = h('textarea', { class: 'wr-mdta', spellcheck: false, placeholder: 'Markdown 으로 씁니다.' });
   const mdView = h('div', { class: 'wr-mdview wr-prose' });
   const mdPane = h('div', { class: 'wr-md' },
@@ -146,8 +161,11 @@ export function openWriter(ctx) {
   const mdCats = h('div', { class: 'wr-cats' });
   const mdWrap = h('div', { class: 'wr-mdwrap' }, h('div', { class: 'wr-mdhead' }, mdCats, mdTitle), mdPane);
   const scroll = h('div', { class: 'wr-scroll' }, page);
+  const outline = h('nav', { class: 'wr-outline', 'aria-label': '목차', hidden: true });
+  const main = h('div', { class: 'wr-main' }, scroll, outline);
   const filePick = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/avif', multiple: true, hidden: true });
-  const root = h('div', { id: 'writer', class: 'wr', role: 'dialog', 'aria-label': '블로그 글쓰기' }, top, tools, scroll, mdWrap, filePick);
+  const root = h('div', { id: 'writer', class: 'wr', role: 'dialog', 'aria-label': '블로그 글쓰기' }, top, tools, main, mdWrap, filePick);
+  if (ctx.proseSize) root.style.setProperty('--w-size', `${ctx.proseSize}px`);
   document.body.append(root);
   document.body.classList.add('writing');
   // 한국어에는 브라우저 맞춤법 검사가 거의 모든 낱말에 밑줄을 긋는다
@@ -155,7 +173,7 @@ export function openWriter(ctx) {
   try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* ignore */ }
 
   // ── 값 ──
-  const set = (path, v) => { ctx.set(path, v); scheduleDraft(); };
+  const set = (path, v) => { ctx.set(path, v); paintState(); scheduleDraft(); };
   const growTitle = (ta) => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; };
 
   // ── 카테고리(제목 위) ──
@@ -185,6 +203,7 @@ export function openWriter(ctx) {
     body.replaceChildren(...tmp.childNodes);
     ensureTail();
     paintEmpty();
+    paintOutline();
     // 불러온 그대로의 변환 결과를 기억해 둔다. 손대지 않았으면(또는 되돌렸으면) 원문을 그대로 둔다.
     base = { src: String(md ?? ''), md: htmlToMd(body, { srcOf }).trimEnd() };
   }
@@ -204,6 +223,7 @@ export function openWriter(ctx) {
     if (base && md.trimEnd() === base.md) md = base.src;
     if (md.trimEnd() !== String(doc.data.body ?? '').trimEnd()) set('body', md);
     paintCount();
+    paintOutline();
   }
   const changed = () => { paintEmpty(); clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 300); };
   function paintCount() {
@@ -212,6 +232,26 @@ export function openWriter(ctx) {
     count.textContent = `글자 ${n.toLocaleString('ko-KR')}`;
     count.title = `공백 포함 ${text.replace(/\n/g, '').length.toLocaleString('ko-KR')}자`;
   }
+
+  // ── 목차(제목이 둘 이상일 때 왼쪽에) ──
+  let heads = [];
+  function paintOutline() {
+    heads = [...body.querySelectorAll('h2, h3, h4')].filter((x) => x.textContent.trim());
+    outline.hidden = heads.length < 2;
+    outline.replaceChildren(h('p', { text: '목차' }), ...heads.map((x) => h('button', {
+      type: 'button', class: `ol-${x.tagName.toLowerCase()}`, text: x.textContent.trim(), title: x.textContent.trim(),
+      onclick: () => { scroll.scrollTop += x.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 24; body.focus({ preventScroll: true }); placeCaret(x, true); },
+    })));
+    markOutline();
+  }
+  function markOutline() {
+    if (outline.hidden) return;
+    const line = scroll.getBoundingClientRect().top + 80;
+    let on = 0;
+    heads.forEach((x, i) => { if (x.getBoundingClientRect().top <= line) on = i; });
+    [...outline.querySelectorAll('button')].forEach((b, i) => b.classList.toggle('on', i === on));
+  }
+  scroll.addEventListener('scroll', () => { markOutline(); placeCtx(); }, { passive: true });
 
   // ── 선택 범위 ──
   const inBody = (n) => n && body.contains(n.nodeType === 1 ? n : n.parentNode);
@@ -262,14 +302,26 @@ export function openWriter(ctx) {
   const bBtn = tb(h('b', { text: 'B' }), '굵게 (Ctrl+B)', () => exec('bold'));
   const iBtn = tb(h('i', { text: 'I' }), '기울임 (Ctrl+I)', () => exec('italic'));
   const sBtn = tb(h('s', { text: 'S' }), '취소선', () => exec('strikeThrough'));
-  const ctxBox = h('span', { class: 'wr-ctx' });
   tools.append(
     blockSel, sep(), bBtn, iBtn, sBtn, tb('`코드`', '글 속 코드', inlineCode, 'mono'), sep(),
     tb('“ 인용', '인용', toggleQuote), tb('— 구분선', '구분선', () => exec('insertHorizontalRule')), sep(),
     tb('• 목록', '글머리 목록', () => toggleList('ul')), tb('1. 목록', '번호 목록', () => toggleList('ol')), sep(),
-    tb('링크', '링크 (Ctrl+K)', editLink), tb('사진', '사진 넣기 (붙여넣기·끌어놓기도 됩니다)', pickPhotos), tb('코드 블록', '코드 블록', insertCodeBlock), tb('표', '표 넣기', insertTable), sep(),
+    tb('링크', '링크 (Ctrl+K)', editLink), tb('사진', '사진 올려서 넣기 (붙여넣기, 끌어놓기도 됩니다)', pickPhotos), tb('올린 사진', '전에 올려 둔 사진에서 골라 넣기', fromLibrary), tb('코드 블록', '코드 블록', insertCodeBlock), tb('표', '표 넣기', insertTable), sep(),
     tb('↶', '실행 취소 (Ctrl+Z)', () => exec('undo')), tb('↷', '다시 실행 (Ctrl+Y)', () => exec('redo')),
-    ctxBox);
+    h('span', { class: 'grow' }), tb('단축키', '단축키와 바로 바뀌는 입력', showHelp));
+
+  function showHelp() {
+    keepSel();
+    const rows = (list) => list.map(([k, t]) => h('div', { class: 'wr-key' }, h('kbd', { text: k }), h('span', { text: t })));
+    ctx.ask(h('div', { class: 'wr-help' },
+      h('h3', { text: '단축키' }),
+      ...rows([['Ctrl+S', '저장 (비공개 글은 임시저장)'], ['Ctrl+B / Ctrl+I', '굵게 / 기울임'], ['Ctrl+K', '링크'], ['Ctrl+Alt+0~3', '본문 / 제목 1~3'], ['Ctrl+Z / Ctrl+Y', '실행 취소 / 다시 실행'], ['Ctrl+클릭', '링크 열기']]),
+      h('h3', { text: '줄 맨 앞에 치면 바로 바뀌는 입력' }),
+      ...rows([['## + 띄어쓰기', '제목 1 (###은 제목 2, ####는 제목 3)'], ['- + 띄어쓰기', '글머리 목록'], ['1. + 띄어쓰기', '번호 목록'], ['> + 띄어쓰기', '인용'], ['```cpp + Enter', '코드 블록 (언어는 생략 가능)'], ['--- + Enter', '구분선'], ['빈 줄에서 Enter', '인용, 목록, 코드 블록에서 나가기']]),
+      h('h3', { text: '그 밖에' }),
+      ...rows([['`코드`', '글 속 코드'], ['글자 고르고 주소 붙여넣기', '그 글자에 링크 걸기']])),
+    [['ok', '닫기', true]]).then(restoreSel);
+  }
 
   function setBlock(tag) {
     const cur = blockOf();
@@ -318,7 +370,35 @@ export function openWriter(ctx) {
       changed();
       return paintTools();
     }
-    exec('formatBlock', '<blockquote>');
+    // 고른 문단들을 인용 하나로 묶는다(브라우저 명령은 문단마다 따로 만들고, Enter 를 쳐도 빠져나올 수 없다)
+    restoreSel();
+    const s = getSelection();
+    if (!s.rangeCount) return;
+    const range = s.getRangeAt(0);
+    const picked = [...body.children].filter((x) => ['P', 'H2', 'H3', 'H4', 'UL', 'OL'].includes(x.tagName) && range.intersectsNode(x));
+    if (!picked.length) return;
+    const q = h('blockquote');
+    picked[0].before(q);
+    q.append(...picked);
+    if (!q.nextElementSibling) q.after(h('p', {}, h('br')));
+    placeCaret(q.lastElementChild, true);
+    changed();
+    paintTools();
+  }
+  /** 인용의 빈 줄에서 Enter 를 치면 인용 밖으로 나간다. 나갔으면 true. */
+  function leaveQuote() {
+    const p = closestIn('p');
+    const q = p?.parentElement;
+    if (q?.tagName !== 'BLOCKQUOTE' || p.textContent.replace(/\u200b/g, '').trim() || p.querySelector('img')) return false;
+    const rest = [];
+    for (let n = p.nextSibling; n; n = n.nextSibling) rest.push(n);
+    q.after(p);
+    if (rest.some((n) => n.textContent.trim())) p.after(h('blockquote', {}, ...rest)); else rest.forEach((n) => n.remove());
+    if (!q.textContent.trim() && !q.querySelector('img')) q.remove();
+    placeCaret(p);
+    changed();
+    paintTools();
+    return true;
   }
   function inlineCode() {
     const code = closestIn('code');
@@ -523,10 +603,23 @@ export function openWriter(ctx) {
       kids.push(h('span', { class: 'wr-ctxl', text: '표' }),
         tb('+ 행', '아래에 행 추가 (마지막 칸에서 Tab)', addRow), tb('+ 열', '오른쪽에 열 추가', addCol),
         tb('− 행', '이 행 지우기', delRow), tb('− 열', '이 열 지우기', delCol), tb('표 지우기', '표 전체 지우기', delTable, 'danger'));
-    } else {
-      kids.push(tb('라이브러리', '올려 둔 사진에서 골라 넣기', fromLibrary));
     }
     ctxBox.replaceChildren(...kids);
+    ctxFor = !kids.length ? null : selImg && body.contains(selImg) ? selImg : tag === 'pre' ? blk : blk.closest('table');
+    placeCtx();
+  }
+  /** 도구를 고른 사진, 코드, 표의 오른쪽 위에 띄운다. 긴 표나 코드에서는 화면 위쪽에 붙어 따라온다. */
+  let ctxFor = null;
+  function placeCtx() {
+    ctxBox.hidden = !ctxFor || !body.contains(ctxFor);
+    if (ctxBox.hidden) return;
+    const p = page.getBoundingClientRect();
+    const t = ctxFor.getBoundingClientRect();
+    const hgt = ctxBox.offsetHeight;
+    const seen = scroll.getBoundingClientRect().top - p.top + 8;
+    const y = Math.min(Math.max(t.top - p.top - hgt - 4, seen), t.bottom - p.top - hgt - 4);
+    ctxBox.style.top = `${Math.round(y)}px`;
+    ctxBox.style.right = `${Math.round(p.right - t.right)}px`;
   }
 
   // ── 기본모드: 입력 처리 ──
@@ -570,6 +663,65 @@ export function openWriter(ctx) {
     changed();
   }
 
+  /** 줄 맨 앞의 ##, -, 1., >, ```, --- 와 글 속의 `코드` 를 치는 대로 바꾼다. 바꿨으면 true. */
+  function autoFormat(key) {
+    const blk = blockOf();
+    const s = getSelection();
+    if (!s.rangeCount || !s.isCollapsed || !inBody(s.anchorNode)) return false;
+    if (key === '`') {
+      const n = s.anchorNode;
+      if (n.nodeType !== 3 || n.parentElement.closest('code, pre')) return false;
+      const m = /`([^`]+)$/.exec(n.data.slice(0, s.anchorOffset));
+      if (!m) return false;
+      const r = document.createRange();
+      r.setStart(n, m.index);
+      r.setEnd(n, s.anchorOffset);
+      s.removeAllRanges();
+      s.addRange(r);
+      exec('insertHTML', `<code>${esc(m[1])}</code>\u200b`);
+      return true;
+    }
+    if (blk?.tagName !== 'P' || blk.parentElement !== body) return false;
+    const r = s.getRangeAt(0).cloneRange();
+    r.setStart(blk, 0);
+    const head = r.toString();
+    if (key === ' ') {
+      const tag = { '#': 'h2', '##': 'h2', '###': 'h3', '####': 'h4', '-': 'ul', '*': 'ul', '1.': 'ol', '>': 'quote' }[head];
+      if (!tag) return false;
+      s.removeAllRanges();
+      s.addRange(r);
+      document.execCommand('delete');
+      if (tag === 'ul' || tag === 'ol') toggleList(tag);
+      else if (tag === 'quote') toggleQuote();
+      else exec('formatBlock', `<${tag}>`);
+      return true;
+    }
+    if (key === 'Enter' && head === blk.textContent) {
+      const code = /^```([\w+#-]*)$/.exec(head);
+      if (!code && head !== '---') return false;
+      let next = blk.nextElementSibling;
+      if (!next || next.tagName !== 'P') { next = h('p', {}, h('br')); blk.after(next); }
+      if (code) {
+        const lang = { 'c++': 'cpp', 'c#': 'csharp', cs: 'csharp', py: 'python', javascript: 'js', typescript: 'ts', sh: 'bash' }[code[1].toLowerCase()] ?? (code[1].toLowerCase() || 'cpp');
+        const inner = h('code', { class: `language-${lang}`, text: '\n' });
+        blk.replaceWith(h('pre', { 'data-lang': lang }, inner));
+        placeCaret(inner);
+      } else {
+        blk.replaceWith(h('hr'));
+        placeCaret(next);
+      }
+      changed();
+      paintTools();
+      return true;
+    }
+    return false;
+  }
+
+  // 띄어쓰기와 ` 는 입력 이벤트로 본다. 한글 입력기가 켜져 있으면 키 이벤트에 글자가 오지 않을 때가 있다.
+  body.addEventListener('beforeinput', (e) => {
+    if (e.inputType === 'insertText' && !e.isComposing && (e.data === ' ' || e.data === '`') && autoFormat(e.data)) e.preventDefault();
+  });
+
   body.addEventListener('keydown', (e) => {
     const mod = e.ctrlKey || e.metaKey;
     if (selImg && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); imgDelete(); return; }
@@ -578,6 +730,7 @@ export function openWriter(ctx) {
     if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); editLink(); return; }
     if (mod && e.key.toLowerCase() === 'u') { e.preventDefault(); return; }    // 밑줄은 Markdown 에 없다
     const blk = blockOf();
+    if (e.key === 'Enter' && !mod && !e.altKey && !e.shiftKey && !e.isComposing && (autoFormat('Enter') || leaveQuote())) { e.preventDefault(); return; }
     if (blk?.tagName === 'PRE') {
       if (e.key === 'Enter' && !mod) {
         e.preventDefault();
@@ -631,6 +784,8 @@ export function openWriter(ctx) {
     const html = cd.getData('text/html');
     const text = cd.getData('text/plain');
     e.preventDefault();
+    // 글자를 고른 채 주소를 붙여넣으면 그 글자에 링크를 건다
+    if (!inPre && !getSelection().isCollapsed && /^https?:\/\/\S+$/i.test(text.trim())) { exec('createLink', text.trim()); return; }
     if (inPre || !html) {
       if (inPre) insertRaw(text.replace(/\r\n/g, '\n'));
       else exec('insertText', text);
@@ -701,7 +856,7 @@ export function openWriter(ctx) {
     modeSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === m)));
     root.classList.toggle('md', m === 'md');
     if (m === 'md') { mdTa.value = doc.data.body ?? ''; paintMdView(); growTitle(mdTitle); }
-    else growTitle(title);
+    else { growTitle(title); markOutline(); }
     paintCount();
     paintTools();
   }
@@ -714,8 +869,8 @@ export function openWriter(ctx) {
       try {
         const d = doc.data;
         localStorage.setItem(draftKey(doc.id), JSON.stringify({ title: d.title, body: d.body, tags: d.tags, summary: d.summary, date: d.date, cover: d.cover, draft: d.draft, at: Date.now() }));
-        status.textContent = `자동 보관 ${hhmm(Date.now())}`;
-        status.title = '이 브라우저에만 보관했습니다. 사이트 파일에 저장하려면 임시저장이나 완료를 누르세요.';
+        flashStatus(`자동 보관 ${hhmm(Date.now())}`);
+        status.title = '이 브라우저에만 보관했습니다. 파일에 저장하려면 Ctrl+S를 누르세요.';
       } catch { status.textContent = ''; }
     }, 1200);
   }
@@ -723,9 +878,10 @@ export function openWriter(ctx) {
   // ── 발행 설정 ──
   async function publishPanel() {
     syncNow();
+    if (!needTitle()) return;
     const d = doc.data;
-    // 임시저장으로 비공개가 된 글은 완료를 누르면 공개 발행을 먼저 고른다
-    const asPub = !d.draft || !!doc.tempSaved;
+    // 새 글과 방금 임시저장한 글은 완료를 누르면 공개 발행을 먼저 고른다
+    const asPub = !d.draft || doc.isNew || !!doc.tempSaved;
     const pub = h('input', { type: 'radio', name: 'wrpub', value: 'pub', checked: asPub });
     const priv = h('input', { type: 'radio', name: 'wrpub', value: 'draft', checked: !asPub });
     const date = h('input', { type: 'date', value: d.date ?? '' });
@@ -754,7 +910,7 @@ export function openWriter(ctx) {
     const row = (label, ...kids) => h('div', { class: 'wr-prow' }, h('span', { class: 'wr-pl', text: label }), h('div', { class: 'wr-pv' }, ...kids));
     const form = h('div', { class: 'wr-pub' },
       h('h3', { text: '발행' }),
-      row('공개', h('label', { class: 'wr-radio' }, pub, h('span', { text: '공개' })), h('label', { class: 'wr-radio' }, priv, h('span', { text: '비공개 (초안 — 사이트에 안 나옴)' }))),
+      row('공개', h('label', { class: 'wr-radio' }, pub, h('span', { text: '공개' })), h('label', { class: 'wr-radio' }, priv, h('span', { text: '비공개 (사이트에 안 나옴)' }))),
       row('발행일', date),
       row('카테고리', picker),
       row('요약', summary),
@@ -762,7 +918,8 @@ export function openWriter(ctx) {
       row('주소', h('div', { class: 'wr-slug' }, h('span', { text: '/blog/' }), slug, h('span', { text: '/' })),
         h('small', { text: ctx.canRename() ? '영문 소문자, 숫자, - 만 씁니다. 공개한 뒤에는 바꿀 수 없습니다.' : '이미 공개한 글의 주소는 바꾸지 않습니다.' })),
       msg);
-    const label = () => (pub.checked ? '공개 발행' : '비공개 저장');
+    if (isLive()) form.querySelector('h3').textContent = '글 설정';
+    const label = () => (!pub.checked ? '비공개로 저장' : isLive() ? '저장' : '공개 발행');
     const relabel = () => { const b = document.querySelector('#dlg .dacts .primary'); if (b) b.textContent = label(); };
     pub.addEventListener('change', relabel);
     priv.addEventListener('change', relabel);
@@ -774,7 +931,7 @@ export function openWriter(ctx) {
         if (err) { msg.textContent = err; continue; }
       }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) { msg.textContent = '발행일을 골라 주세요.'; continue; }
-      if (!String(doc.data.title ?? '').trim()) { msg.textContent = '제목을 적어 주세요.'; continue; }
+      if (pub.checked && !String(doc.data.body ?? '').trim()) { msg.textContent = '본문이 비어 있어 공개할 수 없습니다.'; continue; }
       ctx.set('date', date.value);
       ctx.set('summary', summary.value.trim());
       ctx.set('cover', cover);
@@ -792,52 +949,80 @@ export function openWriter(ctx) {
   }
   doneBtn.addEventListener('click', publishPanel);
 
-  // ── 임시저장: 비공개(초안)로 사이트 파일에 저장하고 글쓰기 화면에 남는다 ──
-  async function saveTemp() {
+  /** 제목이 비어 있으면 제목 칸으로 보내고 false */
+  function needTitle() {
+    if (String(doc.data.title ?? '').trim()) return true;
+    flashStatus('제목을 적어 주세요.', true);
+    (mode === 'rich' ? title : mdTitle).focus();
+    return false;
+  }
+  function flashStatus(text, bad = false) {
+    status.textContent = text;
+    status.title = '';
+    status.classList.toggle('bad', bad);
+  }
+
+  // ── 바로 저장(Ctrl+S): 공개 중인 글은 공개한 채로, 나머지는 비공개로 저장하고 글쓰기 화면에 남는다 ──
+  async function quickSave() {
+    if (closed || saving || document.querySelector('dialog[open]')) return false;
     syncNow();
-    if (!doc.isNew && !doc.origData?.draft) {
-      const r = await ctx.ask(h('div', { class: 'dform' },
-        h('h3', { text: '공개 중인 글입니다' }),
-        h('p', { text: '임시저장하면 비공개(초안)로 바뀌어 사이트에서 내려갑니다. 공개한 채로 고친 내용을 올리려면 완료를 누르세요.' })),
-      [['go', '비공개로 저장', true], ['cancel', '취소']]);
-      if (r !== 'go') return;
-    }
+    if (isBlank()) { flashStatus('아직 쓴 내용이 없습니다.'); return false; }
+    if (!ctx.isDirty()) { flashStatus('바뀐 내용이 없습니다.'); return true; }
+    if (!needTitle()) return false;
+    const live = isLive();
     const before = doc.data.draft;
-    ctx.set('draft', true);
+    if (!live) ctx.set('draft', true);
+    saving = true;
     clearTimeout(draftTimer); // 파일에 저장하므로 브라우저 자동 보관은 건너뛴다
-    tempBtn.disabled = doneBtn.disabled = true;
+    saveBtn.disabled = doneBtn.disabled = true;
+    flashStatus('저장하는 중…');
     const res = await ctx.save();
-    tempBtn.disabled = doneBtn.disabled = false;
+    saving = false;
+    saveBtn.disabled = doneBtn.disabled = false;
     if (res !== true) {
       ctx.set('draft', before);
+      paintState();
+      flashStatus('저장하지 못했습니다.', true);
       ctx.tell(`저장하지 못했습니다: ${res}`);
-      return;
+      return false;
     }
-    doc.tempSaved = true;
-    dropDraft(doc.id);
-    status.textContent = `임시저장 ${hhmm(Date.now())}`;
-    status.title = '비공개(초안)로 저장했습니다. 사이트에 올리려면 완료에서 공개 발행을 누르세요.';
+    if (!live) doc.tempSaved = true;
+    // 저장하는 동안 더 쓴 내용이 있으면 자동 보관본을 남겨 둔다
+    if (ctx.isDirty()) scheduleDraft(); else dropDraft(doc.id);
+    flashStatus(`${live ? '저장' : '임시저장'} ${hhmm(Date.now())}`);
     previewBtn.disabled = !ctx.canPreview();
+    paintState();
+    return true;
   }
-  tempBtn.addEventListener('click', saveTemp);
+  const isBlank = () => doc.isNew && !doc.renamedFrom && ![doc.data.title, doc.data.body, doc.data.summary, doc.data.cover].some((v) => String(v ?? '').trim());
+
+  // ── 나가기 ──
+  async function leave() {
+    if (saving) return;
+    syncNow();
+    if (isBlank()) return close({ discard: true });
+    if (!ctx.isDirty()) return close();
+    const r = await ctx.ask(h('div', { class: 'dform' },
+      h('h3', { text: '저장하지 않은 내용이 있습니다' }),
+      h('p', { text: isLive() ? '저장하면 공개 중인 글이 바뀝니다.' : '저장하면 비공개로 보관됩니다. 사이트에는 나오지 않습니다.' }),
+      h('p', { text: '저장하지 않고 나가면 관리자 화면의 저장 대기 목록에 남습니다.' })),
+    [['save', isLive() ? '저장하고 나가기' : '임시저장하고 나가기', true], ['keep', '저장하지 않고 나가기'], ['cancel', '계속 쓰기']]);
+    if (r === 'keep') close();
+    else if (r === 'save' && await quickSave()) close({ saved: true });
+  }
   delBtn.addEventListener('click', () => ctx.remove());
   previewBtn.addEventListener('click', () => {
-    if (!ctx.canPreview()) return ctx.tell('저장하기 전의 새 글은 사이트 미리보기가 없습니다. 마크다운 모드의 오른쪽 미리보기를 보거나, 비공개로 한 번 저장한 뒤 보세요.');
+    if (!ctx.canPreview()) return ctx.tell('저장하기 전의 새 글은 사이트 미리보기가 없습니다. 마크다운 모드의 오른쪽 미리보기를 보거나, 임시저장을 한 번 한 뒤 보세요.');
     close({ preview: true });
   });
 
-  function onKey(e) {
-    if (e.key === 'Escape' && !document.querySelector('dialog[open]') && document.activeElement !== body) close();
-  }
-  document.addEventListener('keydown', onKey);
-
   function close(opts = {}) {
     if (closed) return;
-    if (!opts.deleted) syncNow();
+    if (!opts.deleted && !opts.discard) syncNow();
     closed = true;
     clearTimeout(draftTimer);
     document.removeEventListener('selectionchange', onSelChange);
-    document.removeEventListener('keydown', onKey);
+    removeEventListener('resize', placeCtx);
     document.body.classList.remove('writing');
     root.remove();
     ctx.onClose(opts);
@@ -856,6 +1041,8 @@ export function openWriter(ctx) {
   });
   previewBtn.disabled = !ctx.canPreview();
   paintCount();
+  paintState();
+  addEventListener('resize', placeCtx);
 
   // 이 브라우저에 더 최근에 쓴 임시 저장본이 있으면 이어 쓸지 묻는다
   const st = readDraft(doc.id);
@@ -872,8 +1059,9 @@ export function openWriter(ctx) {
         paintAllCats();
         if (mode === 'rich') render(doc.data.body); else { mdTa.value = doc.data.body ?? ''; paintMdView(); }
         paintCount();
+        paintState();
       } else if (r === 'drop') dropDraft(doc.id);
     });
   }
-  return { close, flush: syncNow, notify: (t) => { status.textContent = t; } };
+  return { close, quickSave };
 }
