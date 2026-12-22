@@ -4,7 +4,8 @@ const POS = {
   basis: [0, 4], inverse: [0, 5], affine: [0, 6], cplx: [2, 3], eangle: [2, 6], quat: [2, 7], view: [1, 7], proj: [1, 8],
   diff: [3, 1], int: [3, 2], motion: [3, 3], rot: [3, 7], mesh: [3, 8],
 };
-const NW = 178, NH = 50, CW = 216, RH = 88, PAD = 14;
+// 상자 폭 NW 는 가장 긴 이름(17장)의 양옆에 여백 TX 가 똑같이 남는 크기다
+const NW = 190, NH = 50, CW = 224, RH = 88, PAD = 14, TX = 14;
 
 export function drawMap(svg, { CH, GROUPS, EDGES, byId, sel, state, pick, open }) {
   const list = CH.filter((c) => POS[c.id]), group = Object.fromEntries(GROUPS.flatMap(([g, l]) => l.map((c) => [c.id, g])));
@@ -30,7 +31,7 @@ export function drawMap(svg, { CH, GROUPS, EDGES, byId, sel, state, pick, open }
     + es.map(([k, d]) => `<path class="me ${k}" d="${d}" marker-end="url(#ah${k})"/>`).join('')
     + list.map((c) => {
       const [x, y] = ctr(c.id), s = state(c), k = c.id === sel ? 'on' : sel && !near.has(c.id) ? 'dim' : '';
-      return `<g class="mn ${k}" data-id="${c.id}" tabindex="0" role="button" aria-label="${c.n}장 ${c.title}${s ? ', ' + s : ''}" transform="translate(${x - NW / 2},${y - NH / 2})"><rect width="${NW}" height="${NH}"/><text x="12" y="19" class="g">${group[c.id]}</text><text x="12" y="39" class="t">${c.n}장 ${c.short}</text>${s ? `<text x="${NW - 10}" y="19" class="g" text-anchor="end">${s}</text>` : ''}</g>`;
+      return `<g class="mn ${k}" data-id="${c.id}" tabindex="0" role="button" aria-label="${c.n}장 ${c.title}${s ? ', ' + s : ''}" transform="translate(${x - NW / 2},${y - NH / 2})"><rect width="${NW}" height="${NH}"/><text x="${TX}" y="19" class="g">${group[c.id]}</text><text x="${TX}" y="39" class="t">${c.n}장 ${c.short}</text>${s ? `<text x="${NW - TX}" y="19" class="g" text-anchor="end">${s}</text>` : ''}</g>`;
     }).join('');
   svg.querySelectorAll('.mn').forEach((g) => {
     const id = g.dataset.id;
