@@ -112,6 +112,19 @@ main { container-type: inline-size; --gutter: max(var(--pad), calc((100cqi - var
     radial-gradient(48% 42% at 24% 82%, hsla(164, 62%, 22%, .38), transparent 66%),
     var(--dark2);
 }
+/* 메인의 AI 칸: 분홍에서 빨강 */
+.sec[data-tone="dark2"]#ai {
+  --bg: #1a060c;
+  --glass-rim-a: rgba(255, 176, 212, .62);
+  --glass-rim-b: rgba(255, 150, 140, .54);
+  --glass-glow: rgba(255, 120, 160, .2);
+  background:
+    radial-gradient(108% 80% at 14% 12%, hsla(332, 80%, 45%, .9), transparent 58%),
+    radial-gradient(88% 80% at 88% 88%, hsla(2, 82%, 42%, .88), transparent 60%),
+    radial-gradient(66% 56% at 54% 42%, hsla(346, 72%, 32%, .55), transparent 64%),
+    radial-gradient(48% 42% at 24% 82%, hsla(340, 70%, 28%, .4), transparent 66%),
+    #1a060c;
+}
 .sec[data-tone="black"] { --bg: #000; --fg: #fff; --sub: var(--grey); --line: rgba(255,255,255,.24); --card: #141414; }
 
 .shead {
