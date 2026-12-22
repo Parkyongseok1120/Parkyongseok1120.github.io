@@ -77,6 +77,26 @@
       "code": "",
       "codeLang": "",
       "link": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio/blob/6d827e069f3836e629213f034aa8d43cb5123bfa/docs/Harness_Second_Round_Completion_20261024.md"
+    },
+    {
+      "title": "BM25 후보를 심볼, 제목, 경로 일치로 다시 정렬하는 코드 검색",
+      "problem": "BM25는 검색어가 얼마나 자주 나오는지를 주로 보기 때문에, 엔진과 프로젝트 소스를 그대로 검색하면 찾던 클래스나 함수의 선언보다 그 이름을 여러 번 언급한 코드가 앞에 나올 수 있습니다. 모델은 기본으로 앞에서부터 6개만 받아 보기 때문에 어떤 자료를 앞에 놓느냐가 답의 근거를 정하고 있었습니다.",
+      "choice": "소스와 지침은 공백 기준 900토큰(심볼은 300토큰)씩 앞뒤가 겹치게 잘라 SQLite FTS5에 넣어 두고, BM25로 요청한 개수의 20배 이상을 후보로 뽑은 다음 심볼 이름이 검색어와 같은지, 제목과 경로에 검색어가 있는지를 점수에 더해 다시 정렬합니다. 작업 종류를 함께 넘기면 모듈 오류에는 Build.cs와 dependency를 보태는 식으로 그 작업에서 자주 나오는 단어까지 넣어 찾습니다.\n\n처음 버전에는 fastembed로 만든 임베딩(all-MiniLM-L6-v2)의 코사인 유사도를 결과에 합치는 기능도 선택 사항으로 넣었는데, 2026-08-22에 검색 서버를 다시 짜면서 임베딩은 연결하지 않았고 지금의 하이브리드 옵션은 BM25 결과에 이름이 비슷한 심볼을 합치는 방식으로 동작합니다.",
+      "result": "현재 검색은 외부 패키지 없이 Python 표준 라이브러리와 SQLite만으로 돌아가서 검색용 모델을 따로 내려받지 않아도 됩니다.\n\n질문마다 나와야 할 자료를 적어 둔 검색 평가 사례도 58개 만들었는데, 재정렬이나 임베딩을 켰을 때와 껐을 때의 정확도를 나란히 잰 기록은 남기지 않아서 각 방식의 효과를 수치로 비교하지는 못했습니다.",
+      "clip": "/shots/flow-agent-rank.svg",
+      "code": "def _rank_rows(rows: list[dict[str, Any]], query: str, mode: str) -> list[dict[str, Any]]:\n    query_fold = query.casefold()\n    terms = {term.casefold() for term in tokenize(query)}\n    ranked: list[dict[str, Any]] = []\n    for row in rows:\n        item = dict(row)\n        rank = float(item.get(\"score\") or 0.0)\n        symbol = str(item.get(\"symbol_name\") or \"\").casefold()\n        title = str(item.get(\"title\") or \"\").casefold()\n        locator = str(item.get(\"locator\") or \"\").casefold()\n        if symbol == query_fold:\n            rank -= 100.0\n        elif symbol and (symbol in query_fold or query_fold in symbol):\n            rank -= 30.0\n        rank -= 4.0 * sum(term in title for term in terms)\n        rank -= 2.0 * sum(term in locator for term in terms)\n        item[\"rank_score\"] = rank\n        item[\"resolved_mode\"] = mode\n        ranked.append(item)\n    ranked.sort(key=lambda row: (float(row.get(\"rank_score\") or 0.0), str(row.get(\"chunk_id\") or \"\")))\n    return apply_retrieval_layer_bonus(ranked, mode)",
+      "codeLang": "python",
+      "link": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio/blob/6d827e069f3836e629213f034aa8d43cb5123bfa/scripts/direct_rag_lexical.py#L32-L52"
+    },
+    {
+      "title": "실제 빌드로 채점한 컴파일 오류 36개 평가",
+      "problem": "재시도 끝에 결국 빌드가 통과한 비율만 보면 첫 수정에서 자주 틀리는 문제가 가려졌고, 저장소에 남은 가장 이른 측정에서는 사례 5개 중 3개만 통과했습니다.",
+      "choice": "실제 프로젝트에서 자주 나오는 실패를 본떠 모듈 의존성 누락, UHT 리플렉션 오류, 블루프린트 이벤트 시그니처 불일치와 여러 파일을 함께 고치는 사례 12개까지 모두 36개를 만들고, 에이전트가 고친 코드를 UE 5.8에서 UBT로 직접 빌드해 채점했습니다. 첫 시도 통과와 재시도까지 포함한 통과를 나눠 세고, 엉뚱한 파일을 고치거나 내용이 바뀌지 않은 수정이 나온 사례도 함께 기록했습니다.\n\n모델을 돌리기 전에는 정답 코드만 넣고 36개가 모두 빌드되는지 먼저 확인해서, 사례나 빌드 환경이 잘못되어 생긴 실패와 에이전트의 실패를 구분했습니다.",
+      "result": "Qwen 3.6 27B 계열 모델로 잰 첫 시도 통과는 2026-07-06 **29개**에서 2026-07-09 **36개**로 늘었습니다. 재시도를 포함한 통과는 07-06에 36개였다가 07-08에 26개까지 떨어졌는데, 원인을 하나씩 고치면서 33개와 34개를 거쳐 다시 36개가 됐습니다.\n\n마지막 측정에서 모델이 수정을 시도한 횟수는 36개를 합쳐 14번이고 나머지 22개는 모델을 부르기 전에 정적 자동 수정 같은 앞 단계에서 빌드를 통과했는데, 그 규칙을 같은 36개의 실패를 보면서 추가했기 때문에 모델 자체의 성능이나 처음 보는 오류에서의 통과율을 나타내는 수치는 아닙니다. 이 평가와 자동 수정 단계는 2026-08-22에 모델이 도구를 직접 고르는 구조로 다시 짜면서 기본 실행 경로에서 뺐습니다.",
+      "clip": "/shots/flow-agent-eval.svg",
+      "code": "",
+      "codeLang": "",
+      "link": "https://github.com/Parkyongseok1120/UE5_Local_LLM_Agent_lmstudio/blob/f7e9de280ea88fad98a2d55f1482b6577bd0e7d6/README.md?plain=1#L110-L168"
     }
   ],
   "verify": "- Python 테스트 156개를 포함해 총 354개의 테스트 파일을 구성해 Windows, Ubuntu, macOS 세 환경의 CI에서 모두 돌아가도록 설정했습니다.\n- 실제 프로젝트 검증으로는 2~4인 오목 멀티 게임 제작에 이 도구를 사용해, 컴파일 성공 여부와 별개로 오목 쪽 Automation 테스트(2~4인 턴 순환, 아이템 사용 조건, 실패 시 상태 유지)를 돌려 게임 규칙 통과까지 따로 확인했습니다.\n- 기록이 남아 있는 실사용 사례(2026-11-01 기존 대화 기록 집계, 52라운드 분량의 읽기 전용 작업)에서는 도구를 90번 호출하고 대화 압축이 6번 일어나는 동안 도구 호출 누락이나 컨텍스트 초과 없이 동작했습니다.\n- 한편 도구 사용 지침을 자동으로 주입하는 방식은 13개 사례 평가에서 통과 기준을 넘지 못했고, 실제 로컬 모델로 긴 작업을 처음부터 다시 돌려 수정 전후를 직접 비교하는 검증까지는 진행하지 못했습니다.",
