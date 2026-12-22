@@ -48,7 +48,7 @@
     },
     {
       "title": "튜토리얼, 환경 설정, Steam 데모 빌드",
-      "desc": "0~3일차에 걸친 튜토리얼 시퀀스와 키 바인딩·그래픽·오디오 환경 설정 화면을 구성하고, Steam 데모 배포를 위한 패키징용 빌드 스크립트까지 함께 작성했습니다.",
+      "desc": "0~3일차에 걸친 튜토리얼 시퀀스와 키 바인딩, 그래픽, 오디오 환경 설정 화면을 구성하고, Steam 데모 배포를 위한 패키징용 빌드 스크립트까지 함께 작성했습니다.",
       "image": "/shots/luna-options.webp"
     },
     {
@@ -92,7 +92,7 @@
       "title": "게임플레이 난수를 건드리지 않는 CSV 태그 기반 대사 연출 파이프라인",
       "problem": "스토리 게임 특성상 대사가 전부 CSV로 관리되고 있다 보니, 글자 떨림이나 물결, 팝업 같은 감정 연출도 기획자가 CSV 안에서 바로 태그로 적고 에디터에서 곧바로 눈으로 확인해 볼 수 있는 흐름이 필요했습니다.",
       "choice": "대사 문자열 안에 `<fx=reproach>…</fx>` 형태로 프리셋 태그를 넣으면 로드 시 컴파일러가 글자별 스타일 배열(떨림, 물결, 팝업, 색, 크기, 타이핑 간격)로 미리 풀어 두도록 설계했습니다. 런타임 애니메이터(`DialogueTextAnimator`)는 매 프레임 문자열을 파싱하지 않고 캐싱해 둔 TextMeshPro 원본 정점에서 오프셋만 다시 계산합니다.\n\n특히 글자 떨림 효과에 `UnityEngine.Random`을 쓰지 않고, 글자 인덱스에 황금각 근사 상수(`2.39996f`)를 곱한 결정론적 사인 위상으로 글자별 위상을 흩어 놓았습니다. 이렇게 하면 UI 연출이 게임플레이 쪽 전역 난수 상태를 소비하지 않고, 프레임 레이트가 달라져도 떨림 밀도가 일정하게 유지됩니다.",
-      "result": "감정별 프리셋 12종(기본값 기준 떨림 진폭 0.7·18Hz, 물결 진폭 2·2Hz)과 기획자용 가이드 문서, 에디터 미리보기 창을 한 세트로 만들어 전달했습니다. 개발 도중 브랜치 병합 과정에서 `develop` 브랜치에서 해당 코드가 빠지는 일이 있어 두 차례(2026-10-18, 2026-11-06) 다시 복구해 반영했습니다.",
+      "result": "감정별 프리셋 12종(기본값 기준 떨림 진폭 0.7에 18Hz, 물결 진폭 2에 2Hz)과 기획자용 가이드 문서, 에디터 미리보기 창을 한 세트로 만들어 전달했습니다. 개발 도중 브랜치 병합 과정에서 `develop` 브랜치에서 해당 코드가 빠지는 일이 있어 두 차례(2026-10-18, 2026-11-06) 다시 복구해 반영했습니다.",
       "clip": "/shots/flow-luna-dialogue.svg",
       "code": "for (int i = 0; i < count; i++)\n{\n    TMP_CharacterInfo ch = info.characterInfo[i];\n    if (!ch.isVisible || ch.elementType == TMP_TextElementType.Sprite) continue;\n    int material = ch.materialReferenceIndex, vertex = ch.vertexIndex;\n    if (material < 0 || material >= original.Length || vertex < 0 ||\n        vertex + 3 >= original[material].Length) continue;\n    var style = line.Characters[i];\n    if (!style.Shake && !style.Wave && !style.Pop) continue;\n    Vector3[] target = info.meshInfo[material].vertices;\n    if (target == null || vertex + 3 >= target.Length) continue;\n    Vector3[] source = original[material];\n    Vector3 center = (source[vertex] + source[vertex + 2]) * 0.5f;\n    float scale = 1f;\n    if (style.Pop && revealedAt[i] >= 0f)\n    {\n        float age = now - revealedAt[i];\n        if (age >= 0f && age < style.PopDuration)\n        {\n            float t = age / style.PopDuration;\n            float shape = t < 0.35f ? t / 0.35f : (1f - t) / 0.65f;\n            scale += (style.PopPeak - 1f) * shape;\n        }\n    }\n    Vector3 offset = Vector3.zero;\n    if (style.Wave)\n        offset.y += style.WaveAmp * Mathf.Sin((now * style.WaveHz * Mathf.PI * 2f) + i * style.WavePhase);\n    if (style.Shake)\n    {\n        // Deterministic per glyph. Never consumes UnityEngine.Random's gameplay state.\n        float phase = now * style.ShakeHz * Mathf.PI * 2f + i * 2.39996f;\n        offset.x += style.ShakeAmp * Mathf.Sin(phase);\n        offset.y += style.ShakeAmp * Mathf.Sin(phase * 1.73f);\n    }\n    for (int corner = 0; corner < 4; corner++)\n        target[vertex + corner] = center + (source[vertex + corner] - center) * scale + offset;\n}",
       "codeLang": "csharp",
@@ -102,7 +102,7 @@
       "title": "재료마다 질감이 다른 도트 스타일 액체 렌더링",
       "problem": "따르기 미니게임의 액체 물리는 다른 팀원이 먼저 만들어 둔 상태였는데, 초기에는 가까운 입자를 한 덩어리로 이어 단색으로만 칠하다 보니 맥주와 진이 색깔만 다른 물처럼 보였습니다. 그렇다고 액체만 매끈하고 사실적으로 그리면 주변의 도트 그래픽과 어울리지 않고 따로 노는 문제가 있었습니다.",
       "choice": "입자의 움직임 계산은 기존처럼 CPU에 그대로 두고 화면에 그리는 부분만 GPU로 옮겼습니다. `SphLiquidRenderer`가 입자의 위치와 속도, 충격을 넘기면 `LiquidBlobSplat`이 이를 텍스처 한 장에 모으고, 마지막에 `LiquidComposite`가 외곽 윤곽과 수면을 구해 픽셀 격자와 단계별 명암으로 도트 톤에 맞게 합성하는 구조입니다.\n\n여기에 재료마다 고유한 질감 차이도 함께 넣어, 맥주는 탄산이 올라오면서 세게 따를수록 거품이 두껍게 쌓이도록 했고 과즙은 탁하게, 진은 탄산 없이 맑게 비치도록 구분했습니다.",
-      "result": "구조를 옮기면서 입자마다 CPU에서 만들어 보내던 데이터도 기존 정점·UV 기준 80바이트에서 32바이트로 줄어들었습니다(전송 데이터 크기를 비교한 수치이고 실제 프레임이 얼마나 빨라졌는지를 직접 계측한 값은 아닙니다).",
+      "result": "구조를 옮기면서 입자마다 CPU에서 만들어 보내던 데이터도 기존 정점 및 UV 기준 80바이트에서 32바이트로 줄어들었습니다(전송 데이터 크기를 비교한 수치이고 실제 프레임이 얼마나 빨라졌는지를 직접 계측한 값은 아닙니다).",
       "clip": "/shots/flow-luna-liquid.svg",
       "code": "float2 e = max(_FieldTex_TexelSize.xy,1 / _PixelGrid.xy);\nfloat2 gradient = float2(\n    occupancy(tex2D(_FieldTex,screen+float2(e.x,0)).r) - occupancy(tex2D(_FieldTex,screen-float2(e.x,0)).r),\n    occupancy(tex2D(_FieldTex,screen+float2(0,e.y)).r) - occupancy(tex2D(_FieldTex,screen-float2(0,e.y)).r));\nfloat3 normal = normalize(float3(-gradient * 1.6 + float2((local.x-0.5)*0.45*connected, cap*0.7), 1));\nfloat light = saturate(dot(normal,normalize(float3(-0.45,0.65,0.8))));\nfloat shade = floor((0.74 + light * 0.30) * _PixelGrid.z) / _PixelGrid.z;\n// 투과율을 깊이만큼 거듭제곱한다. 두꺼운 곳은 어두워지면서 색도 진해진다(맥주의 호박색).\nfloat3 color = pow(max(_Color.rgb,0.0001), 1 + _Optics.x * thickness * 0.9) * shade;",
       "codeLang": "hlsl",
@@ -141,7 +141,7 @@
   ],
   "verify": "- 불 셰이더의 음수 UV 방어부터 카메라 흔들림 파형, 일차 전환 화면의 글자가 폰트 안에 빠짐없이 들어 있는지까지 에디터 테스트로 자동 검사하도록 묶어 두었습니다.\n- 맥주 따르기 유체 시뮬레이션은 스텝당 이웃 탐색을 1회로 줄이면서 확인용 벤치마크 테스트를 함께 넣었고, 에셋 삭제 방지 플러그인 역시 테스트 파일 3개로 검증했습니다(문자열 동적 경로와 Addressables 참조는 검사 범위 밖입니다).\n- 합류 기간(2026-09-13 ~ 2026-11-24) 동안 `develop` 브랜치에 총 91개의 커밋을 작성했습니다.",
   "aiSplit": {
-    "delegated": "마감 구간 QA 버그 수정과 튜토리얼 이식, 드럼통 불 패치나 노말맵 음영을 비롯한 일부 셰이더 조정 및 회귀 테스트 초안 작성에 Claude를 함께 활용했습니다(2026-11-03부터 작성한 전체 91개 커밋 중 17개에 공동 작성 표시).",
+    "delegated": "마감 구간 QA 버그 수정과 튜토리얼 이식, 드럼통 불 패치나 노말맵 음영을 비롯한 일부 셰이더 조정 및 회귀 테스트 초안 작성에 Claude를 함께 활용했습니다(2026-11-03부터 함께 썼고, 전체 91개 커밋 중 17개에 공동 작성 표시).",
     "mine": "캐릭터 림라이트, 물웅덩이 반사, 액체 셰이더 구조 설계, 대사 연출 파이프라인 설계, 전시 빌드 최종 검수를 직접 맡았습니다.",
     "checked": "공동 작성한 불 셰이더 수정과 글자 깨짐 패치에는 에디터 단위 테스트를 붙여 회귀를 막았고, 저장소에 작업 규칙(AGENTS.md)을 문서화해 AI 수정 범위를 통제했습니다."
   },

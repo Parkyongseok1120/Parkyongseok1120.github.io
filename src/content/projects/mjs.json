@@ -84,7 +84,7 @@
       "link": "https://github.com/True-Sync/Project_MJS/blob/774e365a820576f25591a55fa217689337bedbe0/Plugins/TrueSyncRuntimeLoading/Source/TrueSyncRuntimeLoading/Private/TrueSyncLoadingSubsystem.cpp#L128-L158"
     }
   ],
-  "verify": "- 별도의 자동화 테스트나 성능 측정 코드는 두지 못했고, 대신 개발용 콘솔 명령으로 플레이어 상태와 현재 살아 있는 입력 잠금 핸들, 공격·회피 상태 전이를 직접 출력해 확인했습니다.\n- 병합 커밋을 포함해 저장소 전체 커밋 155개 중 87개를 작성했습니다(2026-06-04 ~ 2026-11-20).",
+  "verify": "- 별도의 자동화 테스트나 성능 측정 코드는 두지 못했고, 대신 개발용 콘솔 명령으로 플레이어 상태와 현재 살아 있는 입력 잠금 핸들, 공격 및 회피 상태 전이를 직접 출력해 확인했습니다.\n- 병합 커밋을 포함해 저장소 전체 커밋 155개 중 87개를 작성했습니다(2026-06-04 ~ 2026-11-20).",
   "aiSplit": {
     "delegated": "- VFX Profile 및 Executor 설계 및 구현 (본인 설계 기여 + AI 보조)",
     "mine": "- 컷신 요청 구조와 Director 설계 및 구현\n- SoundManager 구현과 노티파이 연결",
