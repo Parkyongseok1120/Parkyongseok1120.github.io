@@ -18,51 +18,51 @@
   "work": [
     {
       "title": "2D 캐릭터 림라이트 및 노말맵 셰이더",
-      "desc": "화면 편미분(ddx/ddy)으로 월드 광원 방향을 텍셀 공간으로 역변환해, flipX나 아틀라스 회전에서도 외곽 림라이트와 노말맵 음영이 틀어지지 않게 구현했습니다.",
+      "desc": "화면 편미분(ddx/ddy)을 이용해 월드 광원 방향을 텍셀 공간으로 역변환함으로써, 스프라이트 flipX 반전이나 아틀라스 회전이 걸려도 외곽 림라이트와 노말맵 음영 방향이 틀어지지 않도록 구현했습니다.",
       "image": "/shots/luna-rimlight.mp4"
     },
     {
       "title": "카메라 없는 2D 물웅덩이 반사, 안개, 블룸",
-      "desc": "별도 반사 카메라 없이 URP 2D Sorting Layer 텍스처를 4-tap 평균 샘플링하고, 전경 스프라이트 최대 4개를 역행렬로 합성해 도트 격자에 맞는 물웅덩이 반사를 만들었습니다.",
+      "desc": "별도의 반사용 카메라를 두지 않고 URP 2D Sorting Layer 텍스처를 4-tap 평균 샘플링한 뒤, 전경 스프라이트 최대 4개를 역행렬로 직접 합성해 도트 격자에 자연스럽게 맞물리는 물웅덩이 반사를 구현했습니다.",
       "image": "/shots/luna-puddle.mp4"
     },
     {
       "title": "도트 격자 액체 픽셀 셰이더",
-      "desc": "다른 팀원이 만든 액체 물리 위에 셰이더를 넣어 그리는 방식을 바꿨습니다. 입자를 픽셀 격자와 단계별 명암으로 그려 도트 아트에 맞추고, 맥주의 거품과 과즙의 탁도처럼 재료마다 질감을 다르게 했습니다.",
+      "desc": "다른 팀원이 만들어 둔 액체 물리 위에 셰이더를 얹어 화면에 그리는 방식을 개선했습니다. 입자를 픽셀 격자와 단계별 명암으로 표현해 주변 도트 아트와 톤을 맞추면서도, 맥주의 거품이나 과즙의 탁도처럼 재료마다 질감이 다르게 살아나도록 잡았습니다.",
       "image": "/shots/luna-pour.mp4"
     },
     {
       "title": "CSV 태그 기반 대사 글자 연출",
-      "desc": "TextMeshPro 정점을 프레임마다 변형하는 결정론적 애니메이션 파이프라인과 12종 감정 프리셋, 기획자용 에디터 미리보기 창을 구현했습니다.",
+      "desc": "CSV 대사 태그에 맞춰 TextMeshPro 정점을 프레임마다 변형하는 결정론적 애니메이션 파이프라인을 구축하고, 12종 감정 프리셋과 기획자가 바로 연출을 확인해 볼 수 있는 에디터 미리보기 창까지 함께 만들었습니다.",
       "image": "/shots/luna-dialogue.mp4"
     },
     {
       "title": "타이틀 글리치 셰이더 이식",
-      "desc": "다른 팀원이 만든 글리치 셰이더 그래프를 타이틀 로고용 셰이더로 옮겼습니다. C#에서 매 프레임 로고 메시를 다시 만들던 띠 밀림 효과도 이 셰이더로 옮겨 메시 재생성을 없앴습니다.",
+      "desc": "다른 팀원이 작성해 둔 글리치 셰이더 그래프를 타이틀 로고 전용 셰이더로 이식하면서, 기존에 C# 스크립트에서 매 프레임 로고 메시를 새로 깎아 만들던 띠 밀림 효과까지 셰이더 안으로 합쳐 불필요한 메시 재생성을 없앴습니다.",
       "image": "/shots/luna-title.mp4"
     },
     {
       "title": "CSV 데이터 단일화와 진행 및 저장 통합",
-      "desc": "인스펙터에 중복 흩어져 있던 대사 및 콘텐츠 설정을 CSV 단일 기준으로 정리하고, 0~2일차 진행 상태와 저장 로직을 하나의 흐름으로 통합했습니다.",
+      "desc": "인스펙터 여기저기에 중복으로 흩어져 있던 대사와 콘텐츠 설정을 CSV 단일 기준으로 모으고, 0~2일차 영업 진행 상태와 저장 로직이 하나의 흐름으로 맞물려 돌아가도록 통합했습니다.",
       "image": "/shots/luna-save.mp4"
     },
     {
       "title": "튜토리얼, 환경 설정, Steam 데모 빌드",
-      "desc": "0~3일차 튜토리얼 시퀀스, 키 바인딩, 그래픽, 오디오 설정, Steam 데모 패키징용 빌드 스크립트를 구현했습니다.",
+      "desc": "0~3일차에 걸친 튜토리얼 시퀀스와 키 바인딩·그래픽·오디오 환경 설정 화면을 구성하고, Steam 데모 배포를 위한 패키징용 빌드 스크립트까지 함께 작성했습니다.",
       "image": "/shots/luna-options.webp"
     },
     {
       "title": "에셋 삭제 방지 에디터 플러그인",
-      "desc": "Unity의 AssetModificationProcessor(OnWillDeleteAsset)에서 삭제를 먼저 막고, 그 에셋을 참조하는 파일을 검토 창에 보여 줍니다. 검토 창에서 확인해야만 지워집니다.",
+      "desc": "Unity의 AssetModificationProcessor(OnWillDeleteAsset) 단계에서 삭제 요청을 먼저 가로채 해당 에셋을 참조 중인 파일 목록을 검토 창으로 띄워 주고, 작업자가 직접 영향 범위를 확인한 뒤에만 실제 삭제가 진행되도록 막아 주는 플러그인입니다.",
       "image": "/shots/luna-delete-guard.webp"
     }
   ],
   "features": [
     {
       "title": "화면 편미분(ddx/ddy) 야코비안 역변환으로 반전 및 회전에 무관한 2D 림라이트",
-      "problem": "초기 2D 캐릭터 림라이트 셰이더는 정점 셰이더에서 월드 광원 방향을 오브젝트 공간으로 변환한 뒤 스프라이트 반전 플래그를 곱해 넘겼습니다. 그런데 캐릭터가 `SpriteRenderer.flipX`로 좌우 반전되거나 음수 스케일 및 아틀라스 회전이 걸리면 UV 방향과 월드 방향이 어긋나 림라이트가 반대편 외곽에 맺히는 문제가 생겼습니다.",
-      "choice": "프래그먼트 셰이더 안에서 `ddx/ddy`로 스크린 공간에 대한 UV와 월드 좌표의 2×2 야코비안(Jacobian) 행렬을 구해 역변환(`WorldToTexelDir`)했습니다. `flipX`, 음수 스케일, 아틀라스 회전이 모두 UV 미분값에 들어 있으므로 반전 여부를 따로 받지 않아도 텍셀 방향이 나옵니다.\n\nGPU의 2×2 쿼드 미분이 깨지지 않도록 미분은 `if (main.a <= 0) discard;`보다 먼저 계산합니다. 외곽 샘플링(`EdgeAt`)은 4방향 알파에 방향 가중치 `pow(saturate(...), focus)`를 얹어 대각선 광원에서도 픽셀 림이 끊기지 않게 했습니다.",
-      "result": "2026-10-26 커밋에 들어갔습니다. 캐릭터 방향이나 아틀라스 패킹이 바뀌어도 셰이더 파라미터를 건드리지 않고 림라이트 방향이 유지됩니다.\n\n한계: 노말맵 음영은 노말맵 텍스처를 연결한 스프라이트에만 적용됩니다. 전시 빌드에서는 캐릭터 2명의 동작 5장에 연결했습니다.",
+      "problem": "초기 2D 캐릭터 림라이트 셰이더는 정점 셰이더에서 월드 광원 방향을 오브젝트 공간으로 변환한 뒤 스프라이트 반전 플래그를 곱해 넘기는 방식이었습니다. 그러다 보니 캐릭터가 `SpriteRenderer.flipX`로 좌우 반전되거나 음수 스케일, 아틀라스 회전이 걸리면 UV 방향과 월드 방향이 서로 어긋나면서 림라이트가 반대편 외곽에 맺히는 문제가 생겼습니다.",
+      "choice": "프래그먼트 셰이더 안에서 `ddx/ddy`를 이용해 스크린 공간 기준 UV와 월드 좌표의 2×2 야코비안(Jacobian) 행렬을 구한 뒤 역변환(`WorldToTexelDir`)하는 방식으로 풀었습니다. `flipX`든 음수 스케일이든 아틀라스 회전이든 전부 UV 미분값 안에 이미 반영되어 있다 보니, 반전 여부를 외부에서 따로 넘겨받지 않아도 곧바로 정확한 텍셀 방향이 나옵니다.\n\n이때 GPU의 2×2 쿼드 미분이 깨지지 않도록 미분 계산은 반드시 `if (main.a <= 0) discard;` 분기보다 앞단에서 먼저 수행하게 두었고, 외곽 샘플링(`EdgeAt`)에는 4방향 알파에 방향 가중치 `pow(saturate(...), focus)`를 얹어 대각선 광원에서도 픽셀 림이 끊기지 않도록 다듬었습니다.",
+      "result": "해당 수정(2026-10-26 커밋) 이후로는 캐릭터가 어느 방향을 보든 아틀라스 패킹이 바뀌든 셰이더 파라미터를 건드릴 필요 없이 림라이트 방향이 일관되게 유지됩니다. 다만 함께 넣은 노말맵 음영은 전용 노말맵 텍스처를 연결한 스프라이트에만 적용되기 때문에, 전시 빌드 기준으로는 캐릭터 2명의 동작 5장에 우선 연결해 두었습니다.",
       "clip": "/shots/flow-luna-rimlight.svg",
       "code": "// 화면 미분으로 월드 방향을 텍스처(텍셀) 방향으로 옮긴다.\n// flipX, 음수 스케일, 아틀라스 회전이 모두 uv 미분에 담겨 있어 반전 정보에 의존하지 않는다.\nfloat2 WorldToTexelDir(float2 dir, float2 uv, float2 world)\n{\n    float2 uvX = ddx(uv), uvY = ddy(uv), worldX = ddx(world), worldY = ddy(world);\n    float det = worldX.x * worldY.y - worldY.x * worldX.y;\n    float2 screen = float2(dir.x * worldY.y - dir.y * worldY.x, dir.y * worldX.x - dir.x * worldX.y) / (abs(det) > 1e-12 ? det : 1e-12);\n    float2 texel = (uvX * screen.x + uvY * screen.y) / max(_SpriteTexel.xy, 1e-6);\n    return texel / max(length(texel), 1e-6);\n}",
       "codeLang": "hlsl",
@@ -70,9 +70,9 @@
     },
     {
       "title": "반사 카메라 없는 URP 2D 물웅덩이 반사",
-      "problem": "비 오는 외부 씬의 물웅덩이에 배경과 캐릭터가 비쳐야 했습니다. 반사용 카메라를 따로 두면 2D 씬을 한 번 더 그려야 합니다. URP 2D의 `_CameraSortingLayerTexture`를 그대로 뒤집어 읽으면, 수면 압축 비율 때문에 수면 1픽셀이 배경 여러 줄을 건너뛰며 줄무늬가 생겼습니다. 물웅덩이보다 앞 레이어에 있는 캐릭터는 반사에 나오지 않았습니다.",
+      "problem": "비 오는 외부 씬의 물웅덩이에 배경과 캐릭터가 함께 비쳐야 했는데, 반사용 카메라를 따로 두자니 2D 씬 전체를 한 번 더 그려야 하는 부담이 있었습니다. 그렇다고 URP 2D의 `_CameraSortingLayerTexture`만 그대로 뒤집어 읽어 오면 수면 압축 비율 탓에 수면 1픽셀이 배경 여러 줄을 건너뛰며 가로 줄무늬가 생겼고, 물웅덩이보다 앞 레이어에 그려지는 캐릭터는 아예 반사에 잡히지 않는 문제도 있었습니다.",
       "choice": "추가 카메라 패스 대신 단일 프래그먼트 셰이더(`SH_OutsidePuddle.shader`) 안에서 세 가지를 함께 풀었습니다.\n\n- **도트 격자 정렬과 4-tap 압축 평균**: 수면 UV를 PPU 픽셀 격자에 먼저 스냅한 뒤, 압축 비율만큼 벌어지는 세로 구간(`span = max(0, 1 / compression - 1) / ppu`)을 4-tap 평균 샘플링해 줄무늬를 억제했습니다.\n- **전경 스프라이트 역행렬 합성**: 소팅 레이어 텍스처에 잡히지 않는 캐릭터 등 전경 오브젝트 최대 4개의 `worldToSprite` 역행렬과 UV 계수를 머티리얼로 받아 반사 좌표에서 직접 샘플링 및 합성했습니다.\n- **파문 경계 클램핑**: 16개 빗방울 파문 왜곡이 벽 밑선 아래 바닥을 다시 읽어 어색해지지 않도록 반사 Y 좌표를 기준선 위로 제한했습니다.",
-      "result": "2026-10-26 커밋에 들어갔습니다. 반사 카메라와 추가 렌더 타깃 없이 셰이더 한 패스에서 배경 반사, 캐릭터 반사, 빗방울 파문 16개를 그립니다.\n\n한계: 전경 슬롯이 4개로 고정되어 있어 반사에 넣을 수 있는 전경 오브젝트는 4개까지입니다.",
+      "result": "2026-10-26 커밋으로 반영한 결과 별도의 반사 카메라나 추가 렌더 타깃을 두지 않고도 셰이더 한 패스 안에서 배경 반사와 캐릭터 반사, 빗방울 파문 16개를 한꺼번에 처리할 수 있게 되었습니다. 다만 전경 합성용 슬롯을 4개로 고정해 둔 구조라 동시에 반사에 넣을 수 있는 전경 오브젝트 수는 최대 4개까지로 제한됩니다.",
       "clip": "/shots/flow-luna-puddle.svg",
       "code": "float compression = max(0.04, _Surface.y);\n// 수면 픽셀 중심에서 반사 좌표를 구해 마스크와 같은 픽셀 격자를 유지한다.\nfloat3 reflected = TransformObjectToWorld(float3(uv - 0.5, 0));\nreflected.y = _Surface.x + (_Surface.x - reflected.y) / compression;\nreflected.xy += offset * (_SurfaceSize.z / ppu);\n// 파문 왜곡이 기준선 아래 바닥을 다시 읽지 않도록 벽 밑선 위로 제한한다.\nreflected.y = max(reflected.y, _Surface.x + 0.5 / ppu);\n// 압축 반사는 수면 1픽셀이 배경 여러 줄에 대응하므로 그 구간을 평균해 줄무늬를 막는다.\nfloat span = max(0, 1 / compression - 1) / ppu;\nhalf3 reflection = 0;\nfloat valid = 0;\n[unroll] for (int t = 0; t < 4; t++)\n{\n    float3 tap = reflected;\n    tap.y += span * (t / 3.0 - 0.5);\n    float4 screen = ComputeScreenPos(TransformWorldToHClip(tap));\n    float2 reflectionUV = screen.xy / screen.w;\n    float edge = min(min(reflectionUV.x, reflectionUV.y), min(1 - reflectionUV.x, 1 - reflectionUV.y));\n    valid += smoothstep(0, 0.025, edge) * 0.25;\n    reflection += SAMPLE_TEXTURE2D(_CameraSortingLayerTexture, sampler_PointClamp, saturate(reflectionUV)).rgb * 0.25;\n}",
       "codeLang": "hlsl",
@@ -80,9 +80,9 @@
     },
     {
       "title": "HDR 블룸에서 드럼통 불이 흰 사각형으로 번지던 셰이더 NaN 추적",
-      "problem": "외부 씬의 드럼통 불이 불꽃 대신 흰 사각형과 검은 막대로 깨져 보였습니다. 불 이펙트(셰이더 그래프)는 다른 팀원이 만들었습니다.",
-      "choice": "원인은 `NaN`이었습니다. 픽셀화 커스텀 함수(`HL_FirePixelate.hlsl`)가 머티리얼의 `Offset_Y(0.33)` 때문에 쿼드 아래쪽에서 음수 `UV0.y`를 내보냈고, 뒤의 `Power(y, 8.2)` 노드가 음수의 비정수 거듭제곱에서 `NaN`을 만들었습니다. HDR 블룸이 이 값을 주변 픽셀로 번지게 했습니다.\n\n그래프 구조는 두고 커스텀 함수 끝에서 `OutUV0.y = max(OutUV0.y, 0.0)`으로 음수를 0(불꽃 없음)으로 잘랐습니다. 음수 입력을 검사하는 에디터 테스트(`OutsideFireVfxTests`)를 같이 넣었습니다.",
-      "result": "2026-11-24 커밋에 들어갔습니다. 이 수정은 Claude와 같이 작성했습니다.\n\n제 작업은 이 수정과, 병합 때 씬에서 빠진 불 오브젝트를 되돌린 것입니다.",
+      "problem": "외부 거리 씬의 드럼통 불(다른 팀원이 셰이더 그래프로 제작한 이펙트)이 정상적인 불꽃 대신 흰 사각형과 검은 막대로 깨져 보이는 현상이 나타났습니다.",
+      "choice": "추적해 보니 원인은 셰이더 연산 중 발생한 `NaN`이었습니다. 픽셀화 커스텀 함수(`HL_FirePixelate.hlsl`)가 머티리얼의 `Offset_Y(0.33)` 값 때문에 쿼드 아래쪽에서 음수 `UV0.y`를 내보내고 있었는데, 바로 뒤의 `Power(y, 8.2)` 노드가 음수의 비정수 거듭제곱에서 `NaN`을 만들어 냈고 HDR 블룸이 이 값을 주변 픽셀로 크게 번지게 만들고 있었습니다.\n\n기존 그래프 구조는 그대로 둔 채 커스텀 함수 끝에서 `OutUV0.y = max(OutUV0.y, 0.0)`으로 음수 구간을 0(불꽃 없음)으로 잘라 냈고, 같은 문제가 재발하지 않도록 음수 입력을 검사하는 에디터 테스트(`OutsideFireVfxTests`)도 함께 추가했습니다.",
+      "result": "이 수정은 Claude와 함께 작성해 2026-11-24 커밋으로 반영했으며, 브랜치 병합 과정에서 씬에서 빠져 있던 드럼통 불 오브젝트를 되돌리는 작업까지 함께 마무리했습니다.",
       "clip": "/shots/flow-luna-nan.svg",
       "code": "void FirePixelUV_float(float4 UV0, float4 UV1, float3 PositionWS, float PixelSize, float Enable,\n                       out float4 OutUV0, out float4 OutUV1)\n{\n    OutUV0 = UV0;\n    OutUV1 = UV1;\n#if !defined(SHADERGRAPH_PREVIEW)\n    if (Enable >= 0.5 && PixelSize > 0.0)\n    {\n        float2 ws = PositionWS.xy;\n        float2 cell = (floor(ws / PixelSize) + 0.5) * PixelSize;\n        float2 dWs = cell - ws;\n\n        float2 wx = ddx(ws);\n        float2 wy = ddy(ws);\n        float det = wx.x * wy.y - wy.x * wx.y;\n        if (abs(det) >= 1e-12)\n        {\n            OutUV0.xy = UV0.xy + FirePixel_UVDelta(UV0.xy, wx, wy, dWs, det);\n            OutUV1.xy = UV1.xy + FirePixel_UVDelta(UV1.xy, wx, wy, dWs, det);\n        }\n    }\n#endif\n    // 그래프는 이 UV0의 y를 Power(지수 8.2, 2)에 넣는다. 머티리얼 Offset_Y(0.33)만큼 쿼드 아래쪽은 y가 음수라\n    // pow가 NaN을 내고, HDR 블룸이 그 NaN을 드럼통 위 흰 사각형 + 검은 막대로 번지게 한다. 음수는 0(불 없음)으로 둔다.\n    OutUV0.y = max(OutUV0.y, 0.0);\n}",
       "codeLang": "hlsl",
@@ -92,7 +92,7 @@
       "title": "게임플레이 난수를 건드리지 않는 CSV 태그 기반 대사 연출 파이프라인",
       "problem": "스토리 게임 특성상 대사가 전부 CSV로 관리되고 있었기 때문에, 글자 떨림, 물결, 팝업 같은 감정 연출도 기획자가 CSV 안에서 바로 지정하고 에디터에서 즉시 확인해 볼 수 있어야 했습니다.",
       "choice": "대사 문자열 안에 `<fx=reproach>…</fx>` 형태로 프리셋 태그를 넣으면 로드 시 컴파일러가 글자별 스타일 배열(떨림, 물결, 팝업, 색, 크기, 타이핑 간격)로 미리 풀어 두도록 설계했습니다. 런타임 애니메이터(`DialogueTextAnimator`)는 매 프레임 문자열을 파싱하지 않고 캐싱해 둔 TextMeshPro 원본 정점에서 오프셋만 다시 계산합니다.\n\n특히 글자 떨림 효과에 `UnityEngine.Random`을 쓰지 않고, 글자 인덱스에 황금각 근사 상수(`2.39996f`)를 곱한 결정론적 사인 위상으로 글자별 위상을 흩어 놓았습니다. 이렇게 하면 UI 연출이 게임플레이 쪽 전역 난수 상태를 소비하지 않고, 프레임 레이트가 달라져도 떨림 밀도가 일정하게 유지됩니다.",
-      "result": "감정별 프리셋 12개, 기획자용 문서, 에디터 미리보기 창을 같이 만들었습니다. 기본값은 떨림 진폭 0.7에 18Hz, 물결 진폭 2에 2Hz입니다.\n\n이 기능은 브랜치 병합 중 develop에서 빠져서 두 번 다시 적용했습니다(2026-10-18, 2026-11-06).",
+      "result": "감정별 프리셋 12종(기본값 기준 떨림 진폭 0.7·18Hz, 물결 진폭 2·2Hz)과 기획자용 가이드 문서, 에디터 미리보기 창을 한 세트로 만들어 전달했습니다. 개발 도중 브랜치 병합 과정에서 `develop` 브랜치에서 해당 코드가 빠지는 일이 있어 두 차례(2026-10-18, 2026-11-06) 다시 복구해 반영했습니다.",
       "clip": "/shots/flow-luna-dialogue.svg",
       "code": "for (int i = 0; i < count; i++)\n{\n    TMP_CharacterInfo ch = info.characterInfo[i];\n    if (!ch.isVisible || ch.elementType == TMP_TextElementType.Sprite) continue;\n    int material = ch.materialReferenceIndex, vertex = ch.vertexIndex;\n    if (material < 0 || material >= original.Length || vertex < 0 ||\n        vertex + 3 >= original[material].Length) continue;\n    var style = line.Characters[i];\n    if (!style.Shake && !style.Wave && !style.Pop) continue;\n    Vector3[] target = info.meshInfo[material].vertices;\n    if (target == null || vertex + 3 >= target.Length) continue;\n    Vector3[] source = original[material];\n    Vector3 center = (source[vertex] + source[vertex + 2]) * 0.5f;\n    float scale = 1f;\n    if (style.Pop && revealedAt[i] >= 0f)\n    {\n        float age = now - revealedAt[i];\n        if (age >= 0f && age < style.PopDuration)\n        {\n            float t = age / style.PopDuration;\n            float shape = t < 0.35f ? t / 0.35f : (1f - t) / 0.65f;\n            scale += (style.PopPeak - 1f) * shape;\n        }\n    }\n    Vector3 offset = Vector3.zero;\n    if (style.Wave)\n        offset.y += style.WaveAmp * Mathf.Sin((now * style.WaveHz * Mathf.PI * 2f) + i * style.WavePhase);\n    if (style.Shake)\n    {\n        // Deterministic per glyph. Never consumes UnityEngine.Random's gameplay state.\n        float phase = now * style.ShakeHz * Mathf.PI * 2f + i * 2.39996f;\n        offset.x += style.ShakeAmp * Mathf.Sin(phase);\n        offset.y += style.ShakeAmp * Mathf.Sin(phase * 1.73f);\n    }\n    for (int corner = 0; corner < 4; corner++)\n        target[vertex + corner] = center + (source[vertex + corner] - center) * scale + offset;\n}",
       "codeLang": "csharp",
@@ -100,9 +100,9 @@
     },
     {
       "title": "재료마다 질감이 다른 도트 스타일 액체 렌더링",
-      "problem": "따르기 미니게임의 액체 물리는 다른 팀원이 먼저 만들어 둔 것입니다. 처음에는 가까운 입자를 한 덩어리로 이어 단색으로 칠했기 때문에, 맥주와 진이 색만 다른 물처럼 보였습니다. 그렇다고 액체만 사실적으로 그리면 도트로 된 주변 그래픽과 어울리지 않았습니다.",
-      "choice": "입자의 움직임은 그대로 CPU에서 계산하고, 그리는 부분을 GPU로 옮겼습니다. `SphLiquidRenderer`가 입자의 위치, 속도, 충격을 넘기면 `LiquidBlobSplat`이 텍스처 한 장에 모으고, `LiquidComposite`가 윤곽과 수면을 구해 픽셀 격자와 단계별 명암으로 합성합니다.\n\n재료마다 질감도 다르게 잡았습니다. 맥주는 탄산이 올라오고 세게 따를수록 거품이 두껍게 쌓입니다. 과즙은 탁하고, 진은 탄산 없이 맑습니다.",
-      "result": "입자마다 CPU에서 만들던 정점과 UV 80바이트 대신 32바이트만 GPU로 보냅니다. 다만 이 수치는 데이터 크기를 비교한 것이고, 프레임이 얼마나 빨라졌는지를 잰 값은 아닙니다.",
+      "problem": "따르기 미니게임의 액체 물리는 다른 팀원이 먼저 만들어 둔 상태였는데, 초기에는 가까운 입자를 한 덩어리로 이어 단색으로만 칠하다 보니 맥주와 진이 색깔만 다른 물처럼 보였습니다. 그렇다고 액체만 매끈하고 사실적으로 그리면 주변의 도트 그래픽과 어울리지 않고 따로 노는 문제가 있었습니다.",
+      "choice": "입자의 움직임 계산은 기존처럼 CPU에 그대로 두고 화면에 그리는 부분만 GPU로 옮겼습니다. `SphLiquidRenderer`가 입자의 위치와 속도, 충격을 넘기면 `LiquidBlobSplat`이 이를 텍스처 한 장에 모으고, 마지막에 `LiquidComposite`가 외곽 윤곽과 수면을 구해 픽셀 격자와 단계별 명암으로 도트 톤에 맞게 합성하는 구조입니다.\n\n여기에 재료마다 고유한 질감 차이도 함께 넣어, 맥주는 탄산이 올라오면서 세게 따를수록 거품이 두껍게 쌓이도록 했고 과즙은 탁하게, 진은 탄산 없이 맑게 비치도록 구분했습니다.",
+      "result": "구조를 옮기면서 입자마다 CPU에서 만들어 보내던 데이터도 기존 정점·UV 기준 80바이트에서 32바이트로 줄어들었습니다(다만 이는 전송 데이터 크기를 비교한 수치이며, 실제 프레임이 얼마나 빨라졌는지를 직접 계측한 값은 아닙니다).",
       "clip": "/shots/flow-luna-liquid.svg",
       "code": "float2 e = max(_FieldTex_TexelSize.xy,1 / _PixelGrid.xy);\nfloat2 gradient = float2(\n    occupancy(tex2D(_FieldTex,screen+float2(e.x,0)).r) - occupancy(tex2D(_FieldTex,screen-float2(e.x,0)).r),\n    occupancy(tex2D(_FieldTex,screen+float2(0,e.y)).r) - occupancy(tex2D(_FieldTex,screen-float2(0,e.y)).r));\nfloat3 normal = normalize(float3(-gradient * 1.6 + float2((local.x-0.5)*0.45*connected, cap*0.7), 1));\nfloat light = saturate(dot(normal,normalize(float3(-0.45,0.65,0.8))));\nfloat shade = floor((0.74 + light * 0.30) * _PixelGrid.z) / _PixelGrid.z;\n// 투과율을 깊이만큼 거듭제곱한다. 두꺼운 곳은 어두워지면서 색도 진해진다(맥주의 호박색).\nfloat3 color = pow(max(_Color.rgb,0.0001), 1 + _Optics.x * thickness * 0.9) * shade;",
       "codeLang": "hlsl",
@@ -110,9 +110,9 @@
     },
     {
       "title": "창문에 맺힌 빗방울로 배경을 굴절시키는 셰이더",
-      "problem": "비 오는 거리에서 창문에 맺힌 빗방울 너머로 풍경이 휘어 보이게 하려고 했습니다. 파티클로는 비가 내리는 모습까지만 표현되고 뒤의 화면을 휘게 할 수 없습니다. 그렇다고 화면 전체를 왜곡하면 플레이어가 읽어야 할 대사와 메뉴까지 알아보기 어려워집니다.",
-      "choice": "`WindowRainSimulation`에서 빗방울이 맺히고, 합쳐지고, 중력에 따라 흘러내리는 과정을 계산해 빗방울의 높이와 물자국을 텍스처 두 장에 기록합니다. `WindowRainComposite`는 카메라가 이미 그린 화면을 다시 읽어 그 높이대로 배경을 휘게 합니다. 가장자리일수록 많이 꺾이고, 물이 흘러내린 자리에는 얇은 물막이 남습니다.\n\n대사와 메뉴는 왜곡되면 안 되기 때문에, `WindowRainFeature`로 후처리 뒤이면서 UI를 그리기 전인 단계에 이 합성을 넣었습니다.",
-      "result": "빗방울을 세로 270칸의 가상 픽셀로 계산하기 때문에 화면 해상도가 달라져도 도트 크기가 같습니다. 빗방울 650개를 계산하는 데 CPU에서 평균 약 0.52ms가 걸렸습니다(2026-10-20 에디터 테스트, RTX 3090 PC, 빗방울 모양을 조정하기 전). 다만 이미 그려진 화면의 색을 휘게 하는 근사이고, 실제 광원을 추적하지는 않습니다.",
+      "problem": "비 오는 거리 장면에 창문에 맺힌 빗방울 너머로 풍경이 휘어 보이는 연출을 넣고 싶었는데, 일반 파티클로는 비가 내리는 모습까지만 표현될 뿐 뒤쪽 화면을 휘게 만들 수는 없었습니다. 반대로 화면 전체를 통째로 왜곡해 버리면 플레이어가 읽어야 할 대사와 메뉴 UI까지 같이 일그러져 알아보기 어려워지는 문제가 걸렸습니다.",
+      "choice": "`WindowRainSimulation`에서 빗방울이 유리에 맺히고 합쳐지며 중력에 따라 흘러내리는 과정을 계산해 빗방울의 높이와 물자국을 텍스처 두 장에 기록하도록 했습니다. 그다음 `WindowRainComposite`가 카메라가 이미 그려 둔 화면을 다시 읽어 높이값을 기준으로 배경을 굴절시키는데, 방울 가장자리일수록 더 강하게 꺾이고 물이 흘러내린 자리에는 얇은 물막이 남도록 처리했습니다.\n\n이때 대사 창과 메뉴는 왜곡의 영향을 받지 않아야 하므로, `WindowRainFeature`를 이용해 일반 후처리가 끝난 뒤이면서 UI를 그리기 직전인 단계에 이 합성 패스를 끼워 넣었습니다.",
+      "result": "빗방울을 세로 270칸의 가상 픽셀 격자로 계산해 두어 화면 해상도가 달라져도 도트 크기가 일정하게 유지되며, 빗방울 650개를 계산하는 데는 CPU에서 평균 약 0.52ms가 걸렸습니다(2026-10-20 에디터 테스트, RTX 3090 PC, 빗방울 모양 세부 조정 전 기준). 물론 실제 광원을 물리적으로 추적하는 방식은 아니고, 이미 그려진 화면의 색을 높이 기울기에 맞춰 휘게 읽는 화면 공간 근사 방식입니다.",
       "clip": "/shots/flow-luna-window-rain.svg",
       "code": "// 이웃 높이 차로 굴곡을 구한다. 테두리는 바깥이 0이라 기울기가 크고 굴절도 강하다.\nfloat2 slope = float2(Height(cell + float2(texel.x, 0)) - Height(cell - float2(texel.x, 0)),\n                      Height(cell + float2(0, texel.y)) - Height(cell - float2(0, texel.y))) * 0.5;\nfloat3 normal = normalize(float3(-slope * 1.2, 1));\nfloat edge = 1 - normal.z;\nfloat size = saturate(h / 3);\n// 볼록 렌즈처럼 반대편 장면을 뒤집어 비춘다. 두꺼운 방울일수록 많이 휜다.\nfloat2 offset = -normal.xy * _RainOptics.x * float2(_RainGrid.y / _RainGrid.x, 1) * (0.35 + 0.65 * size);\nfloat2 base = cell + offset;\n// 색 분산은 강하게 꺾이는 가장자리에만, 한두 픽셀 안에서.\nfloat spread = _RainOptics.y * smoothstep(0.2, 0.7, edge);\nfloat2 direction = normalize(normal.xy + float2(1e-5, 0)) * texel * spread;\nfloat3 refracted = float3(Scene(base + direction).r, Scene(base).g, Scene(base - direction).b);",
       "codeLang": "hlsl",
@@ -120,9 +120,9 @@
     },
     {
       "title": "웹 프로토타입과 유니티의 CSV를 맞추는 반입 절차",
-      "problem": "PD가 웹 프로토타입으로 재미를 먼저 검증하면 프로그래머가 이를 유니티로 옮기는 방식으로 개발했습니다. 그런데 웹이 자체 데이터와 로직을 가진 별도의 게임처럼 커지면서, 같은 대사를 쓰는데도 CSV의 열 구성과 실행 규칙이 서로 달라졌습니다. 그래서 웹의 최신 데이터를 유니티로 옮길 때마다 양쪽 코드까지 같이 확인해야 했습니다.",
-      "choice": "웹 저장소의 공통 CSV를 기준으로 정하고, 유니티에는 커밋을 고정한 사본만 들어오게 했습니다. 반입 도구(`import_web_content.py`)는 가져온 커밋과 파일별 해시를 기록하고 대본 순서와 선택지 참조를 검사합니다. 웹의 실행 코드가 바뀌면 CSV가 같아도 결과가 달라질 수 있기 때문에, 이때는 유니티 쪽을 맞출 때까지 반영을 거부합니다.\n\n유니티에서는 `StoryCsvCompiler`가 웹 명령을 유니티 명령으로 바꿉니다. 이미지 주소처럼 엔진마다 다른 값은 공통 CSV에 섞지 않고 따로 관리합니다.",
-      "result": "2026-11-02부터 편집용 표 43개와 구조용 표 5개를 이 절차로 반영했습니다. 유니티에 들어온 데이터가 웹의 어느 커밋인지 파일로 확인할 수 있고, 유니티 쪽에서 직접 고친 표가 있으면 덮어쓰지 않고 멈춥니다.",
+      "problem": "PD가 웹 프로토타입으로 재미를 먼저 검증하면 프로그래머가 이를 유니티로 옮기는 방식으로 개발했는데, 시간이 갈수록 웹이 자체 데이터와 로직을 가진 별도의 게임처럼 커지면서 문제가 생겼습니다. 같은 대사를 쓰는데도 양쪽 CSV의 열 구성과 실행 규칙이 서로 달라지다 보니, 웹의 최신 데이터를 유니티로 옮길 때마다 양쪽 실행 코드까지 일일이 함께 확인해야 했습니다.",
+      "choice": "웹 저장소의 공통 CSV를 단일 기준으로 정하고 유니티에는 특정 커밋을 고정한 사본만 들어오도록 절차를 세웠습니다. 반입 도구(`import_web_content.py`)가 가져온 커밋과 파일별 해시를 기록하면서 대본 순서와 선택지 참조를 먼저 검사하고, 만약 웹의 실행 코드 자체가 바뀌어 같은 CSV라도 결과가 달라질 수 있는 상태면 유니티 쪽 핸들러를 맞출 때까지 반영을 거부하도록 막았습니다.\n\n반입을 통과한 데이터는 유니티에서 `StoryCsvCompiler`가 웹 명령을 유니티 명령으로 변환해 실행하며, 이미지 경로처럼 엔진 환경마다 달라지는 값은 공통 CSV에 섞지 않고 따로 분리해 관리했습니다.",
+      "result": "2026-11-02부터 편집용 표 43개와 구조용 표 5개를 전부 이 절차로 반영해 관리했으며, 유니티에 들어와 있는 데이터가 웹의 어느 커밋 기준인지 파일로 바로 확인할 수 있고 만약 유니티 쪽에서 직접 수정한 표가 있으면 덮어쓰지 않고 즉시 멈추도록 되어 있습니다.",
       "clip": "/shots/flow-luna-csv-import.svg",
       "code": "def verify_runtime_contract(tree, contract):\n    actual = {entry['path']: entry['sha'] for entry in tree['tree'] if entry['type'] == 'blob'}\n    changed = [name for name, blob in contract['files'].items() if actual.get(name) != blob]\n    if changed:\n        raise ValueError('Web execution contract changed; review native Unity handlers before importing: ' + ', '.join(changed))",
       "codeLang": "python",
@@ -131,20 +131,20 @@
     {
       "title": "참조 중인 에셋의 삭제를 막는 Asset Delete Guard",
       "problem": "언리얼에서는 Reference Viewer로 에셋이 어디에서 쓰이는지 볼 수 있고, 지울 때도 참조를 확인할 수 있습니다. 유니티에서는 오래된 에셋 하나를 지우려 해도 어떤 Prefab과 Scene이 쓰는지 직접 찾아야 했고, 레거시 에셋을 정리할 때마다 같은 일이 반복됐습니다.",
-      "choice": "에디터 플러그인을 만들어 삭제를 먼저 막고, 검토 창에 그 에셋을 직접 참조하는 파일과 그 파일을 다시 참조하는 파일을 나눠 보여 줍니다. 창에서 확인하면 전체를 한 번 더 검사하고, 그사이 참조가 바뀌었으면 지우지 않고 새 결과를 보여 줍니다.",
-      "result": "2026-10-07에 프로젝트에 넣었습니다. 다만 완성했을 때는 레거시 정리를 대부분 끝낸 뒤였습니다. 코드에 문자열로 적은 경로와 Addressables 참조는 찾지 못합니다.",
+      "choice": "에디터 플러그인을 만들어 삭제 요청을 먼저 가로채고, 검토 창을 띄워 해당 에셋을 직접 참조하는 파일과 그 파일을 다시 간접 참조하는 파일을 나눠 보여 주도록 했습니다. 창에서 확인을 누르더라도 실제 삭제 직전에 전체를 한 번 더 재검사해, 그사이 참조 상태가 바뀌었으면 지우지 않고 갱신된 결과를 다시 띄워 줍니다.",
+      "result": "2026-10-07에 프로젝트에 도입했는데, 정작 플러그인을 쓸 만하게 완성했을 즈음에는 이미 레거시 에셋 정리를 대부분 끝낸 뒤라 실전에서 많이 활용하지 못한 점은 아쉬웠습니다. 구조상 코드에 문자열로 조합해 적은 경로나 Addressables 참조까지는 잡아내지 못합니다.",
       "clip": "/shots/flow-luna-delete-guard.svg",
       "code": "",
       "codeLang": "",
       "link": "https://github.com/Team-SimChung/Human-Bartender/blob/879215309391a45a775851c1399482828fc037bf/Packages/Unity.AssetDeleteGuard/Editor/NativeDeleteGuard.cs"
     }
   ],
-  "verify": "- 불 셰이더의 음수 UV, 카메라 흔들림 파형, 일차 전환 화면의 글자가 폰트에 모두 있는지를 에디터 테스트로 검사합니다.\n- 맥주 따르기 유체 시뮬레이션은 스텝당 이웃 탐색을 1회로 줄였습니다. 벤치마크 테스트를 같이 넣었습니다.\n- 에셋 삭제 방지 플러그인에는 테스트 파일 3개가 있습니다. 문자열 동적 경로와 Addressables 참조는 검사하지 못합니다.\n- 제 커밋은 91개이고 모두 develop 브랜치에 있습니다(2026-09-13 ~ 2026-11-24).",
+  "verify": "- 불 셰이더의 음수 UV 방어부터 카메라 흔들림 파형, 일차 전환 화면의 글자가 폰트 안에 빠짐없이 들어 있는지까지 에디터 테스트로 자동 검사하도록 묶어 두었습니다.\n- 맥주 따르기 유체 시뮬레이션은 스텝당 이웃 탐색을 1회로 줄이면서 확인용 벤치마크 테스트를 함께 넣었고, 에셋 삭제 방지 플러그인 역시 테스트 파일 3개로 검증했습니다(문자열 동적 경로와 Addressables 참조는 검사 범위 밖입니다).\n- 합류 기간(2026-09-13 ~ 2026-11-24) 동안 `develop` 브랜치에 총 91개의 커밋을 작성했습니다.",
   "aiSplit": {
-    "delegated": "마감 구간 QA 버그 수정, 튜토리얼 이식, 일부 셰이더 조정과 회귀 테스트 초안을 Claude와 같이 작성했습니다(2026-11-03부터, 제 커밋 91개 중 17개에 공동 작성 표시). 위의 드럼통 불 수정과 노말맵 음영이 여기에 듭니다.",
+    "delegated": "마감 구간 QA 버그 수정과 튜토리얼 이식, 드럼통 불 패치나 노말맵 음영을 비롯한 일부 셰이더 조정 및 회귀 테스트 초안 작성에 Claude를 함께 활용했습니다(2026-11-03부터 작성한 전체 91개 커밋 중 17개에 공동 작성 표시).",
     "mine": "캐릭터 림라이트, 물웅덩이 반사, 액체 셰이더 구조 설계, 대사 연출 파이프라인 설계, 전시 빌드 최종 검수를 직접 맡았습니다.",
     "checked": "공동 작성한 불 셰이더 수정과 글자 깨짐 패치에는 에디터 단위 테스트를 붙여 회귀를 막았고, 저장소에 작업 규칙(AGENTS.md)을 문서화해 AI 수정 범위를 통제했습니다."
   },
-  "retro": "언리얼만 쓰다가 처음으로 유니티 팀 프로젝트에 합류했습니다. C++ 경험이 있으니 C#과 유니티 API에 익숙해지면 된다고 생각해 코드부터 봤는데, Inspector에서 연결한 참조와 DI 때문에 코드만 따라가서는 실행 흐름이 드러나지 않았습니다. 에디터의 구조와 작업 방식을 먼저 공부하고 코드로 넘어갔어야 했는데, 한 달이 조금 안 되는 기간 동안 그 순서를 반대로 진행했습니다.\n\n웹과 유니티의 CSV를 맞추는 일도 순서가 아쉬웠습니다. JSON을 CSV로 바꿀 때 어떤 데이터를 공유하고 어떤 규칙으로 실행할지부터 정했다면, CSV를 수정할 때마다 양쪽 코드를 확인하는 일이 줄었을 것입니다.\n\n자세한 과정은 블로그 글 [졸업작품을 마치며](/blog/2026-12-22-1/)에 적었습니다.",
+  "retro": "언리얼만 쓰다가 처음으로 합류한 유니티 팀 프로젝트였습니다. C++ 경험이 있으니 C#과 유니티 API에만 익숙해지면 금방 적응할 거라 생각하고 코드부터 들여다봤는데, 막상 열어 보니 Inspector에서 연결한 참조와 DI 구조 때문에 코드만 따라가서는 전체 실행 흐름이 드러나지 않았습니다. 에디터의 구조와 작업 방식을 먼저 익힌 뒤 코드로 넘어갔어야 했는데, 한 달이 조금 안 되는 기간 동안 그 순서를 거꾸로 밟았던 셈입니다.\n\n웹 프로토타입과 유니티의 CSV를 맞추는 일도 초반 순서가 아쉬웠습니다. JSON을 CSV로 전환할 때부터 어떤 데이터를 공유하고 어떤 규칙으로 실행할지 먼저 정해 두었더라면, CSV를 고칠 때마다 양쪽 코드를 함께 뒤집어보며 확인하는 일이 훨씬 줄었을 것입니다.\n\n당시 겪었던 자세한 과정은 블로그 회고 글 [졸업작품을 마치며](/blog/2026-12-22-1/)에 따로 정리해 두었습니다.",
   "draft": false
 }
