@@ -1,6 +1,6 @@
 {
   "title": "JO:E",
-  "summary": "3D 해머 액션. 보스 패턴 시스템과 플레이어 전투 판정",
+  "summary": "3D 해머 액션. 보스 패턴 시스템과 캐릭터 애니메이션",
   "group": "game",
   "order": 1,
   "period": "2025.09 ~ 2025.11",
@@ -32,27 +32,17 @@
       "image": "/shots/joe-boss-intro.mp4"
     },
     {
-      "title": "몽타주 노티파이로 공격, 콤보, 재생 속도 구간 연결",
-      "desc": "타이밍 구간은 몽타주 트랙에서 직접 조절하되 실제 동작은 무기 컴포넌트와 맞물려 돌아가게 연결했습니다. 공격 노티파이는 구간의 시작과 끝에서 판정을 켜고 끄고(구간이 겹칠 때는 참조 카운트로 유지), 콤보 노티파이와 재생 속도 노티파이도 각각의 Begin~End 구간 동안만 다음 선입력 창을 열어 두거나 지정한 재생 배율을 적용한 뒤 종료 시 원래 속도(1.0)로 되돌립니다.",
+      "title": "몽타주 노티파이로 콤보 및 재생 속도 구간 연결",
+      "desc": "타이밍 구간은 몽타주 트랙에서 직접 조절할 수 있도록 노티파이로 빼 두었습니다. 콤보 노티파이는 Begin~End 구간 동안만 무기 컴포넌트의 다음 공격 입력을 열어 두고, 재생 속도 노티파이도 같은 방식으로 구간이 시작될 때 지정한 재생 배율을 적용한 뒤 종료 시 원래 속도(1.0)로 되돌립니다.",
       "image": "/shots/joe-2026-12-22-163230-zgvi.webp"
     },
     {
-      "title": "물리 오버라이드 대시와 입력 버퍼",
-      "desc": "대시가 나가는 동안에는 마찰과 감속을 낮춰 쭉 뻗어 나가는 직진감을 살리고, 끝나는 순간에는 반대로 높은 감속값을 걸어 바닥에서 미끄러지는 느낌을 잡았습니다. 여기에 공격 모션 도중 들어온 대시 입력도 무시되지 않도록 0.2초 동안 버퍼에 담아 두었다가 선입력으로 이어지게 처리했습니다.",
-      "image": "/shots/joe-2026-12-22-161935-j3kd.webp"
+      "title": "캐릭터 애니메이션 블루프린트와 AnimInstance",
+      "desc": "플레이어는 애니메이션 블루프린트에서 상태 머신과 블렌드 스페이스로 이동 동작을 잇고, 공격 몽타주는 슬롯으로 재생되도록 구성했습니다. 돌진하는 적은 C++로 UCTankerAnimInstance를 따로 두어 매 프레임 돌진 컴포넌트의 상태와 이동 속도를 읽어 오고, 돌진 준비부터 쿨다운까지를 단계별 bool 변수로 나눠 상태 머신에 넘기도록 연결했습니다.",
+      "image": "/shots/joe-tanker-charge.mp4"
     }
   ],
   "features": [
-    {
-      "title": "겹치는 공격 노티파이에서 판정이 조기 종료되던 문제",
-      "problem": "애니메이션 몽타주의 `AnimNotifyState` 구간에 맞춰 무기 콜라이더를 켜고 끄도록 잡았는데, 콤보가 넘어갈 때처럼 앞뒤 노티파이 구간이 몇 프레임 겹치면 뒤쪽 공격이 이미 판정을 켜 놓은 상태인데도 앞 공격의 `NotifyEnd`가 뒤늦게 호출되면서 콜라이더를 그냥 꺼버렸습니다. 그러다 보니 화면에서는 모션을 휘두르고 있는데 정작 타격 판정은 들어가지 않는 현상이 생겼습니다.",
-      "choice": "몽타주 트랙 간격을 일일이 벌려 겹침을 피하는 대신 코드에서 겹치는 구간을 자연스럽게 받아주도록 바꿨습니다. 무기 컴포넌트별로 현재 열려 있는 노티파이 구간 수를 세어 두었다가 `NotifyBegin`에서 카운트가 `0 → 1`이 되는 순간에만 콜라이더를 켜고 `NotifyEnd`에서는 `1 → 0`으로 완전히 닫힐 때만 끄는 구조인데, 판정 변경은 실행 권한이 있는 환경에서만 돌아가도록 막아 두어 에디터 미리보기 창에서는 불필요하게 동작하지 않습니다.",
-      "result": "바꾼 뒤로는 콤보 전환 중 노티파이 구간이 겹쳐도 마지막 구간이 끝날 때까지 공격 판정이 끊기지 않고 유지되고, 디버그 로그 옵션을 켜 두면 실제로 콜라이더가 켜진 시점과 중복 호출을 건너뛴 시점도 로그로 바로 볼 수 있습니다. 당시에는 이 참조 카운트 맵을 노티파이 클래스의 정적(`static`) 변수로 두었는데, PIE를 재시작하거나 인스턴스가 여럿일 때 이전 카운트 값이 남을 여지가 있어서 무기 컴포넌트의 멤버 변수로 옮기는 쪽이 더 안전합니다.",
-      "clip": "/shots/joe-2025-11-16-065042-32si.webp",
-      "code": "/* static */ void UCAnimNotifyState_PlayerAttack::EnableIfFirst(UCPlayerWeaponComponent* Comp, bool bDebug)\n{\n    if (!IsValid(Comp)) return;\n\n    const int32 After = IncRef(Comp);\n    if (After == 1)\n    {\n        Comp->EnableAttackBoxCollider();\n        if (bDebug)\n        {\n            UE_LOG(LogPF_PlayerAttackNotify, Log, TEXT(\"[Enable] %s (Ref=1)\"),\n                *GetNameSafe(Comp));\n        }\n    }\n    else if (bDebug)\n    {\n        UE_LOG(LogPF_PlayerAttackNotify, Verbose, TEXT(\"[Enable-Skip] %s (Ref=%d)\"),\n            *GetNameSafe(Comp), After);\n    }\n}\n\n/* static */ void UCAnimNotifyState_PlayerAttack::DisableIfNone(UCPlayerWeaponComponent* Comp, bool bDebug)\n{\n    if (!IsValid(Comp)) return;\n\n    const int32 After = DecRef(Comp);\n    if (After == 0)\n    {\n        Comp->DisableAttackBoxCollider();\n        if (bDebug)\n        {\n            UE_LOG(LogPF_PlayerAttackNotify, Log, TEXT(\"[Disable] %s (Ref=0)\"),\n                *GetNameSafe(Comp));\n        }\n    }\n    else if (bDebug)\n    {\n        UE_LOG(LogPF_PlayerAttackNotify, Verbose, TEXT(\"[Disable-Skip] %s (Ref=%d)\"),\n            *GetNameSafe(Comp), After);\n    }\n}",
-      "codeLang": "cpp",
-      "link": "https://github.com/PosisonFrog/PoisonMainGame/blob/8d08c2e0c6ebda336e728bc0b9ea1a1103fbe564/Source/PosisonFrog/00_Character/00_Player/00_Notify/CAnimNotifyState_PlayerAttack.cpp#L51-L91"
-    },
     {
       "title": "가중치 추첨과 거리 조건의 충돌: 보스 패턴 실행 전 검증과 폴백",
       "problem": "보스의 다음 행동을 고르는 추첨 단계에서는 플레이어와의 거리를 따로 확인하지 않고, 페이즈 `DataAsset`에 정의된 가중치와 쿨다운, 파워 조건만 보고 패턴을 뽑도록 되어 있었습니다. 그러다 보니 플레이어가 한참 멀리 떨어져 있는데 근접 내려찍기가 나가 허공을 치거나, 반대로 바로 코앞에 붙어 있는데 원거리 스킬이 나가는 어색한 상황이 벌어졌습니다.",
@@ -67,7 +57,7 @@
   "verify": "- 보스 페이즈 `DataAsset`에 에디터 유효성 검사(`IsDataValid`)를 넣어 잘못된 페이즈 구간이나 가중치 값이 들어가면 게임을 실행하기 전에 에디터에서 바로 잡히도록 했습니다.\n- 노티파이와 보스 패턴마다 디버그 로그 옵션을 두고 반복 플레이로 동작을 확인했고, 전시 첫날 현장 대응으로 올린 3차 핫픽스까지 포함해 전체 저장소 커밋 466개 중 290개를 작성했습니다(2025-09-02 ~ 2025-11-25, GitHub 기준).",
   "aiSplit": {
     "delegated": "- 보스 행동 분리, 패턴 선택 및 실행 구현 (본인 설계 기여 + AI 보조)",
-    "mine": "- 캐릭터 애니메이션 BP 및 애님 인스턴스 C++\n- 보스 패턴 시스템 설계 및 구성\n- 몽타주와 노티파이 연동 및 판정 수정\n- 기타 사운드 시스템",
+    "mine": "- 캐릭터 애니메이션 BP 및 애님 인스턴스 C++\n- 보스 패턴 시스템 설계 및 구성\n- 몽타주와 노티파이 연동\n- 기타 사운드 시스템",
     "checked": ""
   },
   "retro": "첫 협업 프로젝트였던 데다 당장 돌아가는 기능을 만드는 데 급급하다 보니까 구조 설계 면에서 아쉬움이 많이 남았습니다. 보스 상태 enum이나 타이머 감소, 패턴 종료, 사망 알림 진입점이 한곳으로 모이지 않고 여러 갈래로 갈라져 있어서 문제가 생겼을 때 디버깅 효율도 별로 좋지 않았고, 일반 적 클래스 구조 역시 깔끔하게 잡지 못한 채 보스 패턴 조회를 `ComponentTags`에 의존하거나 패턴 이름을 문자열로 직접 비교하는 코드가 여러 군데에 남았습니다. 개발 도중 주석으로 막아 둔 코드나 임시 `return`도 그대로 남아 있어서 2026년 12월 기준으로 유지보수를 위한 리팩토링을 진행하고 있습니다.",
