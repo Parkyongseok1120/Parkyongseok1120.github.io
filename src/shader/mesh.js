@@ -44,6 +44,22 @@ export const crate = () => {
   for (let i = 0; i < m.pos.length / 3; i++) { const p = at3(m.pos, i), n = at3(m.nor, i), up = n[2] ? [1, 0, 0] : [0, 0, 1], right = cross3(up, scale(n, -1)); m.uv[i * 2] = (1 + dot3(p, right)) / 2; m.uv[i * 2 + 1] = (1 - dot3(p, up)) / 2; }
   return m;
 };
+/** 노멀맵에 쓰는 탄젠트(그림의 가로 방향)를 넣는다. 세로 방향은 노멀 × 탄젠트이다. */
+export const tangents = m => {
+  m.tan = Array(m.pos.length);
+  for (let i = 0; i < m.idx.length; i += 3) {
+    const t = m.idx.slice(i, i + 3), [A, B, C] = t.map(k => at3(m.pos, k)), [a, b, c] = t.map(k => m.uv.slice(k * 2, k * 2 + 2)), p = b[1] - a[1], q = c[1] - a[1];
+    const T = norm(scale(add(scale(add(B, A, -1), q), add(C, A, -1), -p), (b[0] - a[0]) * q - (c[0] - a[0]) * p));
+    t.forEach(k => { for (let j = 0; j < 3; j++) m.tan[k * 3 + j] = T[j]; });
+  }
+  return m;
+};
+/** 모양을 늘리고 옮긴다. 축에 나란한 면만 있는 모양에 쓴다. */
+export const put = (m, size, at) => ({ ...m, pos: m.pos.map((x, i) => x * size[i % 3] + at[i % 3]) });
+/** 모양 여러 개를 하나로 합친다. */
+export const join = list => list.reduce((s, m) => { const n = s.pos.length / 3; return { pos: [...s.pos, ...m.pos], nor: [...s.nor, ...m.nor], uv: [...s.uv, ...m.uv], idx: [...s.idx, ...m.idx.map(k => k + n)] }; }, { pos: [], nor: [], uv: [], idx: [] });
+/** 바닥 위에 높이가 다른 기둥이 늘어선 모양. 바닥의 윗면이 z = -1 이다. */
+export const town = () => join([put(box(), [3.2, 2.2, .06], [0, 0, -1.06]), ...[-2.4, -.8, .8, 2.4].flatMap((x, i) => [-1.4, 0, 1.4].map((y, j) => { const h = [.55, 1.15, .8, 1.35, .7][(i * 2 + j) % 5]; return put(box(), [.3, .3, h], [x, y, h - 1]); }))]);
 /** +X 를 보는 삼각형. 노멀 자리에 꼭짓점의 색(빨강, 초록, 파랑)을 넣었다. */
 export const triangle = () => ({ pos: TRI.flat(), nor: IDENTITY3, idx: [0, 1, 2] });
 export const TRI = [[0, 0, 1], [0, 1.15, -.95], [0, -1.15, -.95]];
@@ -76,8 +92,11 @@ export const sheet = (n = 72, s = 1.7) => {
 };
 
 // ---------- 행렬 ----------
-/** x 쪽으로 sx 배 늘린 다음 z축으로 yaw 도 돌리는 World */
-export const world = (yaw, sx) => { const c = Math.cos(yaw * D2R), s = Math.sin(yaw * D2R); return [c * sx, s * sx, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; };
+/** x 쪽으로 sx 배 늘리고, x축으로 tilt 도 기울이고, z축으로 yaw 도 돌린 다음 y 쪽으로 my 만큼 옮기는 World */
+export const world = (yaw, sx, tilt = 0, my = 0) => {
+  const [c, s, C, T] = [Math.cos(yaw * D2R), Math.sin(yaw * D2R), Math.cos(tilt * D2R), Math.sin(tilt * D2R)];
+  return [c * sx, s * sx, 0, 0, -s * C, c * C, T, 0, s * T, -c * T, C, 0, 0, my, 0, 1];
+};
 export const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 /** 왼쪽 위 3×3 의 역행렬을 전치한 것. 열이 a, b, c 이면 결과의 열은 b×c, c×a, a×b 를 행렬식으로 나눈 값이다. */
 export const normalMatrix = M => {

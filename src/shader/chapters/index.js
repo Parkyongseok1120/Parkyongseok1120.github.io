@@ -17,14 +17,19 @@ const PLAN = [
   ['화면 효과', ['hdr', 'bloom']],
   ['이펙트', ['vertex', 'particle', 'luna']],
 ];
-/** 장의 순서와 따로 보는 예제. 문제가 없고 진도에 세지 않는다. 기초는 장보다 먼저, 응용은 장 다음에 나온다. */
-const BASIC = ['uvcolor', 'circle', 'vertexcolor', 'texture', 'diffuse', 'flash'], APPLIED = ['cel', 'outline', 'rim', 'dissolve', 'wave', 'worldtile'];
-const EXAMPLES = [...BASIC, ...APPLIED], pickAll = list => list.map(id => mods[`./${id}.js`]);
+/** 장의 순서와 따로 보는 예제. 문제가 없고 진도에 세지 않는다. 기초는 장보다 먼저, 나머지는 장 다음에 나온다. */
+const EXTRA = [
+  ['기초 예제', ['uvcolor', 'circle', 'vertexcolor', 'texture', 'diffuse', 'flash']],
+  ['공간 예제', ['localpos', 'snow', 'worldtile', 'screentone', 'fog']],
+  ['표면과 화면 예제', ['highlight', 'bump', 'glass', 'screenfx']],
+  ['응용 예제', ['cel', 'outline', 'rim', 'dissolve', 'wave']],
+];
+const EXAMPLES = EXTRA.flatMap(([, list]) => list), [basic, ...more] = EXTRA.map(([name, list]) => [name, list.map(id => mods[`./${id}.js`])]);
 const ids = PLAN.flatMap(([, list]) => list);
 export const TOTAL = ids.length;
 export const GROUPS = PLAN.map(([name, list]) => [name, list.map(id => mods[`./${id}.js`]).filter(Boolean)]).filter(([, list]) => list.length);
-GROUPS.unshift(['기초 예제', pickAll(BASIC)]);
-GROUPS.push(['응용 예제', pickAll(APPLIED)]);
+GROUPS.unshift(basic);
+GROUPS.push(...more);
 export const CH = GROUPS.flatMap(([, list]) => list);
 CH.forEach(c => { c.n = ids.indexOf(c.id) + 1; c.no = `${EXAMPLES.indexOf(c.id) + 1}번`; });
 

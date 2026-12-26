@@ -25,11 +25,12 @@ export const turnLight = () => ({ ms: 6000, lin: true, at: (u, v) => ({ around: 
  * extra    { 이름: 모양 } 단추에는 없고 passes 의 mesh 가 고르는 모양
  * params   [[이름, 글자, 최소, 최대, 간격, 단위]] 막대. around(빛 방향)가 있으면 그림에 빛의 위치를 표시한다
  * checks   [[이름, 글자]] 켜고 끄는 칸. 값은 'on' 이나 'off'
- * passes   [{ vs, fs, on(S, 그림), mesh(S), cull }] 차례로 겹쳐 그린다. mesh 가 없으면 고른 모양이다
- * uniforms (S, 그림) 유니폼. 행렬과 CameraPos, LightDir 은 따로 넣지 않아도 된다
+ * passes   [{ vs, fs, on(S, 그림), mesh(S), cull, blend(S), u(S, 그림) }] 차례로 겹쳐 그린다. mesh 가 없으면 고른 모양이고, u 는 이 차례에만 쓰는 유니폼이다
+ * uniforms (S, 그림) 유니폼. 행렬과 CameraPos, LightDir, ViewSize 는 따로 넣지 않아도 된다
  * images   { 이름: 캔버스를 만드는 함수 } 셰이더가 읽을 텍스처
  * mark     (O, S, 그림) 그림 위에 글자나 점을 겹쳐 그린다
- * view     { dist, yaw, pitch }, ground 는 바닥 격자의 높이
+ * view     { dist, yaw, pitch }, ground 는 바닥 격자의 높이. null 이면 그리지 않는다
+ * state    물체는 yaw(회전), sx(가로로 늘리기), tilt(X축으로 기울이기), my(Y로 옮기기)로 놓는다
  * calc(S)  "계산 과정"에 쓸 글. now(S) 는 이름 풀이의 "지금 값" { 이름: 글자 }
  */
 export function example({ id, pics, shapes, extra = {}, params, checks = [], passes, uniforms, images = {}, mark, view: cam, ground = -1.25, calc, now, play = turnLight, state, ...rest }) {
@@ -40,7 +41,7 @@ export function example({ id, pics, shapes, extra = {}, params, checks = [], pas
     viz: compareHTML(pics),
     bar: shapes.length > 1 ? segHTML(el('shape'), shapes) : '',
     controls: params.map(([k, t, a, b, s]) => rngHTML(el(k), t, a, b, s)).join('') + checks.map(([k, t]) => `<label class="check"><input type="checkbox" id="${el(k)}"><span>${t}</span></label>`).join(''),
-    state: { shape: shapes[0][0], yaw: 0, sx: 1, around: 35, up: 40, ...state },
+    state: { shape: shapes[0][0], yaw: 0, sx: 1, tilt: 0, my: 0, around: 35, up: 40, ...state },
     play,
     apply(S, st) { if (st?.pic) this.show?.(st.pic); },
     init(ch) {
@@ -52,13 +53,13 @@ export function example({ id, pics, shapes, extra = {}, params, checks = [], pas
       ];
       checks.forEach(([k]) => $('#' + el(k)).addEventListener('change', e => { S[k] = e.target.checked ? 'on' : 'off'; ch.up(); }));
       function draw(O, k) {
-        const W = world(S.yaw, S.sx), L = light(S.around, S.up), p = O.cam.pos, eye = [p[0], -p[1], p[2]], front = dot3(L, eye) > 0;
-        const u = { World: W, NormalMatrix: normalMatrix(W), CameraPos: eye, LightDir: L, ...camera(O), ...uniforms(S, k) };
+        const W = world(S.yaw, S.sx, S.tilt, S.my), px = Math.min(2, devicePixelRatio || 1), L = light(S.around, S.up), p = O.cam.pos, eye = [p[0], -p[1], p[2]], front = dot3(L, eye) > 0;
+        const u = { World: W, NormalMatrix: normalMatrix(W), CameraPos: eye, LightDir: L, ViewSize: [Math.round(O.w * px), Math.round(O.h * px)], ...camera(O), ...uniforms(S, k) };
         const sun = () => { const e = scale(L, 2.05); O.line(scale(L, 1.6), e, pal.b, 3, [5, 5]); O.dot(e, pal.b, 7); O.text(e, '빛', pal.b); };
-        floor(O, 3, 1, ground);
+        if (ground !== null) floor(O, 3, 1, ground);
         if (lamp && !front) sun(); // 물체 뒤에 있으면 먼저 그려서 가려지게 한다
         let out = null;
-        passes.forEach((q, i) => { if (!q.on || q.on(S, k)) out = scenes[i].draw(O.w, O.h, q.mesh?.(S) ?? S.shape, u, { over: !!out, cull: q.cull }) ?? out; });
+        passes.forEach((q, i) => { if (!q.on || q.on(S, k)) out = scenes[i].draw(O.w, O.h, q.mesh?.(S) ?? S.shape, q.u ? { ...u, ...q.u(S, k) } : u, { over: !!out, cull: q.cull, blend: q.blend?.(S) }) ?? out; });
         if (out) O.c.drawImage(out, 0, 0, O.w, O.h);
         if (lamp && front) sun();
         mark?.(O, S, k);

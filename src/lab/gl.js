@@ -24,7 +24,7 @@ export function readError(log) {
 }
 
 export class Scene {
-  /** vs, fs 는 GLSL 글, meshes 는 { 이름: { pos, nor, uv, idx } } 이다. uv 는 없어도 된다. images 는 { 셰이더의 이름: 캔버스 } 텍스처이다. */
+  /** vs, fs 는 GLSL 글, meshes 는 { 이름: { pos, nor, uv, tan, idx } } 이다. uv 와 tan 은 없어도 된다. images 는 { 셰이더의 이름: 캔버스 } 텍스처이다. */
   constructor(vs, fs, meshes, images = {}) {
     Object.assign(this, { vs, fs, meshes, images, error: null });
     if (context()) { live.add(this); this.build(); }
@@ -39,8 +39,8 @@ export class Scene {
     this.use(this.vs, this.fs);
     for (const [k, m] of Object.entries(this.meshes)) {
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-      [m.pos, m.nor, m.uv].forEach((data, i) => {
-        if (!data) return; const n = i < 2 ? 3 : 2;
+      [m.pos, m.nor, m.uv, m.tan].forEach((data, i) => {
+        if (!data) return; const n = i === 2 ? 2 : 3;
         gl.bindBuffer(gl.ARRAY_BUFFER, this.keep(gl.createBuffer())); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0);
       });
@@ -73,14 +73,17 @@ export class Scene {
   /**
    * w x h 크기로 그리고 그 캔버스를 돌려준다. u 는 유니폼이고 값의 개수로 형식을 정한다(1, 3, 4, 16).
    * over 가 참이면 지우지 않고 앞의 그림 위에 겹친다. cull 은 그리지 않을 면으로 'front' 나 'back' 이다.
+   * blend 가 있으면 앞의 그림과 불투명도에 맞춰 섞는다. 'write' 는 깊이도 적고 'read' 는 견주기만 한다.
    */
-  draw(w, h, mesh, u, { over = false, cull = '' } = {}) {
+  draw(w, h, mesh, u, { over = false, cull = '', blend = '' } = {}) {
     if (!this.ok || !this.prog) return null;
     const d = Math.min(2, devicePixelRatio || 1), W = Math.max(1, Math.round(w * d)), H = Math.max(1, Math.round(h * d)), el = gl.canvas;
     if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
-    gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.enable(gl.DEPTH_TEST); if (!over) gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); if (!over) gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     // 왼손 좌표계를 맞추느라 y 를 뒤집어서, 바깥에서 볼 때 시계 방향으로 도는 삼각형이 앞면이 된다
     if (cull) { gl.enable(gl.CULL_FACE); gl.frontFace(gl.CW); gl.cullFace(cull === 'front' ? gl.FRONT : gl.BACK); } else gl.disable(gl.CULL_FACE);
+    if (blend) { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
+    gl.depthMask(blend !== 'read');
     gl.useProgram(this.prog);
     for (const [k, v] of Object.entries(u)) {
       const l = this.loc[k] ??= gl.getUniformLocation(this.prog, k);

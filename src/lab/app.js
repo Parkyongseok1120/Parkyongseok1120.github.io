@@ -167,7 +167,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     ch.run = () => { player.stop(); ch.up(); player.start(); };
     cur = ch; ch.init(ch); player.load(src);
     ch.ask = !!ch.predict && !ch.step && P(id).pre === undefined;
-    if (ch.ask || ch.step) home(ch); else if (first) applySt(ch, ch.story[0].to);
+    if (ch.ask || ch.step) home(ch); else if (first) { applySt(ch, ch.story[0].to); if (!ch.quiz) applySt(ch, ch.story[0].then); } // 예제는 움직임이 끝난 뒤의 그림부터 보여 준다
     if (ch.quiz) quiz($('#p-quiz'), {
       need: 4, score: n => `${n} / 5`, rule: '5문제 가운데 4문제 이상 맞히면 통과입니다',
       make: () => { const q = shuffle(ch.quiz).map(g => g()), n = q.filter(x => !x.o).slice(0, 2), e = shuffle(essays(ch)).slice(0, 2); return [...q.filter(x => x.o).slice(0, 5 - n.length - e.length), ...n, ...e]; },
