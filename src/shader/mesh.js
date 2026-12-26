@@ -36,11 +36,23 @@ export const slope = () => flat([
   quad([-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1]),
   [[-1, -1, -1], [1, -1, -1], [-1, -1, 1]], [[-1, 1, -1], [1, 1, -1], [-1, 1, 1]],
 ]);
+/** +X 를 보는 네모난 판. UV 는 보는 사람의 왼쪽 위가 (0, 0) 이다. */
+export const board = () => orient({ pos: [0, 1, 1, 0, -1, 1, 0, -1, -1, 0, 1, -1], nor: [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0], uv: [0, 0, 1, 0, 1, 1, 0, 1], idx: [0, 1, 2, 0, 2, 3] });
+/** 면마다 바깥에서 볼 때 왼쪽 위가 (0, 0) 인 상자. 윗면과 아랫면은 +X 쪽을 위로 본다. */
+export const crate = () => {
+  const m = box();
+  for (let i = 0; i < m.pos.length / 3; i++) { const p = at3(m.pos, i), n = at3(m.nor, i), up = n[2] ? [1, 0, 0] : [0, 0, 1], right = cross3(up, scale(n, -1)); m.uv[i * 2] = (1 + dot3(p, right)) / 2; m.uv[i * 2 + 1] = (1 - dot3(p, up)) / 2; }
+  return m;
+};
+/** +X 를 보는 삼각형. 노멀 자리에 꼭짓점의 색(빨강, 초록, 파랑)을 넣었다. */
+export const triangle = () => ({ pos: TRI.flat(), nor: IDENTITY3, idx: [0, 1, 2] });
+export const TRI = [[0, 0, 1], [0, 1.15, -.95], [0, -1.15, -.95]];
+const IDENTITY3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 export const ball = (nu = 64, nv = 32) => {
-  const pos = [], idx = [];
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu * 2 * Math.PI, b = j / nv * Math.PI; pos.push(Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a), Math.cos(b)); }
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu * 2 * Math.PI, b = j / nv * Math.PI; pos.push(Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a), Math.cos(b)); uv.push(1 - i / nu, j / nv); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-  return orient({ pos, nor: pos.slice(), idx });
+  return orient({ pos, nor: pos.slice(), uv, idx });
 };
 
 /** 곡선을 따라가는 관. path(t) 는 0~1 에서 닫힌 곡선이다. */

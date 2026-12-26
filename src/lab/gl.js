@@ -24,9 +24,9 @@ export function readError(log) {
 }
 
 export class Scene {
-  /** vs, fs 는 GLSL 글, meshes 는 { 이름: { pos, nor, uv, idx } } 이다. uv 는 없어도 된다. */
-  constructor(vs, fs, meshes) {
-    Object.assign(this, { vs, fs, meshes, error: null });
+  /** vs, fs 는 GLSL 글, meshes 는 { 이름: { pos, nor, uv, idx } } 이다. uv 는 없어도 된다. images 는 { 셰이더의 이름: 캔버스 } 텍스처이다. */
+  constructor(vs, fs, meshes, images = {}) {
+    Object.assign(this, { vs, fs, meshes, images, error: null });
     if (context()) { live.add(this); this.build(); }
   }
   /** WebGL2 를 쓸 수 있는 브라우저인지 */
@@ -34,7 +34,7 @@ export class Scene {
   get ok() { return !!gl && !gl.isContextLost(); }
 
   build() {
-    this.prog = null; this.vaos = {}; this.bufs = [];
+    this.prog = null; this.vaos = {}; this.bufs = []; this.texs = [];
     if (!this.ok) return;
     this.use(this.vs, this.fs);
     for (const [k, m] of Object.entries(this.meshes)) {
@@ -48,6 +48,11 @@ export class Scene {
       this.vaos[k] = [vao, m.idx.length];
     }
     gl.bindVertexArray(null);
+    for (const [k, el] of Object.entries(this.images)) { // 그림의 첫 줄이 v = 0 이라서 언리얼처럼 위가 0 이다. 1을 넘으면 반복한다
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
+      gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      this.texs.push([k, t]);
+    }
   }
   keep(b) { this.bufs.push(b); return b; }
 
@@ -81,6 +86,7 @@ export class Scene {
       const l = this.loc[k] ??= gl.getUniformLocation(this.prog, k);
       if (typeof v === 'number') gl.uniform1f(l, v); else if (v.length === 16) gl.uniformMatrix4fv(l, false, v); else gl[`uniform${v.length}fv`](l, v);
     }
+    this.texs.forEach(([k, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(this.loc[k] ??= gl.getUniformLocation(this.prog, k), i); });
     const [vao, n] = this.vaos[mesh];
     gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(null);
     return el;
@@ -93,9 +99,9 @@ export class Scene {
   dispose() {
     if (!live.delete(this) || !this.ok) return;
     for (const [vao] of Object.values(this.vaos)) gl.deleteVertexArray(vao);
-    this.bufs.forEach(b => gl.deleteBuffer(b));
+    this.bufs.forEach(b => gl.deleteBuffer(b)); this.texs.forEach(([, t]) => gl.deleteTexture(t));
     if (this.prog) gl.deleteProgram(this.prog);
-    this.prog = null; this.vaos = {}; this.bufs = [];
+    this.prog = null; this.vaos = {}; this.bufs = []; this.texs = [];
   }
 }
 

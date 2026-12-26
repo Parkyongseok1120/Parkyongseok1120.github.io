@@ -27,10 +27,12 @@ export const turnLight = () => ({ ms: 6000, lin: true, at: (u, v) => ({ around: 
  * checks   [[이름, 글자]] 켜고 끄는 칸. 값은 'on' 이나 'off'
  * passes   [{ vs, fs, on(S, 그림), mesh(S), cull }] 차례로 겹쳐 그린다. mesh 가 없으면 고른 모양이다
  * uniforms (S, 그림) 유니폼. 행렬과 CameraPos, LightDir 은 따로 넣지 않아도 된다
+ * images   { 이름: 캔버스를 만드는 함수 } 셰이더가 읽을 텍스처
+ * mark     (O, S, 그림) 그림 위에 글자나 점을 겹쳐 그린다
  * view     { dist, yaw, pitch }, ground 는 바닥 격자의 높이
  * calc(S)  "계산 과정"에 쓸 글. now(S) 는 이름 풀이의 "지금 값" { 이름: 글자 }
  */
-export function example({ id, pics, shapes, extra = {}, params, checks = [], passes, uniforms, view: cam, ground = -1.25, calc, now, play = turnLight, state, ...rest }) {
+export function example({ id, pics, shapes, extra = {}, params, checks = [], passes, uniforms, images = {}, mark, view: cam, ground = -1.25, calc, now, play = turnLight, state, ...rest }) {
   const el = k => `${id}-${k}`, MESH = { ...Object.fromEntries(shapes.map(([k, , m]) => [k, m])), ...extra }, lamp = params.some(([k]) => k === 'around');
   return {
     id, ...rest,
@@ -42,7 +44,7 @@ export function example({ id, pics, shapes, extra = {}, params, checks = [], pas
     play,
     apply(S, st) { if (st?.pic) this.show?.(st.pic); },
     init(ch) {
-      const S = ch.S, scenes = passes.map(p => new Scene(p.vs, p.fs, MESH)); let view = null, dist = 0;
+      const S = ch.S, img = Object.fromEntries(Object.entries(images).map(([k, f]) => [k, f()])), scenes = passes.map(p => new Scene(p.vs, p.fs, MESH, img)); let view = null, dist = 0;
       ch.ui = [
         ...shapes.length > 1 ? [seg(el('shape'), () => S.shape, x => { S.shape = x; ch.up(); })] : [],
         ...params.map(([k, , , , s, u = '']) => rng(el(k), () => +S[k].toFixed(3), x => { S[k] = x; ch.up(); }, x => fmt(x, s < .01 ? 3 : 2) + u)),
@@ -59,6 +61,7 @@ export function example({ id, pics, shapes, extra = {}, params, checks = [], pas
         passes.forEach((q, i) => { if (!q.on || q.on(S, k)) out = scenes[i].draw(O.w, O.h, q.mesh?.(S) ?? S.shape, u, { over: !!out, cull: q.cull }) ?? out; });
         if (out) O.c.drawImage(out, 0, 0, O.w, O.h);
         if (lamp && front) sun();
+        mark?.(O, S, k);
       }
       if (watch(scenes.find(s => s.error) ?? scenes.at(-1), $('.cmp'), STILL[`./still/${id}.webp`]?.src, () => ch.up())) view = compare(draw, cam);
       ch.render = () => { if (S.dist && S.dist !== dist) view?.dist(dist = S.dist); view?.render(); };
