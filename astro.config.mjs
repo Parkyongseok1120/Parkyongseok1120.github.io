@@ -12,7 +12,7 @@ function regenTitles() {
   for (const py of ['python', 'python3']) {
     const run = (f) => spawnSync(py, [f], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
     if (run('scripts/make_display_titles.py').error) continue;
-    run('scripts/make_lab_titles.py'); // Visual GameMath 의 장 제목
+    run('scripts/make_lab_titles.py'); // Visual GameMath 와 Visual Shader 의 장 제목
     return;
   }
 }
@@ -46,7 +46,7 @@ function localAdmin() {
         let timer;
         server.watcher.on('change', (f) => {
           const rel = path.relative(ROOT, f).replaceAll('\\', '/');
-          if (/^src\/(data|content|lab\/chapters)\//.test(rel) && !rel.endsWith('.generated.json')) {
+          if (/^src\/(data|content|(lab|shader)\/chapters)\//.test(rel) && !rel.endsWith('.generated.json')) {
             clearTimeout(timer);
             timer = setTimeout(regenTitles, 150);
           }

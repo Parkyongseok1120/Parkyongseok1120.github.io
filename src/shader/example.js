@@ -1,0 +1,72 @@
+// 예제 하나를 장 파일의 모양으로 만든다. 예제마다 다른 것은 셰이더, 막대, 단계뿐이라서 나머지를 여기에 모았다.
+import { $, D2R, pal, dot3, seg, rng, segHTML, rngHTML, fmt } from '../lab/engine.js';
+import { floor, norm, scale } from '../lab/math3.js';
+import { Scene, camera, watch } from '../lab/gl.js';
+import { compare, compareHTML } from '../lab/compare.js';
+import { world, normalMatrix } from './mesh.js';
+
+/** 그림을 그릴 수 없는 브라우저에서 대신 보여 줄 사진. still/<id>.webp */
+const STILL = import.meta.glob('./still/*.webp', { eager: true, import: 'default' });
+
+/** 빛으로 가는 방향. around 는 옆으로 도는 각도, up 은 높이이다. */
+export const light = (around, up) => norm([Math.cos(around * D2R) * Math.cos(up * D2R), Math.sin(around * D2R) * Math.cos(up * D2R), Math.sin(up * D2R)]);
+/** 빛이 처음 보는 방향의 반대쪽, 곧 물체 뒤에 있는지 */
+export const behind = S => Math.abs(((S.around - 52 + 540) % 360) - 180) >= 120;
+/** 테마의 글자색을 셰이더에 넘길 0~1 값으로 바꾼다. */
+export const ink = () => pal.ink.match(/[\d.]+/g).slice(0, 3).map(x => x / 255);
+/** 색 견본. c 는 0~1 세 개이다. */
+export const chip = (c, t) => `<div class="chip"><i style="background:rgb(${c.map(x => Math.round(Math.min(1, Math.max(0, x)) * 255))})"></i>${t}</div>`;
+/** 빛을 한 바퀴 돌리는 재생 */
+export const turnLight = () => ({ ms: 6000, lin: true, at: (u, v) => ({ around: ((v.around + 360 * u + 180) % 360 + 360) % 360 - 180 }) });
+
+/**
+ * pics     [[이름, 제목]] 한 장이나 두 장
+ * shapes   [[이름, 글자, 모양]] 하나뿐이면 고르는 단추가 나오지 않는다
+ * extra    { 이름: 모양 } 단추에는 없고 passes 의 mesh 가 고르는 모양
+ * params   [[이름, 글자, 최소, 최대, 간격, 단위]] 막대. around(빛 방향)가 있으면 그림에 빛의 위치를 표시한다
+ * checks   [[이름, 글자]] 켜고 끄는 칸. 값은 'on' 이나 'off'
+ * passes   [{ vs, fs, on(S, 그림), mesh(S), cull }] 차례로 겹쳐 그린다. mesh 가 없으면 고른 모양이다
+ * uniforms (S, 그림) 유니폼. 행렬과 CameraPos, LightDir 은 따로 넣지 않아도 된다
+ * view     { dist, yaw, pitch }, ground 는 바닥 격자의 높이
+ * calc(S)  "계산 과정"에 쓸 글. now(S) 는 이름 풀이의 "지금 값" { 이름: 글자 }
+ */
+export function example({ id, pics, shapes, extra = {}, params, checks = [], passes, uniforms, view: cam, ground = -1.25, calc, now, play = turnLight, state, ...rest }) {
+  const el = k => `${id}-${k}`, MESH = { ...Object.fromEntries(shapes.map(([k, , m]) => [k, m])), ...extra }, lamp = params.some(([k]) => k === 'around');
+  return {
+    id, ...rest,
+    tip: '끌면 보는 방향이 바뀌고, 휠을 굴리면 가까워집니다',
+    viz: compareHTML(pics),
+    bar: shapes.length > 1 ? segHTML(el('shape'), shapes) : '',
+    controls: params.map(([k, t, a, b, s]) => rngHTML(el(k), t, a, b, s)).join('') + checks.map(([k, t]) => `<label class="check"><input type="checkbox" id="${el(k)}"><span>${t}</span></label>`).join(''),
+    state: { shape: shapes[0][0], yaw: 0, sx: 1, around: 35, up: 40, ...state },
+    play,
+    apply(S, st) { if (st?.pic) this.show?.(st.pic); },
+    init(ch) {
+      const S = ch.S, scenes = passes.map(p => new Scene(p.vs, p.fs, MESH)); let view = null, dist = 0;
+      ch.ui = [
+        ...shapes.length > 1 ? [seg(el('shape'), () => S.shape, x => { S.shape = x; ch.up(); })] : [],
+        ...params.map(([k, , , , s, u = '']) => rng(el(k), () => +S[k].toFixed(3), x => { S[k] = x; ch.up(); }, x => fmt(x, s < .01 ? 3 : 2) + u)),
+        ...checks.map(([k]) => () => { $('#' + el(k)).checked = S[k] === 'on'; }),
+      ];
+      checks.forEach(([k]) => $('#' + el(k)).addEventListener('change', e => { S[k] = e.target.checked ? 'on' : 'off'; ch.up(); }));
+      function draw(O, k) {
+        const W = world(S.yaw, S.sx), L = light(S.around, S.up), p = O.cam.pos, eye = [p[0], -p[1], p[2]], front = dot3(L, eye) > 0;
+        const u = { World: W, NormalMatrix: normalMatrix(W), CameraPos: eye, LightDir: L, ...camera(O), ...uniforms(S, k) };
+        const sun = () => { const e = scale(L, 2.05); O.line(scale(L, 1.6), e, pal.b, 3, [5, 5]); O.dot(e, pal.b, 7); O.text(e, '빛', pal.b); };
+        floor(O, 3, 1, ground);
+        if (lamp && !front) sun(); // 물체 뒤에 있으면 먼저 그려서 가려지게 한다
+        let out = null;
+        passes.forEach((q, i) => { if (!q.on || q.on(S, k)) out = scenes[i].draw(O.w, O.h, q.mesh?.(S) ?? S.shape, u, { over: !!out, cull: q.cull }) ?? out; });
+        if (out) O.c.drawImage(out, 0, 0, O.w, O.h);
+        if (lamp && front) sun();
+      }
+      if (watch(scenes.find(s => s.error) ?? scenes.at(-1), $('.cmp'), STILL[`./still/${id}.webp`]?.src, () => ch.up())) view = compare(draw, cam);
+      ch.render = () => { if (S.dist && S.dist !== dist) view?.dist(dist = S.dist); view?.render(); };
+      ch.home = () => { dist = 0; view?.home(); };
+      ch.show = k => view?.show(k);
+      ch.leave = () => scenes.forEach(s => s.dispose());
+      ch.now = n => now?.(S)[n] ?? '';
+      ch.calc = () => calc(S);
+    },
+  };
+}

@@ -67,7 +67,22 @@ const desc = '벡터, 행렬, 사원수, 카메라처럼 게임 개발에 쓰는
     </main>
     <noscript><p style="padding:20px">이 페이지는 자바스크립트가 켜져 있어야 열립니다.</p></noscript>
     <script>
-      import '../lab/app.js';
+      import { start } from '../lab/app.js';
+      import { CH, GROUPS, EDGES } from '../lab/chapters/index.js';
+      import { FX } from '../lab/formulas.js';
+      import { ESSAY } from '../lab/essay.js';
+
+      const files = import.meta.glob<string>('../lab/code/*.cpp', { query: '?raw', import: 'default' });
+      start({
+        name: 'Visual GameMath', key: 'vgm-',
+        views: [['learn', '학습'], ['fx', '공식'], ['map', '지도'], ['exam', '시험']],
+        CH, GROUPS, EDGES, FX, ESSAY,
+        titles: import.meta.glob('../lab/titles/*.json', { import: 'default' }),
+        code: [
+          { id: 'cpp', name: '직접 구현', lang: 'cpp', file: (id: string) => files[`../lab/code/${id}.cpp`] },
+          { id: 'ue', name: '언리얼', lang: 'ue', file: (id: string) => files[`../lab/code/${id}.ue.cpp`] },
+        ],
+      });
     </script>
   </body>
 </html>

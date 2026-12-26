@@ -1,0 +1,75 @@
+/* Visual Shader 에서 더 쓰는 부품. 공간 이름표, 이름 풀이, 예측 칸, 비교 화면. 색은 themes.css 의 변수만 쓴다. */
+
+/* 공간 이름표. 공간마다 색을 다르게 하지 않는다 */
+.sp { display: inline-block; padding: 0 5px; border: 1px solid currentColor; font: 700 12px/17px var(--mono); font-style: normal; vertical-align: 1px; }
+
+/* 비교 화면 */
+.cmp { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--line); container-type: size; }
+.cmp figure { position: relative; margin: 0; overflow: hidden; background: var(--solid); }
+.cmp figure::before { content: ""; position: absolute; inset: 0; background: var(--cv); }
+.cmp figcaption { position: absolute; left: 14px; top: 10px; font-weight: 800; font-size: 15px; pointer-events: none; }
+.cmp canvas { cursor: grab; }
+.cmp:not(:has(figure + figure)) { grid-template-columns: 1fr; }
+.cmpt { display: none; }
+@container (max-width: 620px) {
+  .cmp figure { grid-area: 1 / 1 / 2 / 3; }
+  .cmp:has(figure + figure) .cmpt { display: flex; position: absolute; z-index: 2; left: 8px; top: 8px; }
+  .cmp figcaption { display: none; }
+}
+.cmp figure.on { z-index: 1; }
+.glmsg { position: absolute; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; width: min(90%, 460px); padding: 16px 18px; background: var(--solid); border: 1px solid var(--line); }
+.glmsg pre { margin-top: 8px; max-height: 8em; }
+.glmsg .btn { margin-top: 10px; }
+.still { position: absolute; inset: 0; grid-column: 1 / -1; display: flex; flex-direction: column; background: var(--solid); }
+.still img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.still p { padding: 10px 16px; font-size: 14px; text-align: center; }
+
+/* 누를 수 있는 이름. 점선 밑줄 */
+.tm { font: inherit; color: inherit; text-decoration: underline dotted 1.5px; text-underline-offset: 4px; }
+.tm.ct { color: var(--r); } .tm.ck { color: var(--a); font-weight: 700; } .tm.cf { font-weight: 700; }
+.tm:hover, .tm[aria-expanded="true"] { background: var(--on); color: var(--onink); text-decoration-color: transparent; }
+:is(.say, .p-say) .tm { font-family: var(--mono); font-size: .94em; font-weight: 700; }
+code .ln { display: block; width: max-content; min-width: 100%; }
+
+/* 이름 풀이 칸. 누른 줄 바로 아래에 펼친다 */
+.ncard { padding: 12px 16px 14px; background: var(--pane2); border-left: 4px solid var(--a); font: 15px/1.6 "NanumSquare Neo", "NanumSquare Neo Rest", "Malgun Gothic", sans-serif; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.p-code pre { container-type: inline-size; }
+.p-code .ncard { position: sticky; left: 0; width: 100cqw; margin: 4px 0 8px; background: var(--solid); }
+.say .ncard { margin-top: 8px; max-width: 48em; }
+.ncard p { min-height: 0 !important; }
+.ncard .nt { display: flex; align-items: center; gap: 8px; } .ncard .nt b { font: 700 16px/1.5 var(--mono); }
+.ncard .np { color: var(--muted); font-size: 14px; }
+.ncard dl { display: grid; gap: 2px; margin-top: 6px; }
+.ncard dl > div { display: grid; grid-template-columns: 4.4em 1fr; }
+.ncard dt { color: var(--muted); } .ncard dd { font-variant-numeric: var(--num); }
+.ncard .btns { margin-top: 10px; } .ncard .btn { min-height: 36px; padding: 0 13px; font-size: 14px; }
+.ncard .btn[aria-pressed="true"] { background: var(--ink); color: var(--solid); border-color: var(--ink); }
+
+/* 예측 칸 */
+.pre .opt.two { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-width: 48em; margin: 8px 0 4px; }
+.pre .opt button { display: flex; justify-content: space-between; gap: 12px; min-height: 46px; align-items: center; font-weight: 700; }
+.pre .opt .sel { border: 2px solid var(--ink); } .pre .opt span { font-size: 14px; }
+.say .pre p { min-height: 0; }
+
+/* 값, 언리얼 설명, 알림 */
+.chip { color: var(--muted); font-size: 14px; } .chip i { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 1px solid var(--line); vertical-align: -2px; }
+.calc .chip { padding-bottom: 8px; }
+.doc h3 { margin: 22px 0 8px; } .doc h3:first-child { margin-top: 4px; }
+.doc li { padding: 3px 0 3px 1.5em; position: relative; }
+.doc li::before { content: ""; position: absolute; left: 2px; top: 1em; width: 6px; height: 6px; background: currentColor; }
+.doc ol { counter-reset: n; } .doc ol li { counter-increment: n; } .doc ol li::before { content: counter(n) "."; top: 3px; width: auto; height: auto; background: none; font-weight: 800; }
+.doc p { margin-top: 8px; }
+.doc code { font: 700 .92em var(--mono); }
+/* 채워진 버튼은 화면에 하나만 둔다. 다음 할 일은 [다음] 이라서 재생은 채우지 않는다 */
+.vsh .play #pgo { background: var(--pane2); color: inherit; border-color: var(--line); }
+.vsh .play #pgo:hover { background: var(--ink); color: var(--solid); border-color: var(--ink); }
+.foot #home { flex: none; min-height: 36px; padding: 0 14px; font-size: 14px; }
+.nosave { position: fixed; z-index: 30; left: 50%; bottom: 20px; translate: -50% 0; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 24px); padding: 10px 10px 10px 18px; background: var(--solid); border: 1px solid var(--line); }
+
+@media (max-width: 900px) {
+  /* 설명보다 그림이 먼저이다. 그림만 화면의 40%가 되도록 칸을 키운다 */
+  body.vsh { grid-template-rows: 52px 52% minmax(0, 1fr) auto; }
+  .vsh .foot { flex-wrap: nowrap; gap: 10px; padding: 4px 12px; } .vsh .play { flex: 1; } .vsh .play #pre { display: none; } /* [재생]이 끝난 뒤에는 처음부터 다시 재생한다 */
+  .foot #home { padding: 0 12px; } .foot #home, .vsh .play #pgo { min-height: 42px; }
+  .p-say .pre .opt.two { grid-template-columns: 1fr 1fr; }
+}

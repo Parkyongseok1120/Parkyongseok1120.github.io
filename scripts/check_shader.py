@@ -1,0 +1,69 @@
+"""Visual Shader 의 장을 확인한다. 장을 고친 뒤에 python scripts/check_shader.py 로 실행한다.
+
+- code/<장>.hlsl 의 VSMain 과 PSMain 이 컴파일되는지 (glslangValidator, dxc, fxc 가운데 있는 것으로)
+- HLSL 에 나오는 이름과 장의 terms 가 모두 glossary.js 에 있는지
+- 단계 설명이 세 문장을 넘지 않는지
+- 먼저 볼 GameMath 장의 번호와 이름이 지금 GameMath 와 같은지
+"""
+import glob, os, re, shutil, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SH, LAB = os.path.join(ROOT, "src", "shader"), os.path.join(ROOT, "src", "lab")
+read = lambda *p: open(os.path.join(*p), encoding="utf-8").read()
+bad = []
+
+def compiler():
+    for n in ("glslangValidator", "dxc", "fxc"):
+        if shutil.which(n):
+            return n, shutil.which(n)
+    for n in ("dxc", "fxc"):   # Windows SDK 에 들어 있다
+        found = sorted(glob.glob(rf"C:\Program Files (x86)\Windows Kits\10\bin\*\x64\{n}.exe"))
+        if found:
+            return n, found[-1]
+    return None, None
+
+def compile_hlsl(path):
+    name, exe = compiler()
+    if not exe:
+        print("[shader] HLSL 컴파일러가 없어 컴파일 확인을 건너뜀")
+        return
+    out = os.path.join(tempfile.gettempdir(), "check_shader.bin")
+    for stage, entry in (("vs", "VSMain"), ("ps", "PSMain")):
+        cmd = {
+            "glslangValidator": [exe, "-D", "-V", "-S", {"vs": "vert", "ps": "frag"}[stage], "-e", entry, "-o", out, path],
+            "dxc": [exe, "-T", stage + "_6_0", "-E", entry, "-WX", "-Fo", out, path],
+            "fxc": [exe, "/nologo", "/WX", "/T", stage + "_5_0", "/E", entry, "/Fo", out, path],
+        }[name]
+        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+        if r.returncode:
+            bad.append(f"{os.path.basename(path)} {entry} 컴파일 실패 ({name})\n{r.stdout}{r.stderr}")
+        else:
+            print(f"[shader] {os.path.basename(path)} {entry} 컴파일됨 ({name})")
+
+terms = set(re.findall(r"^  (\w+): \{", read(SH, "glossary.js"), re.M))
+groups = read(LAB, "chapters", "index.js")
+order = re.findall(r"'(\w+)'", "".join(re.findall(r"\['[^']+', \[([^\]]+)\]\]", groups)))
+for cid, label in re.findall(r"^  (\w+): \['GameMath ([^']+)', '/visual-gamemath/#\1'\]", read(SH, "chapters", "index.js"), re.M):
+    short = re.search(r"^  short: '([^']+)'", read(LAB, "chapters", cid + ".js"), re.M).group(1)
+    now = f"{order.index(cid) + 1}장 {short}"
+    if label != now:
+        bad.append(f"MATH 의 {cid}: '{label}' 인데 지금 GameMath 는 '{now}'")
+
+for p in sorted(glob.glob(os.path.join(SH, "chapters", "*.js"))):
+    cid = os.path.basename(p)[:-3]
+    if cid == "index":
+        continue
+    src, hlsl = read(p), os.path.join(SH, "code", cid + ".hlsl")
+    compile_hlsl(hlsl)
+    names = set(re.findall(r"\b[A-Za-z_]\w*", re.sub(r"//[^\n]*", "", read(hlsl))))
+    names |= set(re.findall(r"\{\{(\w+)\}\}", src)) | set(re.findall(r"'(\w+)'", re.search(r"^  terms: \[([^\]]*)\]", src, re.M).group(1)))
+    if names - terms:
+        bad.append(f"{cid}: glossary.js 에 없는 이름 {sorted(names - terms)}")
+    for h, t in re.findall(r"\{ h: '([^']+)', t: `([^`]*)`", src):
+        n = len(re.findall(r"다\.(?=\s|$)", t))
+        if n > 3:
+            bad.append(f"{cid}: '{h}' 설명이 {n}문장")
+    print(f"[shader] {cid}: 이름 {len(names)}개, 단계 {len(re.findall(r'{ h: ', src))}개")
+
+print("\n".join(["[shader] 고칠 것"] + bad) if bad else "[shader] 모두 통과")
+sys.exit(bool(bad))

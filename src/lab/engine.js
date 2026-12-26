@@ -27,7 +27,15 @@ const toRgb = v => { probe.fillStyle = '#000'; probe.fillStyle = v; const c = pr
 // 그래프 색은 테마의 CSS 변수를 그대로 읽는다. 테마가 바뀔 때만 다시 읽는다.
 function readPal() { const c = getComputedStyle(document.body); for (const k of PKEYS) pal[k] = toRgb(c.getPropertyValue('--' + k).trim()); pal.font = c.fontFamily; }
 const alpha = (c, a) => c.startsWith('rgb(') ? c.replace('rgb(', 'rgba(').replace(')', `,${a})`) : c;
-const store = { get(k, d) { try { const v = localStorage.getItem('vgm-' + k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('vgm-' + k, JSON.stringify(v)); } catch { } } };
+/** 브라우저에 저장하는 값. 진도는 페이지마다 key 로 나누고, 테마와 밝기는 모든 페이지가 같이 쓴다. */
+const store = {
+  key: 'vgm-',
+  /** 저장할 수 있는 브라우저인지 */
+  get ok() { try { localStorage.setItem('vgm-ok', '1'); localStorage.removeItem('vgm-ok'); return true; } catch { return false; } },
+  at(k) { return (k === 'theme' || k === 'mode' ? 'vgm-' : store.key) + k; },
+  get(k, d) { try { const v = localStorage.getItem(store.at(k)); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(store.at(k), JSON.stringify(v)); } catch { } },
+};
 const niceStep = raw => { const p = 10 ** Math.floor(Math.log10(raw)), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];

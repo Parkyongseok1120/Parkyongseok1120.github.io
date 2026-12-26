@@ -1,0 +1,92 @@
+---
+// 셰이더 학습 페이지. 틀은 visual-gamemath.astro 와 같고, 화면 동작은 src/lab/, 장과 코드와 이름 풀이는 src/shader/ 에 있다.
+import '../lab/themes.css';
+import '../lab/lab.css';
+import '../lab/parts.css';
+import { marked } from 'marked';
+import { BOOT } from '../lab/themes.js';
+import fixed from '../shader/titles/_.json';
+import ShaderMark from '../components/ShaderMark.astro';
+import { site } from '../lib/site';
+
+const name = 'Visual Shader';
+const g = (fixed as Record<string, { d: string; w: number; hi: number; lo: number }>)[name];
+const desc = '셰이더에서 쓰는 값이 어디서 왔고 어느 공간의 값인지, 그림을 직접 움직이고 HLSL 코드를 보며 익히는 학습 페이지입니다.';
+// 언리얼에서 하는 방법은 빌드할 때 HTML로 바꿔 둔다
+const ue = Object.entries(import.meta.glob<string>('../shader/code/*.ue.md', { query: '?raw', import: 'default', eager: true })).map(([p, t]) => [p.split('/').pop()!.replace('.ue.md', ''), marked.parse(t) as string]);
+---
+<!doctype html>
+<html lang="ko" data-theme="portfolio" data-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{name}</title>
+    <meta name="description" content={desc} />
+    <meta property="og:title" content={name} />
+    <meta property="og:description" content={desc} />
+    {site.noindex && <meta name="robots" content="noindex" />}
+    <link rel="preload" href="/fonts/NanumSquareNeo-common.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline set:html={BOOT} />
+  </head>
+  <body class="vsh" data-v="learn">
+    <header class="top">
+      <a class="logo" href="/visual-shader/" aria-label={name}>
+        <ShaderMark />
+        {g ? <svg class="nm" viewBox={`0 ${-g.hi} ${g.w} ${g.hi - g.lo}`} aria-hidden="true"><path d={g.d} /></svg> : <b>{name}</b>}
+      </a>
+      <button class="pick" id="pick" aria-expanded="false" aria-controls="rail">목록</button>
+      <p class="prog" id="prog"></p>
+      <div class="tools">
+        <button id="themeb" aria-expanded="false" aria-controls="themes">테마</button>
+        <button id="modeb" aria-label="밝기 바꾸기">
+          <svg class="sun" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM9 1h2v3H9zM9 16h2v3H9zM1 9h3v2H1zM16 9h3v2h-3zM3 4.4 4.4 3l2.1 2.1-1.4 1.4zM13.5 14.9l1.4-1.4 2.1 2.1-1.4 1.4zM15.6 3 17 4.4l-2.1 2.1-1.4-1.4zM5.1 13.5l1.4 1.4L4.4 17 3 15.6z" /></svg>
+          <svg class="moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2a8 8 0 1 0 10 10A7 7 0 0 1 8 2Z" /></svg>
+        </button>
+        <a href="/">포트폴리오</a>
+        <div class="themes" id="themes" hidden></div>
+      </div>
+    </header>
+    <aside class="rail" id="rail" aria-label="목록"></aside>
+    <main>
+      <section class="view" id="view" aria-label="그림">
+        <div class="vhead"><h1 id="ttl"></h1><div class="ops" id="ops"></div></div>
+        <div class="cvs" id="cvs"></div>
+        <div class="foot">
+          <div class="play" id="play" hidden><button id="pgo">재생</button><button id="pre" disabled>다시 재생</button><input type="range" id="pos" min="0" max="1000" value="0" aria-label="재생 위치" /></div>
+          <button class="btn" id="home">처음 값으로</button>
+          <p class="tip" id="tip"></p>
+        </div>
+      </section>
+      <section class="say" id="say" aria-label="설명"></section>
+      <section class="panel" id="panel" aria-label="값, 코드, 문제">
+        <div class="ptabs" id="ptabs" role="tablist"></div>
+        <div class="pbody" id="pbody"></div>
+      </section>
+    </main>
+    <p class="nosave" id="nosave" role="status" hidden>이 브라우저에는 진도가 저장되지 않습니다. 공부는 그대로 할 수 있습니다.<button class="btn">닫기</button></p>
+    {ue.map(([id, html]) => <template id={`ue-${id}`} set:html={html} />)}
+    <noscript><p style="padding:20px">이 페이지는 자바스크립트가 켜져 있어야 열립니다.</p></noscript>
+    <script>
+      import { start } from '../lab/app.js';
+      import { CH, GROUPS, MATH, TOTAL } from '../shader/chapters/index.js';
+      import { TERMS } from '../shader/glossary.js';
+      import { ESSAY } from '../shader/essay.js';
+
+      type Load = () => Promise<string>;
+      const hlsl = import.meta.glob<string>('../shader/code/*.hlsl', { query: '?raw', import: 'default' });
+      const glsl = import.meta.glob<string>('../shader/code/*.{vert,frag}', { query: '?raw', import: 'default', eager: true }); // 장이 그릴 때 쓰는 글과 같은 것
+      const both = (id: string): Load => async () => ['vert', 'frag'].map((x) => glsl[`../shader/code/${id}.${x}`] ?? glsl[`../shader/code/common.${x}`]).join('\n');
+      start({
+        name: 'Visual Shader', key: 'vsh-', views: [['learn', '학습']],
+        CH, GROUPS, ESSAY, total: TOTAL, terms: TERMS, math: MATH, resume: true,
+        titles: import.meta.glob('../shader/titles/*.json', { import: 'default' }),
+        code: [
+          { id: 'hlsl', name: 'HLSL', lang: 'hlsl', names: true, file: (id: string) => hlsl[`../shader/code/${id}.hlsl`] },
+          { id: 'ue', name: '언리얼', html: (id: string) => document.getElementById(`ue-${id}`)?.innerHTML ?? '' },
+          { id: 'glsl', name: '실행하는 GLSL', lang: 'glsl', file: (id: string) => glsl[`../shader/code/${id}.frag`] && both(id) },
+        ],
+      });
+    </script>
+  </body>
+</html>
