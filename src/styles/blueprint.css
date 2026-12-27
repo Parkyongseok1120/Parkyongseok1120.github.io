@@ -1,4 +1,4 @@
-/* 메인의 Visual Learning 칸: 쨍한 파란 바탕과 모눈 위에 학습 페이지 둘을 놓는다. GameMath 아래에는 청사진 그림(Blueprint.astro), Shader 아래에는 공 다섯 개(ShaderBalls.astro)가 온다. */
+/* 메인의 Visual Learning 칸: 쨍한 파란 바탕과 모눈 위에 학습 페이지 셋을 놓는다. GameMath 아래에는 청사진 그림(Blueprint.astro), Shader 아래에는 공 다섯 개(ShaderBalls.astro), Game Algorithm 아래에는 길 찾기 비교(PathRace.astro)가 온다. */
 .sec.gmsec {
   --bg: #1a3fc4; --sub: rgba(255, 255, 255, .8);
   --a: #a9d0ff; --b: #ffcb85; --r: #8df0d2;
@@ -8,13 +8,18 @@
 .gmsec .shead .display { font-size: clamp(38px, 6.6cqi, 100px); }
 .part { margin-top: 44px; scroll-margin-top: 96px; }
 .part.gamemath { padding-bottom: 214px; }
-.part.shader { margin-top: 0; padding-top: clamp(64px, 6cqi, 96px); }
+.part:is(.shader, .algo) { margin-top: 0; padding-top: clamp(64px, 6cqi, 96px); }
 .part.shader .gm { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
 .part.shader .gm-txt { order: -1; }
 .balls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(12px, 2.4cqi, 36px); margin: clamp(48px, 5cqi, 80px) 0 0; padding: 0; list-style: none; }
 .balls a { display: grid; justify-items: center; gap: 14px; font-size: 15px; font-weight: 700; text-decoration: none; text-align: center; }
 .balls canvas { width: min(100%, 144px); height: auto; }
 .balls a:hover span { text-decoration: underline; text-underline-offset: 6px; }
+.race { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px clamp(16px, 2.6cqi, 40px); margin-top: clamp(48px, 5cqi, 80px); text-decoration: none; }
+.race span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 15px; font-weight: 700; }
+.race canvas { display: block; width: 100%; aspect-ratio: 24 / 9; margin-bottom: 12px; }
+.race em { font-style: normal; font-weight: 400; font-variant-numeric: tabular-nums; }
+.race:hover b { text-decoration: underline; text-underline-offset: 6px; }
 
 /* 좌우로 칸 밖의 여백까지 쓴다 */
 .bp { position: absolute; inset: 0 calc(var(--gutter) * -1); overflow: hidden; pointer-events: none; }
@@ -50,6 +55,7 @@
 .gm-themes button:hover, .gm-themes button[aria-pressed="true"] { color: #fff; }
 .gm-themes button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 4px; height: 2px; background: #fff; transform-origin: left; }
 @media (max-width: 900px) { .part.shader .gm { grid-template-columns: minmax(0, 1fr); } .part.shader .gm-txt { order: 0; } }
+@media (max-width: 760px) { .race { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .balls { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 26px; } .balls li { grid-column: span 2; } .balls li:nth-child(4) { grid-column: 2 / span 2; } }
 @media (max-width: 480px) { .gm-themes { gap: 0 13px; } .gm-themes button { font-size: 13px; } }
 .gm .dim { position: absolute; display: flex; align-items: center; gap: 10px; font-size: 13px; font-style: normal; line-height: 1; color: rgba(255, 255, 255, .86); }

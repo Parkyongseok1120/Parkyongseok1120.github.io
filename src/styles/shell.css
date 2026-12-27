@@ -138,7 +138,7 @@
 .sh-home .gm .display { font-size: min((100cqi - var(--ic) - 16px) / 13.7, 60px); }
 .gm .desc { margin-top: 22px; font-size: 16px; line-height: 1.75; color: rgba(255, 255, 255, .92); }
 .gm dl { margin: 28px 0; display: grid; gap: 2px; }
-.gm .row { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 16px; padding: 14px 18px; background: rgba(0, 0, 0, .3); font-size: 16px; }
+.gm .row { display: grid; grid-template-columns: 6.6em minmax(0, 1fr); gap: 16px; padding: 14px 18px; background: rgba(0, 0, 0, .3); font-size: 16px; }
 .gm dt { color: var(--sub); }
 .gm dd { margin: 0; }
 

@@ -13,7 +13,7 @@ export function wantedTitles({ site, home, pages, projects }) {
     ['Light', home?.hero?.title],
     ['Light', home?.hero?.titleNarrow],
     ['Regular', home?.intro?.title],
-    ...['learning', 'gamemath', 'shader'].map((k) => ['Regular', home?.[k]?.title, 1]), // 영문 두 낱말은 줄이면 한 낱말로 읽혀서 글꼴의 띄어쓰기 폭을 그대로 쓴다
+    ...['learning', 'gamemath', 'shader', 'algo'].map((k) => ['Regular', home?.[k]?.title, 1]), // 영문 두 낱말은 줄이면 한 낱말로 읽혀서 글꼴의 띄어쓰기 폭을 그대로 쓴다
     ['Regular', site?.nav?.find((n) => n.href === '/#learning')?.label, 1], // 맨 위 메뉴에서도 리틱체로 쓴다
     ...Object.values(pages ?? {}).map((p) => ['Light', p?.title]),
     ...Object.values(projects ?? {}).map((p) => ['Light', p?.title]),

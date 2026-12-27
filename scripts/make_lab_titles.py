@@ -1,7 +1,7 @@
-"""Visual GameMath 와 Visual Shader 의 제목을 리틱체 윤곽선(SVG)으로 만든다.
+"""학습 페이지 셋(GameMath, Shader, Game Algorithm)의 제목을 리틱체 윤곽선(SVG)으로 만든다.
 
 글꼴 파일은 배포할 수 없어서(make_display_titles.py 참고) 제목 글자만 그림으로 바꿔 싣는다.
-장 파일(src/lab/chapters/*.js, src/shader/chapters/*.js)에 적힌 title 과 단계 제목 h 를 읽고, 장마다 파일 하나로 나눠 쓴다.
+장 파일(src/{lab,shader,algo}/chapters/*.js)에 적힌 title 과 단계 제목 h 를 읽고, 장마다 파일 하나로 나눠 쓴다.
 출력: 장 폴더 옆의 titles/<장 id>.json, 여러 화면이 함께 쓰는 글자는 _.json
 리틱체가 설치돼 있지 않은 곳에서는 아무것도 하지 않는다.
 """
@@ -12,6 +12,7 @@ import make_display_titles as m
 SRC = os.path.join(m.ROOT, "src")
 FIXED = {   # 폴더: [(글자, 띄어쓰기 폭)]
     "lab": [("Visual GameMath", 1.0), ("시험", .45)],
+    "algo": [("Visual Game Algorithm", 1.0), ("먼저 예측하기", .45)],
     "shader": [("Visual Shader", 1.0), ("먼저 예측하기", .45)],
 }
 

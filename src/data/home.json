@@ -93,7 +93,7 @@
   },
   "learning": {
     "title": "Visual Learning",
-    "desc": "게임 수학과 셰이더를 그림으로 보고 값을 직접 움직이면서 배우는 학습 페이지입니다. 설치하지 않고 브라우저에서 바로 볼 수 있습니다.",
+    "desc": "게임 수학, 셰이더, 알고리즘을 그림으로 보고 값을 직접 움직이면서 배우는 학습 페이지입니다. 설치하지 않고 브라우저에서 바로 볼 수 있습니다.",
     "label": "학습"
   },
   "gamemath": {
@@ -138,8 +138,9 @@
   "shader": {
     "title": "Visual Shader",
     "desc": "픽셀 하나의 색을 정하는 일부터 공간, 빛, 텍스처, 화면 효과까지 한 단계씩 그림으로 보여 주는 학습 페이지입니다. 단계마다 어떤 코드가 그 그림을 만들었는지 같이 봅니다.",
-    "examples": "예제",
-    "chapters": "장",
+    "pixel": "픽셀 셰이더",
+    "vertex": "버텍스 셰이더",
+    "object": "물체 그리기",
     "facts": [
       {
         "title": "코드",
@@ -161,6 +162,10 @@
         "image": "/shots/shader-pixel.webp"
       },
       {
+        "title": "풀 흔들기",
+        "image": "/shots/shader-vertex.webp"
+      },
+      {
         "title": "노멀맵",
         "image": "/shots/shader-bump.webp"
       },
@@ -171,6 +176,45 @@
       {
         "title": "하이라이트",
         "image": "/shots/shader-highlight.webp"
+      }
+    ]
+  },
+  "algo": {
+    "title": "Visual Game Algorithm",
+    "desc": "배열, 스택, 트리 같은 기초 개념을 먼저 익히고, 그 개념을 되돌리기, 이동 범위, 길 찾기 같은 게임 예제로 넓혀 가는 학습 페이지입니다. 코드를 한 줄씩 실행하면서 그림으로 확인합니다.",
+    "chapters": "기초 개념",
+    "examples": "게임 예제",
+    "facts": [
+      {
+        "title": "코드",
+        "body": "직접 구현한 C++과 언리얼 예제"
+      },
+      {
+        "title": "실행",
+        "body": "한 줄씩 앞뒤로 넘기며 값 확인"
+      }
+    ],
+    "button": "열기",
+    "slides": [
+      {
+        "title": "간단한 정렬",
+        "image": "/shots/algo-sort.webp"
+      },
+      {
+        "title": "트리",
+        "image": "/shots/algo-tree.webp"
+      },
+      {
+        "title": "이동 범위",
+        "image": "/shots/algo-reach.webp"
+      },
+      {
+        "title": "길 찾기",
+        "image": "/shots/algo-astar.webp"
+      },
+      {
+        "title": "사분 트리",
+        "image": "/shots/algo-quad.webp"
       }
     ]
   },

@@ -1,0 +1,63 @@
+---
+// Visual Game Algorithm 칸의 길 찾기 비교. 같은 지도에서 세 방법이 한 칸씩 함께 살펴본다. 누르면 길 찾기 장이 열린다.
+// 학습 페이지와 같은 함수(src/algo/search.js)를 실행한다. 화면에 보일 때만 움직이고 "동작 줄이기"에서는 끝난 모습으로 멈춰 있다.
+import { WAYS } from '../algo/search.js';
+---
+<a class="race reveal" href="/visual-game-algorithm/#astar" aria-label="길 찾기 장 열기">
+  {WAYS.map(([id, name]) => <span><canvas data-k={id} aria-hidden="true"></canvas><b>{name}</b><em></em></span>)}
+</a>
+
+<script>
+  import { search } from '../algo/search.js';
+  const MAP = [
+    '........................',
+    '......#.........~~~.....',
+    '......#.........~~~.....',
+    '......#....#....~~~.....',
+    '......#....#....~~~.....',
+    '...........#....~~~.....',
+    '...........#............',
+    '...........#............',
+    '........................',
+  ], W = MAP[0].length, H = MAP.length, map = MAP.join(''), start = 4 * W + 2, goal = 3 * W + 21;
+  const box = document.querySelector<HTMLElement>('.race');
+  if (box) {
+    const css = getComputedStyle(box), col = (k: string) => css.getPropertyValue(k).trim();
+    const list = [...box.querySelectorAll('canvas')].map((cv) => {
+      const seen: number[] = [], edge: number[][] = [];
+      const r = search(map, W, start, goal, cv.dataset.k!, (s: any) => { seen.push(s.now); edge.push(s.open.map((o: number[]) => o[2]).filter((c: number) => !s.done[c])); });
+      return { cv, g: cv.getContext('2d')!, out: cv.parentElement!.querySelector('em')!, seen, edge, path: r.path as number[], cost: r.cost };
+    });
+    const last = Math.max(...list.map((l) => l.seen.length));
+    let u = 1;
+    function size() { for (const l of list) { const d = devicePixelRatio || 1, w = l.cv.clientWidth; l.cv.width = w * d; l.cv.height = Math.round(w * d * H / W); } u = list[0].cv.width / W; }
+    function draw(n: number) {
+      for (const { g, out, seen, edge, path, cost } of list) {
+        const k = Math.min(n, seen.length), end = n >= seen.length, open = new Set(edge[k - 1] ?? []), done = new Set(seen.slice(0, k));
+        g.clearRect(0, 0, W * u, H * u);
+        for (let c = 0; c < W * H; c++) {
+          const x = c % W * u, y = Math.floor(c / W) * u, wall = map[c] === '#';
+          g.globalAlpha = wall ? .92 : done.has(c) ? .62 : open.has(c) ? .85 : .1; g.fillStyle = wall ? '#fff' : done.has(c) ? col('--a') : open.has(c) ? col('--b') : '#fff';
+          g.fillRect(x + u * .06, y + u * .06, u * .88, u * .88);
+          if (map[c] === '~') { g.globalAlpha = .8; g.strokeStyle = done.has(c) || open.has(c) ? '#12309c' : '#fff'; g.lineWidth = u * .07; g.beginPath(); for (const d of [.36, .64]) { g.moveTo(x + u * .2, y + u * d); g.lineTo(x + u * .4, y + u * (d - .09)); g.lineTo(x + u * .6, y + u * (d + .09)); g.lineTo(x + u * .8, y + u * d); } g.stroke(); }
+        }
+        g.globalAlpha = 1;
+        const at = (c: number): [number, number] => [(c % W + .5) * u, (Math.floor(c / W) + .5) * u];
+        if (end) { g.strokeStyle = '#0c1f6b'; g.lineJoin = 'round'; for (const [w, s] of [[.5, '#0c1f6b'], [.28, col('--r')]] as [number, string][]) { g.lineWidth = u * w; g.strokeStyle = s; g.beginPath(); path.forEach((c, i) => g[i ? 'lineTo' : 'moveTo'](...at(c))); g.stroke(); } }
+        for (const [c, s] of [[start, '#fff'], [goal, col('--r')]] as [number, string][]) { g.fillStyle = s; g.strokeStyle = '#0c1f6b'; g.lineWidth = u * .14; g.beginPath(); g.arc(...at(c), u * .5, 0, 7); g.fill(); g.stroke(); }
+        out.textContent = end ? `살펴본 칸 ${k}, 비용 ${cost}` : `살펴본 칸 ${k}`;
+      }
+    }
+    let n = last; size(); draw(n); new ResizeObserver(() => { size(); draw(n); }).observe(box);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let on = false, t0 = 0;
+      const tick = (now: number) => {
+        if (!on) return;
+        const k = Math.floor((now - t0) / 45); if (k > last + 60) t0 = now; // 다 찾은 뒤에 잠시 멈췄다가 다시 시작한다
+        const m = Math.max(0, Math.min(last, k)); if (m !== n) { n = m; draw(n); }
+        requestAnimationFrame(tick);
+      };
+      new IntersectionObserver(([en]) => { const was = on; on = en.isIntersecting; if (on && !was) { t0 = performance.now(); requestAnimationFrame(tick); } }, { threshold: .3 }).observe(box);
+    }
+  }
+</script>

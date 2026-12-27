@@ -5,7 +5,7 @@
 
 어떤 문구를 그릴지는 내용 파일에서 직접 읽는다(따로 목록을 관리하지 않는다).
   src/data/site.json            name, nav 의 게임 수학 이름
-  src/data/home.json            hero.title, hero.titleNarrow, intro.title, learning/gamemath/shader.title
+  src/data/home.json            hero.title, hero.titleNarrow, intro.title, learning/gamemath/shader/algo.title
   src/data/site.json            labels.closing
   src/content/pages/*.json      title
   src/content/projects/*.json   title (큰 제목은 Light, 카드 이동 버튼은 Regular)
@@ -71,8 +71,8 @@ def read(path):
         return {}
 
 def learning_titles(home):
-    """메인의 Visual Learning 칸에 쓰는 이름 셋."""
-    return [home.get(k, {}).get("title", "").strip() for k in ("learning", "gamemath", "shader")]
+    """메인의 Visual Learning 칸에 쓰는 이름 넷."""
+    return [home.get(k, {}).get("title", "").strip() for k in ("learning", "gamemath", "shader", "algo")]
 
 def learning_menu(site):
     """맨 위 메뉴에서 리틱체로 쓰는 이름(Visual Learning)."""
