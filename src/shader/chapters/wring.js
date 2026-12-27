@@ -6,7 +6,8 @@ import src from '../code/wring.hlsl?raw';
 
 export default writing({
   id: 'wring', src, mesh: board(),
-  short: '고리', title: '고리 직접 쓰기',
+  short: '고리',
+  title: '고리 직접 쓰기',
   lead: `가운데가 뚫린 고리를 만듭니다. 큰 원에서 작은 원을 빼는 생각이 필요합니다.`,
   terms: ['Radius', 'Width', 'CircleColor', 'BackColor', 'length'],
   start: `float d = length(i.uv - 0.5);\nfloat3 color = float3(d, d, d);\nreturn float4(color, 1);`,

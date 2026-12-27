@@ -7,7 +7,8 @@ import src from '../code/wflag.hlsl?raw';
 
 export default writing({
   id: 'wflag', src, mesh: panel(32), kind: 'vs', paint: port(src.replace(/float3 Move\([\s\S]*?\n\}/, '')),
-  short: '깃발', title: '깃발 직접 쓰기',
+  short: '깃발',
+  title: '깃발 직접 쓰기',
   lead: `이번에는 버텍스 셰이더입니다. 꼭짓점을 앞뒤로 옮겨서 왼쪽이 묶인 깃발을 흔듭니다.`,
   terms: ['posOS', 'Amplitude', 'Frequency', 'Speed', 'Time', 'sin'],
   start: `float3 p = v.posOS;\nreturn p;`,

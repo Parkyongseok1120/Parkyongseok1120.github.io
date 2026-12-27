@@ -173,12 +173,12 @@
         "image": "/shots/shader-bump.webp"
       },
       {
-        "title": "디졸브",
-        "image": "/shots/shader-dissolve.webp"
+        "title": "한 프레임",
+        "image": "/shots/shader-frame.webp"
       },
       {
-        "title": "하이라이트",
-        "image": "/shots/shader-highlight.webp"
+        "title": "직접 써 보기",
+        "image": "/shots/shader-write.webp"
       }
     ]
   },

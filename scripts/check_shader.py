@@ -58,6 +58,8 @@ for p in sorted(glob.glob(os.path.join(SH, "chapters", "*.js"))):
         continue
     src, hlsl = read(p), os.path.join(SH, "code", cid + ".hlsl")
     compile_hlsl(hlsl)
+    if not re.search(r"^  title: '", src, re.M):
+        bad.append(f"{cid}: title 을 새 줄에 적어야 make_lab_titles.py 가 제목을 만든다")
     names = set(re.findall(r"\b[A-Za-z_]\w*", re.sub(r"//[^\n]*", "", read(hlsl))))
     names |= set(re.findall(r"\{\{(\w+)\}\}", src)) | set(re.findall(r"'(\w+)'", re.search(r"^  terms: \[([^\]]*)\]", src, re.M).group(1)))
     if names - terms:

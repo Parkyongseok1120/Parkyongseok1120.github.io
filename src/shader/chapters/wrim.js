@@ -6,7 +6,8 @@ import src from '../code/wrim.hlsl?raw';
 
 export default writing({
   id: 'wrim', src, mesh: knot(),
-  short: '테두리 빛', title: '테두리 빛 직접 쓰기',
+  short: '테두리 빛',
+  title: '테두리 빛 직접 쓰기',
   lead: `카메라를 비껴 보는 면을 찾아 빛을 더합니다. 자리 대신 방향을 비교하는 연습입니다.`,
   terms: ['CameraPos', 'RimColor', 'RimPower', 'normalize', 'dot'],
   start: `float3 N = normalize(i.normalWS);\nfloat3 color = N * 0.5 + 0.5;\nreturn float4(color, 1);`,

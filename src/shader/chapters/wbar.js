@@ -6,7 +6,8 @@ import src from '../code/wbar.hlsl?raw';
 
 export default writing({
   id: 'wbar', src, mesh: put(board(), [1, 1.25, .28], [0, 0, 0]),
-  short: '체력 바', title: '체력 바 직접 쓰기',
+  short: '체력 바',
+  title: '체력 바 직접 쓰기',
   lead: `체력이 남은 만큼만 색을 채우고, 30%보다 적으면 다른 색으로 바꿉니다.`,
   terms: ['Ratio', 'ColorA', 'ColorB', 'BackColor'],
   start: `float3 color = BackColor;\nreturn float4(color, 1);`,

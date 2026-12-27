@@ -6,7 +6,8 @@ import src from '../code/wstripe.hlsl?raw';
 
 export default writing({
   id: 'wstripe', src, mesh: board(),
-  short: '줄무늬', title: '줄무늬 직접 쓰기',
+  short: '줄무늬',
+  title: '줄무늬 직접 쓰기',
   lead: `두 색이 번갈아 나오는 세로 줄무늬를 직접 써서 목표와 맞춥니다.`,
   terms: ['Times', 'ColorA', 'ColorB', 'frac', 'step', 'lerp'],
   start: `float3 color = ColorA;\nreturn float4(color, 1);`,

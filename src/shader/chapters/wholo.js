@@ -6,7 +6,8 @@ import src from '../code/wholo.hlsl?raw';
 
 export default writing({
   id: 'wholo', src, mesh: knot(),
-  short: '홀로그램', title: '홀로그램 직접 쓰기',
+  short: '홀로그램',
+  title: '홀로그램 직접 쓰기',
   lead: `앞에서 만든 테두리와 줄무늬를 합칩니다. 순서와 이름을 스스로 정해서 처음부터 써 봅니다.`,
   terms: ['Times', 'Speed', 'Time', 'BackColor', 'RimColor', 'saturate'],
   start: `// 만들 것을 한 줄씩 적어 봅니다\n\nreturn float4(BackColor, 1);`,
