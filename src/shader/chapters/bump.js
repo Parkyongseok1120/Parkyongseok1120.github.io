@@ -42,7 +42,7 @@ export default example({
   view: { dist: 4.4, yaw: -22, pitch: 12 },
   state: { bump: 1, flip: 'off', around: 50, up: 40 },
   story: [
-    { h: '방향을 색으로 저장', t: `노멀맵의 색 세 개는 방향의 X, Y, Z입니다. 색은 0~1이고 방향은 −1~1이라서 2를 곱하고 1을 뺍니다.`, to: { shape: 'board', bump: 0, flip: 'off', around: 50, up: 40, yaw: 0, pic: 'on' }, then: { bump: 1 } },
+    { h: '방향을 색으로 저장', t: `그림의 픽셀에는 숫자 세 개가 들어가므로 색 대신 방향의 X, Y, Z를 적을 수 있습니다. 이런 그림이 노멀맵입니다. 색은 0~1이고 방향은 −1~1이라서 2를 곱하고 1을 뺍니다.`, to: { shape: 'board', bump: 0, flip: 'off', around: 50, up: 40, yaw: 0, pic: 'on' }, then: { bump: 1 } },
     { h: '빛을 돌려 보기', t: `판은 그대로 평평하고 밝기를 구할 때 쓰는 방향만 다릅니다. 빛을 돌리면 벽돌의 밝은 모서리가 빛 쪽으로 옮겨 가서 튀어나온 것처럼 보입니다.`, to: { shape: 'board', bump: 1, flip: 'off', around: 60, up: 20, yaw: 0, pic: 'on' }, then: { around: -60 } },
     { h: '표면을 기준으로 적기', t: `그림에 적힌 방향은 표면의 가로 {{T}}, 세로 {{B}}, 바깥쪽 {{N}}을 기준으로 잰 값입니다. 세 방향에 하나씩 곱해 더하면 어느 쪽을 보는 면에도 같은 그림을 쓸 수 있습니다.`, to: { shape: 'crate', bump: 1, flip: 'off', around: 40, up: 45, yaw: 0, pic: 'on' }, then: { yaw: 70 } },
     { h: '초록이 반대일 때', t: `그림을 만든 프로그램에 따라 초록의 위아래가 반대입니다. 빛이 위에서 오는데 벽돌의 아래쪽 모서리가 밝으면 {{FlipGreen}}을 켜서 뒤집습니다.`, to: { shape: 'board', bump: 1, flip: 'on', around: 0, up: 60, yaw: 0, pic: 'on' }, then: { flip: 'off' } },

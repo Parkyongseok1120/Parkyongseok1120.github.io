@@ -25,7 +25,7 @@ export default example({
   play: () => ({ ms: 5000, lin: true, at: u => ({ dist: 10 - 4 * Math.cos(2 * Math.PI * u) }) }),
   state: { start: 6, end: 13, top: 0, dist: 9, around: 50, up: 45 },
   story: [
-    { h: '카메라까지의 거리', t: `{{CameraPos}}에서 픽셀의 월드 위치를 빼고 길이를 구하면 카메라까지의 거리입니다. 이 값이 클수록 안개의 색을 많이 섞습니다.`, to: { start: 6, end: 13, top: 0, dist: 9, pic: 'far' } },
+    { h: '카메라까지의 거리', t: `{{CameraPos}}에서 픽셀의 월드 위치를 빼고 길이를 구하면 카메라까지의 거리입니다. 원을 그릴 때 거리를 잰 방법과 같습니다. 거리가 멀수록 안개의 색을 많이 섞습니다.`, to: { start: 6, end: 13, top: 0, dist: 9, pic: 'far' } },
     { h: '시작과 끝 정하기', t: `{{FogStart}}보다 가까우면 안개가 없고 {{FogEnd}}보다 멀면 모두 덮입니다. 두 거리를 가깝게 두면 벽처럼 갑자기 짙어집니다.`, to: { start: 4, end: 14, dist: 9, pic: 'far' }, then: { start: 8.5, end: 9.5 } },
     { h: '카메라가 움직이면', t: `거리는 카메라에서 재므로 카메라가 물러나면 같은 기둥도 짙어집니다. 높이로 구한 안개는 그대로입니다.`, to: { start: 6, end: 13, top: 0, dist: 7, pic: 'far' }, then: { dist: 12 } },
     { h: '높이로 정하기', t: `월드 위치의 Z가 {{FogTop}}보다 낮은 곳을 덮습니다. 맵의 어디에서 보아도 같은 높이까지 안개가 차 있습니다.`, to: { start: 6, end: 13, top: -1, dist: 9, pic: 'low' }, then: { top: .6 } },

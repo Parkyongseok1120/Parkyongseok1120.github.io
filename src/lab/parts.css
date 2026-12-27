@@ -31,6 +31,50 @@
 :is(.say, .p-say) .tm { font-family: var(--mono); font-size: .94em; font-weight: 700; }
 code .ln { display: block; width: max-content; min-width: 100%; }
 
+/* 설명에 나온 한국어 용어는 본문 글꼴 그대로 둔다 */
+:is(.say, .p-say) .tm.kw { font: inherit; }
+
+/* 단계마다 보여 주는 코드 한 줄과 읽는 법 */
+.rd { margin-top: 8px; max-width: 58em; padding: 8px 14px 9px; background: var(--pane2); }
+.rd.none { visibility: hidden; }
+.rt1 { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 32px; }
+.rt1 code { flex: 1; min-width: 0; font: 700 14.5px/1.6 var(--mono); } .rt1 code .ln { width: auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rt1 .btn { flex: none; min-height: 32px; padding: 0 11px; font-size: 13px; }
+.say .rd p, .p-say .rd p { min-height: 0; font-size: 15px; }
+:is(.say, .p-say) .rd .tm { font: inherit; }
+.p-code .ln.now { background: color-mix(in srgb, var(--a) 24%, transparent); box-shadow: inset 4px 0 0 var(--a); }
+.p-code .fold { display: block; width: 100%; margin-bottom: 8px; padding: 5px 10px; font: 700 14px/1.6 "NanumSquare Neo", "NanumSquare Neo Rest", "Malgun Gothic", sans-serif; background: var(--pane2); border: 1px solid var(--line); }
+.p-code .fold:hover { background: var(--on); color: var(--onink); }
+.p-code .head { display: block; margin-bottom: 8px; } .p-code .head[hidden] { display: none; }
+
+/* 시작 화면. 묶음마다 무엇을 보는지 한 줄로 적는다 */
+.startv { display: none; }
+body[data-v="start"] :is(.view, .say, .panel) { display: none; }
+body[data-v="start"] .startv { display: block; grid-row: 2 / 4; grid-column: 2 / 4; overflow: auto; padding: 38px clamp(20px, 4vw, 60px) 60px; background: var(--pane); }
+.startv > * { max-width: 1160px; }
+.startv h1 { font-size: 46px; line-height: 1.2; font-weight: 900; }
+.startv .lead { margin-top: 10px; font-size: 17px; max-width: 46em; }
+.how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 28px; margin-top: 26px; padding: 16px 20px; background: var(--pane2); }
+.how li { font-size: 15px; } .how b { display: block; font-weight: 800; }
+.sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 28px 36px; margin-top: 18px; }
+.startv .pt { margin-top: 40px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); font-size: 26px; font-weight: 900; }
+.sets h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 19px; font-weight: 900; }
+.sets h3 span { font-size: 14px; font-weight: 700; color: var(--muted); font-variant-numeric: var(--num); }
+.sets p { margin-top: 4px; min-height: 3.2em; font-size: 15px; }
+.its { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.its button { padding: 5px 11px; border: 1px solid var(--line); background: var(--pane2); font-size: 14px; font-weight: 700; }
+.its button:hover { background: var(--on); color: var(--onink); border-color: var(--on); }
+.its .done::before { content: ""; display: inline-block; width: 5px; height: 9px; margin-right: 8px; border: solid var(--ok); border-width: 0 2.5px 2.5px 0; rotate: 40deg; translate: 0 -1px; }
+.rail .rr.all { grid-template-columns: 1fr; font-weight: 800; flex: none; }
+/* 목록은 큰 제목, 접는 묶음, 이름의 세 단계로 나눈다. 이름 앞에는 아무 표시도 두지 않는다 */
+.vsh .rail h2 { flex: none; min-height: 0; margin-top: 14px; padding: 12px 16px 6px; border-top: 1px solid var(--line); font-size: 16px; font-weight: 900; color: var(--ink); }
+.vsh .fg .rr { grid-template-columns: 1fr auto; font-size: 15px; font-weight: 700; }
+.vsh .fg .rr[aria-expanded="true"], .vsh .fg.on .rr { background: none; box-shadow: none; }
+.vsh .fl button { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 15px; }
+.vsh .fl button span { margin-left: auto; padding-right: 8px; font-size: 13px; opacity: .75; }
+.vsh .fl .done:not([aria-current]) { color: var(--muted); }
+.vsh .pbody > .p-ctl > .lead { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+
 /* 이름 풀이 칸. 누른 줄 바로 아래에 펼친다 */
 .ncard { padding: 12px 16px 14px; background: var(--pane2); border-left: 4px solid var(--a); font: 15px/1.6 "NanumSquare Neo", "NanumSquare Neo Rest", "Malgun Gothic", sans-serif; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
 .p-code pre { container-type: inline-size; }
@@ -71,5 +115,9 @@ code .ln { display: block; width: max-content; min-width: 100%; }
   body.vsh { grid-template-rows: 52px 52% minmax(0, 1fr) auto; }
   .vsh .foot { flex-wrap: nowrap; gap: 10px; padding: 4px 12px; } .vsh .play { flex: 1; } .vsh .play #pre { display: none; } /* [재생]이 끝난 뒤에는 처음부터 다시 재생한다 */
   .foot #home { padding: 0 12px; } .foot #home, .vsh .play #pgo { min-height: 42px; }
+  body[data-v="start"].vsh { grid-template: "top" 52px "start" minmax(0, 1fr) / minmax(0, 1fr); }
+  body[data-v="start"] .startv { grid-row: 2; grid-column: 1; padding: 24px 18px 44px; }
+  .startv h1 { font-size: 34px; } .how, .sets { grid-template-columns: 1fr; } .how { gap: 10px; } .sets { gap: 26px; } .sets p { min-height: 0; } .its button { min-height: 42px; }
+  .rd.none { display: none; } .p-say .note { margin-bottom: 8px; font-size: 14px; }
   .p-say .pre .opt.two { grid-template-columns: 1fr 1fr; }
 }

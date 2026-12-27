@@ -31,7 +31,7 @@ const ue = Object.entries(import.meta.glob<string>('../shader/code/*.ue.md', { q
   </head>
   <body class="vsh" data-v="learn">
     <header class="top">
-      <a class="logo" href="/visual-shader/" aria-label={name}>
+      <a class="logo" href="#start" aria-label={`${name} 전체 보기`}>
         <ShaderMark />
         {g ? <svg class="nm" viewBox={`0 ${-g.hi} ${g.w} ${g.hi - g.lo}`} aria-hidden="true"><path d={g.d} /></svg> : <b>{name}</b>}
       </a>
@@ -44,12 +44,14 @@ const ue = Object.entries(import.meta.glob<string>('../shader/code/*.ue.md', { q
           <svg class="moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 2a8 8 0 1 0 10 10A7 7 0 0 1 8 2Z" /></svg>
         </button>
         <a href="/visual-gamemath/">GameMath</a>
+        <a href="/visual-game-algorithm/">Algorithm</a>
         <a href="/#learning">포트폴리오</a>
         <div class="themes" id="themes" hidden></div>
       </div>
     </header>
     <aside class="rail" id="rail" aria-label="목록"></aside>
     <main>
+      <section class="startv" id="startv" aria-label="전체 보기"></section>
       <section class="view" id="view" aria-label="그림">
         <div class="vhead"><h1 id="ttl"></h1><div class="ops" id="ops"></div></div>
         <div class="cvs" id="cvs"></div>
@@ -70,8 +72,9 @@ const ue = Object.entries(import.meta.glob<string>('../shader/code/*.ue.md', { q
     <noscript><p style="padding:20px">이 페이지는 자바스크립트가 켜져 있어야 열립니다.</p></noscript>
     <script>
       import { start } from '../lab/app.js';
-      import { CH, GROUPS, MATH, TOTAL } from '../shader/chapters/index.js';
-      import { TERMS } from '../shader/glossary.js';
+      import { CH, GROUPS, MATH } from '../shader/chapters/index.js';
+      import { TERMS, WORDS } from '../shader/glossary.js';
+      import { GUIDE, ABOUT } from '../shader/guide.js';
       import { ESSAY } from '../shader/essay.js';
 
       type Load = () => Promise<string>;
@@ -80,7 +83,16 @@ const ue = Object.entries(import.meta.glob<string>('../shader/code/*.ue.md', { q
       const both = (id: string): Load => async () => ['vert', 'frag'].map((x) => glsl[`../shader/code/${id}.${x}`] ?? glsl[`../shader/code/common.${x}`]).join('\n');
       start({
         name: 'Visual Shader', key: 'vsh-', views: [['learn', '학습']],
-        CH, GROUPS, ESSAY, total: TOTAL, terms: TERMS, math: MATH, resume: true,
+        CH, GROUPS, ESSAY, terms: TERMS, words: WORDS, guide: GUIDE, math: MATH,
+        intro: {
+          lead: '셰이더를 처음 보는 사람이 위에서부터 차례로 볼 수 있게 놓았습니다. 앞에 나온 것만 알면 다음 것을 읽을 수 있습니다.',
+          how: [
+            ['그림', '설명을 넘기면 그림이 같이 바뀝니다. 끌거나 눌러 볼 수도 있습니다.'],
+            ['막대', '값 조절의 막대를 움직이면 숫자가 그림을 어떻게 바꾸는지 바로 보입니다.'],
+            ['점선 밑줄', '밑줄이 있는 말이나 코드를 누르면 뜻이 나옵니다.'],
+          ],
+          about: ABOUT,
+        }, resume: true,
         titles: import.meta.glob('../shader/titles/*.json', { import: 'default' }),
         code: [
           { id: 'hlsl', name: 'HLSL', lang: 'hlsl', names: true, file: (id: string) => hlsl[`../shader/code/${id}.hlsl`] },

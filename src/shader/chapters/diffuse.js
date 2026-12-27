@@ -22,8 +22,8 @@ export default example({
   view: { dist: 5.4, yaw: -52, pitch: 18 },
   state: { ambient: 0, around: 0, up: 40 },
   story: [
-    { h: '색만 칠했을 때', t: `모든 픽셀에 같은 색을 칠하면 공이 납작한 원으로 보입니다. 우리 눈은 밝고 어두운 차이로 모양을 알아봅니다.`, to: { shape: 'ball', ambient: 0, around: 0, up: 40, pic: 'flat' } },
-    { h: '두 방향 비교하기', t: `표면이 보는 방향과 빛으로 가는 방향을 {{dot}}으로 비교합니다. 똑바로 마주 보면 1, 직각이면 0이고, 이 값을 색에 곱합니다.`, to: { shape: 'ball', ambient: 0, around: 0, up: 40, pic: 'lit' }, then: { around: 80 } },
+    { h: '색만 칠했을 때', t: `모든 픽셀에 같은 색을 칠하면 공이 납작한 동그라미로 보입니다. 우리 눈은 밝은 곳과 어두운 곳의 차이로 모양을 알아봅니다.`, to: { shape: 'ball', ambient: 0, around: 0, up: 40, pic: 'flat' } },
+    { h: '두 방향 비교하기', t: `표면이 보는 방향과 빛으로 가는 방향을 {{dot}}으로 비교합니다. 빛을 똑바로 마주 보면 1, 옆에서 받으면 0입니다. 이 숫자를 색에 곱하면 빛을 마주 보는 곳이 밝아집니다.`, to: { shape: 'ball', ambient: 0, around: 0, up: 40, pic: 'lit' }, then: { around: 80 } },
     { h: '뒤쪽은 0으로', t: `빛을 등진 쪽은 결과가 음수입니다. 빛이 물체를 0보다 어둡게 만들 수는 없으므로 {{saturate}}로 0에서 자릅니다.`, to: { shape: 'ball', ambient: 0, around: 80, pic: 'lit' }, then: { around: 150 } },
     { h: '어두운 곳 밝히기', t: `실제로는 주변에서 튕겨 온 빛이 있어서 뒤쪽도 완전히 검지 않습니다. 가장 간단한 방법은 가장 어두운 밝기인 {{Ambient}}를 정해 두는 것입니다.`, to: { shape: 'ball', ambient: 0, around: 110, up: 30, pic: 'lit' }, then: { ambient: .3 } },
     { h: '평평한 면', t: `상자는 면 하나의 노멀이 모두 같아서 면 전체가 한 밝기입니다. 빛을 돌리면 면마다 다른 때에 밝아집니다.`, to: { shape: 'box', ambient: .2, around: -20, up: 40, pic: 'lit' }, then: { around: 100 } },

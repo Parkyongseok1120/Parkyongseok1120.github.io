@@ -20,8 +20,8 @@ export default example({
   view: { dist: 5.4, yaw: -52, pitch: 18 },
   state: { sharp: 40, strength: .8 },
   story: [
-    { h: '빛이 튕겨 오는 곳', t: `{{H}}는 빛으로 가는 방향과 카메라로 가는 방향의 가운데입니다. 노멀이 H와 같은 곳에서는 빛이 카메라로 바로 튕겨 옵니다.`, to: { shape: 'ball', sharp: 40, strength: .8, around: 35, up: 40, pic: 'spec' } },
-    { h: '여러 번 곱해 모으기', t: `노멀과 H를 {{dot}}으로 비교한 값을 {{pow}}로 여러 번 곱합니다. 1보다 조금만 작아도 금방 0에 가까워져서 밝은 점이 작게 모입니다.`, to: { shape: 'ball', sharp: 4, strength: .8, around: 35, up: 40, pic: 'spec' }, then: { sharp: 200 } },
+    { h: '빛이 튕겨 오는 곳', t: `숟가락을 보면 빛이 눈으로 튕겨 오는 곳만 하얗게 반짝입니다. 그 자리를 찾으려고 빛과 카메라의 가운데 방향인 {{H}}를 구합니다. 노멀이 H와 같은 곳에서 빛이 카메라로 튕겨 옵니다.`, to: { shape: 'ball', sharp: 40, strength: .8, around: 35, up: 40, pic: 'spec' } },
+    { h: '여러 번 곱해 모으기', t: `노멀과 H가 얼마나 비슷한지 {{dot}}으로 구하고, {{pow}}로 여러 번 곱합니다. 1보다 조금만 작아도 금방 0에 가까워집니다. 그래서 밝은 점이 작게 모입니다.`, to: { shape: 'ball', sharp: 4, strength: .8, around: 35, up: 40, pic: 'spec' }, then: { sharp: 200 } },
     { h: '색에 더하기', t: `하이라이트는 표면의 색에 곱하지 않고 더합니다. 그래서 빨간 물체에도 빛의 색인 흰 점이 생깁니다.`, to: { shape: 'knot', sharp: 40, strength: 0, around: 35, up: 40, pic: 'spec' }, then: { strength: 1 } },
     { h: '카메라를 돌리기', t: `그림을 끌어서 보는 방향을 바꾸면 밝은 점이 따라 움직입니다. 왼쪽 그림의 밝은 면은 그대로인데, 그 식에는 카메라로 가는 방향인 {{V}}가 없기 때문입니다.`, to: { shape: 'ball', sharp: 60, strength: .9, around: 35, up: 40, pic: 'spec' } },
     { h: '빛을 등진 면', t: `빛이 옆에 있으면 빛을 등진 면에서도 노멀과 H가 비슷해질 수 있습니다. {{step}}으로 빛이 닿지 않는 곳의 하이라이트를 지웁니다.`, to: { shape: 'ball', sharp: 6, strength: 1, around: 35, up: 20, pic: 'spec' }, then: { around: -140 } },

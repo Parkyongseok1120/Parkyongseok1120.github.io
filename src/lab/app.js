@@ -1,4 +1,4 @@
-// 학습 페이지의 화면. 학습, 공식, 지도, 시험 화면을 바꿔 가며 보여 준다. Visual GameMath 와 Visual Shader 가 함께 쓴다.
+// 학습 페이지의 화면. 학습, 공식, 지도, 시험 화면을 바꿔 가며 보여 준다. 학습 페이지 셋(GameMath, Shader, Game Algorithm)이 함께 쓴다.
 // 무엇을 가르치는지는 모른다. 장, 공식, 코드, 이름은 페이지가 start() 에 넘긴다. 색은 themes.css 에 있다.
 import { $, $$, fmt, clamp, lp, smooth, reduce, readPal, store, shuffle, pick, tween, stopTween, niceStep, Cv, View } from './engine.js';
 import { drawMap } from './map.js';
@@ -18,24 +18,36 @@ import { names } from './names.js';
  * 아래는 쓰는 페이지만 적는다
  * total   앞으로 만들 장까지 더한 수. 진도에 쓴다
  * terms   이름 풀이. 코드와 글 속의 {{이름}} 을 누를 수 있게 된다
- * math    다른 페이지에 있는 먼저 볼 장 { 이름: [글자, 주소] }. 장의 math 칸이 고른다
+ * math    먼저 볼 장 { 이름: [글자, 주소] }. 장의 math 칸이 고른다. next 칸은 같은 목록에서 이어지는 장을 고른다
  * resume  참이면 새로 고쳐도 하던 단계를 연다
+ * words   한국어 용어 풀이. 단계 설명에 처음 나올 때 저절로 누를 수 있게 된다
+ * guide   { 장: [[코드 한 줄, 읽는 법] 이나 null] } 단계 설명 아래에 보여 주고, 코드 탭에서 그 줄을 표시한다
+ * intro   { lead, how, about: { 묶음: 설명 } } 시작 화면(#start). 있으면 장 번호를 쓰지 않는다. 목록은 큰 제목(GROUPS 의 셋째 칸)과 접는 묶음으로 나누고, 통과한 장 대신 끝까지 본 것을 센다
  * 번호가 없는 장(예제)은 n 을 0 으로, 목록에 쓸 말을 no 에 적는다. 진도에는 세지 않는다. quiz 가 없으면 문제 탭이 나오지 않는다
  * 장에 predict 칸이 있으면 첫 단계 앞에서 먼저 예측하게 한다. { q, o, a, why, to }
  */
-export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY = {}, titles = {}, code = [], total = CH.length, terms = {}, math = {}, resume = false }) {
+export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY = {}, titles = {}, code = [], total = CH.length, terms = {}, words = {}, guide = {}, intro = null, math = {}, resume = false }) {
   store.key = key;
   const root = document.documentElement, B = document.body;
   const mob = () => matchMedia('(max-width: 900px)').matches;
 
   // ---------- 장 번호, 제목, 기록 ----------
   const byId = Object.fromEntries(CH.map((c, i) => { c.n ??= i + 1; return [c.id, c]; }));
-  const num = c => c.n ? `${c.n}장` : c.no;
+  const num = c => intro ? '' : c.n ? `${c.n}장` : c.no, seen = c => !!(P(c.id).seen || P(c.id).pass);
+  const groupOf = c => GROUPS.find(g => g[1].includes(c));
   /** 글 안의 §id 를 "4장"처럼 바꾼다. 장 순서가 바뀌어도 번호가 맞는다. */
-  const ref = s => String(s).replace(/§(\w+)/g, (m, id) => byId[id] ? num(byId[id]) : m).replace(/\{\{(\w+)\}\}/g, (m, n) => nm.html(n));
+  const ref = s => String(s).replace(/§(\w+)/g, (m, id) => byId[id] ? num(byId[id]) : m).replace(/\{\{([^{}]+)\}\}/g, (m, n) => nm.html(n, words[n] ? 'kw' : ''));
   const plain = s => String(s).replace(/<[^>]+>/g, '');
   /** 이름 풀이. "지금 값"은 장의 now(이름), "그림에서 보기"는 장의 look(이름) 이 맡는다. */
-  const nm = names({ dict: terms, now: n => cur?.now?.(n), look: n => cur?.look?.(n), can: () => !!cur?.look });
+  const nm = names({ dict: { ...terms, ...words }, now: n => cur?.now?.(n), look: n => cur?.look?.(n), can: () => !!cur?.look });
+
+  /** 단계 설명에서 용어를 찾아 누를 수 있게 한다. 긴 용어부터 찾고, 같은 장의 앞 단계에 나온 용어는 다시 표시하지 않는다. */
+  const WORD = Object.keys(words).length ? new RegExp(`\\{\\{[^{}]+\\}\\}|<[^>]+>|${Object.keys(words).sort((a, b) => b.length - a.length).join('|')}`, 'g') : null;
+  const easy = (ch, i) => {
+    if (!WORD) return ch.story[i].t;
+    const seen = new Set(ch.story.slice(0, i).flatMap(s => s.t.match(WORD) ?? []));
+    return ch.story[i].t.replace(WORD, w => { if (!words[w] || seen.has(w)) return w; seen.add(w); return `{{${w}}}`; });
+  };
 
   const TITLE = {}, titleFiles = Object.fromEntries(Object.entries(titles).map(([p, f]) => [p.split('/').pop().slice(0, -5), f]));
   const loadTitles = async id => { const f = titleFiles[id]; if (f && !TITLE['@' + id]) { Object.assign(TITLE, await f()); TITLE['@' + id] = 1; } };
@@ -47,10 +59,14 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
   const save = () => { store.set('prog', prog); drawProg(); };
   const passN = () => CH.filter(c => c.n && P(c.id).pass).length;
   const state = c => { const p = P(c.id); return p.pass ? '통과' : p.m.length ? `${p.m.length} / ${c.missions.length}` : ''; };
+  const count = list => { const n = list.filter(seen).length; return n ? `${n} / ${list.length}` : list.length; };
   function drawProg() {
-    const n = passN();
-    $('#prog').innerHTML = `<span>${n} / ${total}장 통과</span><i><u style="width:${n / total * 100}%"></u></i>`;
-    CH.forEach(c => { const e = $(`#rail [data-ch="${c.id}"] span`); if (e) e.textContent = state(c); });
+    const n = intro ? CH.filter(seen).length : passN(), all = intro ? CH.length : total;
+    $('#prog').innerHTML = `<span>${intro ? `${all}개 가운데 ${n}개 봄` : `${n} / ${all}장 통과`}</span><i><u style="width:${n / all * 100}%"></u></i>`;
+    if (intro) {
+      CH.forEach(c => $(`#rail [data-ch="${c.id}"]`)?.classList.toggle('done', seen(c)));
+      GROUPS.forEach(([, list], i) => { const e = $(`#rail [data-fold="${i}"] span`); if (e) e.textContent = count(list); });
+    } else CH.forEach(c => { const e = $(`#rail [data-ch="${c.id}"] span`); if (e) e.textContent = state(c); });
   }
 
   // ---------- 테마 ----------
@@ -87,6 +103,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     sheet(false);
     const h = decodeURIComponent(location.hash.slice(1));
     if (byId[h]) return openChapter(h);
+    if (intro && (h === 'start' || !byId[store.get('last', '')])) return openStart();
     if (has('fx') && h.startsWith('fx')) return openFx(h.slice(3));
     if (has('map') && h === 'map') return openMap(null);
     if (has('exam') && h === 'exam') return openExam();
@@ -102,12 +119,14 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
         const list = FX.filter(f => f.ch === c.id);
         return `<div class="fg" data-g="${c.id}"><button class="rr" data-fold="${c.id}" aria-expanded="false" aria-controls="fg-${c.id}"><em>${c.n}장</em>${c.short}<span>${list.length}개</span></button><div class="fl" id="fg-${c.id}" hidden>${list.map(f => `<button data-fx="${f.id}">${plain(f.t)}</button>`).join('')}</div></div>`;
       }).join('') + end;
+    } else if (intro) {
+      $('#rail').innerHTML = top + '<button class="rr all" data-go="start">전체 보기</button>' + GROUPS.map(([g, list, part], i) => `${part === GROUPS[i - 1]?.[2] ? '' : `<h2>${part}</h2>`}<div class="fg" data-g="${i}"><button class="rr" data-fold="${i}" aria-expanded="false" aria-controls="fg-${i}">${g}<span>${count(list)}</span></button><div class="fl" id="fg-${i}" hidden>${list.map(c => `<button data-ch="${c.id}"${seen(c) ? ' class="done"' : ''}>${c.short}${c.quiz ? '<span>문제</span>' : ''}</button>`).join('')}</div></div>`).join('') + end;
     } else {
       $('#rail').innerHTML = top + GROUPS.map(([g, list]) => `<h2>${g}</h2>` + list.map(c => `<button class="rr" data-ch="${c.id}"><em>${num(c)}</em>${c.short}<span>${state(c)}</span></button>`).join('')).join('') + end;
     }
     $$('#rail .themes').forEach(e => { e.innerHTML = themeHTML(); });
   }
-  const mark = (attr, id) => $$('#rail button').forEach(b => { if (b.dataset[attr] === id) { b.setAttribute('aria-current', 'true'); const r = $('#rail'), y = b.offsetTop - r.scrollTop; if (y < 60 || y > r.clientHeight - 60) r.scrollTop = b.offsetTop - r.clientHeight / 2; } else b.removeAttribute('aria-current'); });
+  const mark = (attr, id) => $$('#rail button').forEach(b => { if (id && b.dataset[attr] === id) { b.setAttribute('aria-current', 'true'); const r = $('#rail'), y = b.offsetTop - r.scrollTop; if (y < 60 || y > r.clientHeight - 60) r.scrollTop = b.offsetTop - r.clientHeight / 2; } else b.removeAttribute('aria-current'); });
 
   /** 공식 목록에서 장을 펴고 접는다. only 면 그 장만 남기고 나머지를 접는다. */
   const fold = (id, on, only) => $$('#rail .fg').forEach(g => {
@@ -130,6 +149,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     $$('#pbody > div').forEach(e => { e.hidden = e.id !== 'p-' + t; });
     $('#pbody').scrollTop = 0;
     if (t === 'code' && cur) drawCode();
+    $$('.rd [data-code]').forEach(b => { b.hidden = t === 'code'; });
   }
 
   // ---------- 학습 ----------
@@ -140,10 +160,11 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     touched = false;
     store.set('last', id); document.title = `${ch.title}, ${name}`;
     ch.S ??= typeof ch.state === 'function' ? ch.state() : structuredClone(ch.state); ch.step ??= resume ? clamp(store.get('step', {})[id] ?? 0, 0, ch.story.length - 1) : 0;
-    mark('ch', id); $('#pick').innerHTML = `<em>${num(ch)}</em> ${ch.short}`;
-    $('#ttl').innerHTML = `<em>${ch.n ? num(ch) : '예제'}</em>${rt(ch.title)}`;
+    if (intro) { const i = String(GROUPS.indexOf(groupOf(ch))); if (!isOpen(i)) fold(i, true, true); $$('#rail .fg').forEach(g => g.classList.toggle('on', g.dataset.g === i)); }
+    mark('ch', id); $('#pick').innerHTML = `${num(ch) && `<em>${num(ch)}</em> `}${ch.short}`;
+    $('#ttl').innerHTML = `<em>${intro ? groupOf(ch)[0] : ch.n ? num(ch) : '예제'}</em>${rt(ch.title)}`;
     $('#ops').innerHTML = ch.bar; $('#cvs').innerHTML = ch.viz;
-    panel({ say: '', ctl: `<section><h3>${ch.calcName ?? '계산 과정'}</h3><div class="calc" id="calc"></div></section><section><h3>값 조절</h3>${ch.controls}</section><section><h3>직접 해 보기 <span id="mc"></span></h3><ul class="mis" id="mis"></ul></section>`, code: code.some(c => c.file?.(id)) ? '' : null, more: moreHTML(ch), quiz: ch.quiz ? '' : null });
+    panel({ say: '', ctl: ((a, b) => intro ? `<p class="lead">${ref(ch.lead)}</p>${b}${a}` : a + b)(`<section><h3>${ch.calcName ?? '계산 과정'}</h3><div class="calc" id="calc"></div></section>`, `<section><h3>값 조절</h3>${ch.controls}</section><section><h3>직접 해 보기 <span id="mc"></span></h3><ul class="mis" id="mis"></ul></section>`), code: code.some(c => c.file?.(id)) ? '' : null, more: moreHTML(ch), quiz: ch.quiz ? '' : null });
     const src = playSrc(ch);
     ch.up = () => {
       if (cur !== ch) return;
@@ -216,7 +237,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     if (ch.ask === true) { P(ch.id).pre = -1; save(); } // 건너뛴 예측은 다시 묻지 않는다
     ch.step = clamp(i, 0, ch.story.length - 1); ch.ask = false; say(); if (mob()) setTab('say');
     if (resume) store.set('step', { ...store.get('step', {}), [ch.id]: ch.step });
-    player.stop(); stopTween(); clearTimeout(timer); touched = false; storyEnd = performance.now() + (ch.story[ch.step].then ? 2400 : 500);
+    player.stop(); stopTween(); clearTimeout(timer); touched = false; storyEnd = performance.now() + (ch.story[ch.step].then ? 800 + (ch.story[ch.step].ms ?? 1600) : 500);
     const s = ch.story[ch.step], a = settle(ch, ch.step);
     tween(ch.S, a, Object.keys(a).length ? 500 : 0, ch.up);
     if (s.then) timer = setTimeout(() => {
@@ -224,7 +245,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
       const from = nums(ch.S), direct = Object.values(s.then).every(v => typeof v === 'number');
       applySt(ch, s.then); const all = back(ch, from);
       if (direct) for (const k in s.then) ch.S[k] = from[k] ?? ch.S[k];
-      tween(ch.S, direct ? s.then : all, 1600, ch.up);
+      tween(ch.S, direct ? s.then : all, s.ms ?? 1600, ch.up);
     }, reduce.matches ? 0 : 750);
   }
   /** 첫 단계 앞의 예측 칸. 점수는 매기지 않고, 고르면 그림을 움직여 결과를 보여 준다. */
@@ -237,11 +258,14 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
   }
   function say() {
     if (cur.ask) return guess();
-    const ch = cur, i = ch.step, s = ch.story[i], n = ch.story.length, body = `<h2>${rt(s.h)}</h2><p>${ref(s.t)}</p>`;
+    const ch = cur, i = ch.step, s = ch.story[i], n = ch.story.length, body = `<h2>${rt(s.h)}</h2><p>${ref(easy(ch, i))}</p>`, g = guide[ch.id];
+    if (intro && i === n - 1 && !P(ch.id).seen) { P(ch.id).seen = 1; save(); }
+    const row = g && (g[i] ? `<div class="rd"><div class="rt1"><code>${highlight(g[i][0], code[0].lang, nm)}</code>${'<button class="btn" data-code' + (tab === 'code' ? ' hidden' : '') + '>코드에서 보기</button>'}</div><p>${ref(g[i][1])}</p></div>` : '<div class="rd none" aria-hidden="true"><div class="rt1"><code>&nbsp;</code></div><p>&nbsp;</p></div>');
     $('#say').innerHTML = `<div class="bar">${ch.story.map((x, k) => `<button data-st="${k}" class="${k <= i ? 'on' : ''}" aria-label="${k + 1}단계 ${x.h}"${k === i ? ' aria-current="step"' : ''}></button>`).join('')}</div>
-      <div class="txt">${body}</div>
+      <div class="txt">${body}${row ?? ''}</div>
       <div class="go"><b class="cnt">${i + 1} / ${n}</b>${s.then || s.to ? '<button class="btn re" data-st="' + i + '">다시 보기</button>' : ''}<button class="btn" data-mv="-1"${i ? '' : ' disabled'}>이전</button><button class="btn pri" data-mv="1">${i < n - 1 ? '다음' : ch.quiz ? '문제 풀기' : after(ch).short}</button></div>`;
-    $('#p-say').innerHTML = body;
+    $('#p-say').innerHTML = (intro && !i ? `<p class="note">${ref(ch.lead)}</p>` : '') + body + (row ?? '');
+    if (tab === 'code') markLine();
   }
   function moreHTML(ch) {
     const inn = EDGES.filter(e => e[1] === ch.id && byId[e[0]]), out = EDGES.filter(e => e[0] === ch.id && byId[e[1]]), fs = FX.filter(f => f.ch === ch.id);
@@ -251,7 +275,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
       <section><h3>게임에서 쓰는 곳</h3><dl class="use">${ch.uses.map(([t, d]) => `<div><dt>${ref(t)}</dt><dd${/[가-힣]{2,}.*(니다|습니다)$/.test(d) || !/[=(*/+→]|::/.test(d) ? ' class="txt"' : ''}>${ref(d)}</dd></div>`).join('')}</dl></section>
       <section><h3>자주 틀리는 곳</h3><ul class="err">${ch.mistakes.map(m => `<li>${ref(m)}</li>`).join('')}</ul></section>
       ${fs.length ? `<section><h3>이 장의 공식</h3><div class="lks">${fs.map(f => `<button class="lk" data-go="fx-${f.id}"><b>${plain(f.t)}</b></button>`).join('')}</div></section>` : ''}
-      ${ch.math ? `<section><h3>먼저 볼 장</h3><div class="lks">${ch.math.map(k => `<a class="lk" href="${math[k][1]}"><b>${math[k][0]}</b></a>`).join('')}</div></section>` : ''}
+      ${ch.math ? `<section><h3>먼저 볼 장</h3><div class="lks">${ch.math.map(k => `<a class="lk" href="${math[k][1]}"><b>${math[k][0]}</b></a>`).join('')}</div></section>` : ''}${ch.next ? `<section><h3>이어지는 내용</h3><div class="lks">${ch.next.map(k => `<a class="lk" href="${math[k][1]}"><b>${math[k][0]}</b></a>`).join('')}</div></section>` : ''}
       ${inn.length ? `<section><h3>먼저 볼 장</h3><div class="lks">${inn.map(e => link(e[0], e[2])).join('')}</div></section>` : ''}
       ${out.length ? `<section><h3>이어지는 장</h3><div class="lks">${out.map(e => link(e[1], e[2])).join('')}</div></section>` : ''}`;
   }
@@ -264,7 +288,40 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     const src = (await t.file(id)?.())?.replace(/\r/g, '').trimEnd() ?? '';
     if (cur?.id !== id || !el.isConnected) return;
     el.innerHTML = `<div class="cbar">${seg}<button class="btn" id="copy">복사</button></div><pre tabindex="0"><code>${highlight(ref(src), t.lang, t.names && nm)}</code></pre>`;
+    if (intro && t.names) foldHead(el);
+    markLine();
     $('#copy').addEventListener('click', async e => { try { await navigator.clipboard.writeText(ref(src)); } catch { return; } e.target.textContent = '복사했습니다'; setTimeout(() => { e.target.textContent = '복사'; }, 1500); });
+  }
+
+  /** 함수가 나오기 전의 줄은 접어 둔다. 어느 셰이더나 비슷해서 처음에는 함수부터 읽는다. */
+  function foldHead(el) {
+    const ln = [...el.querySelectorAll('.ln')]; let k = ln.findIndex(x => /^(float\d?|VSOutput) \w+\(/.test(x.textContent));
+    while (k > 0 && ln[k - 1].textContent.startsWith('//')) k--;
+    if (k < 8) return;
+    const box = document.createElement('span'), b = document.createElement('button');
+    box.className = 'head'; box.hidden = true; b.className = 'fold'; b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.textContent = `값을 받는 자리 ${k}줄 펴기`;
+    ln[0].before(b, box); box.append(...ln.slice(0, k));
+    b.addEventListener('click', () => { box.hidden = !box.hidden; b.setAttribute('aria-expanded', !box.hidden); b.textContent = `값을 받는 자리 ${k}줄 ${box.hidden ? '펴기' : '접기'}`; });
+  }
+  /** 지금 단계의 코드 줄을 코드 탭에서 표시한다. 접힌 곳에 있으면 편다. */
+  function markLine() {
+    const g = cur && !cur.ask && guide[cur.id]?.[cur.step], clean = s => s.replace(/\s+/g, ' ').trim();
+    $$('#p-code .ln').forEach(e => {
+      const on = !!g && clean(e.textContent).startsWith(clean(g[0])); e.classList.toggle('now', on); if (!on) return;
+      if (e.closest('.head')?.hidden) $('#p-code .fold').click();
+      const p = $('#pbody'), y = e.getBoundingClientRect().top - p.getBoundingClientRect().top; if (y < 60 || y > p.clientHeight - 60) p.scrollTop += y - p.clientHeight / 2;
+    });
+  }
+
+  // ---------- 시작 ----------
+  async function openStart() {
+    await loadTitles('_'); setView('start'); $$('#rail .fg').forEach(g => g.classList.remove('on')); mark('ch', null); mark('go', 'start'); document.title = name; $('#pick').textContent = '전체 보기'; $('#ptabs').innerHTML = ''; $('#pbody').innerHTML = '';
+    const last = byId[store.get('last', '')];
+    $('#startv').innerHTML = `<h1>${rt(name)}</h1><p class="lead">${intro.lead}</p>
+      <div class="btns"><button class="btn pri" data-go="${(last ?? CH[0]).id}">${last ? `이어서 보기: ${last.short}` : '처음부터 보기'}</button>${last ? `<button class="btn" data-go="${CH[0].id}">처음부터 보기</button>` : ''}</div>
+      <ul class="how">${intro.how.map(([h, t]) => `<li><b>${h}</b>${t}</li>`).join('')}</ul>
+      ${[...new Set(GROUPS.map(g => g[2]))].map(part => `<h2 class="pt">${part}</h2><ol class="sets">${GROUPS.filter(g => g[2] === part).map(([g, list]) => { const n = list.filter(seen).length; return `<li><h3>${g}<span>${n ? `${list.length}개 가운데 ${n}개 봄` : `${list.length}개`}</span></h3><p>${intro.about[g] ?? ''}</p><div class="its">${list.map(c => `<button data-go="${c.id}"${seen(c) ? ' class="done"' : ''}>${c.short}${seen(c) ? '<span class="sr">, 다 봄</span>' : ''}</button>`).join('')}</div></li>`; }).join('')}</ol>`).join('')}`;
+    $('#startv').scrollTop = 0;
   }
 
   // ---------- 문제 (장 문제와 시험이 함께 쓴다) ----------
@@ -451,6 +508,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     else if (d.st) goStep(+d.st);
     else if (d.mv) goStep(cur.step + +d.mv);
     else if (d.term) nm.toggle(b);
+    else if ('code' in d) { lang = code[0].id; store.set('lang', lang); setTab('code'); }
     else if (d.guess) { P(cur.id).pre = +d.guess; save(); cur.ask = 'done'; say(); if (!reduce.matches) player.start(); $('#say .pri')?.focus({ preventScroll: true }); }
     else if (d.lang) { lang = d.lang; store.set('lang', lang); drawCode(); }
   });

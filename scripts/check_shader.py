@@ -3,6 +3,7 @@
 - code/<장>.hlsl 의 VSMain 과 PSMain 이 컴파일되는지 (glslangValidator, dxc, fxc 가운데 있는 것으로)
 - HLSL 에 나오는 이름과 장의 terms 가 모두 glossary.js 에 있는지
 - 단계 설명이 세 문장을 넘지 않는지
+- guide.js 의 코드 줄이 .hlsl 에 있고, 단계의 수와 맞는지
 - 먼저 볼 GameMath 장의 번호와 이름이 지금 GameMath 와 같은지
 """
 import glob, os, re, shutil, subprocess, sys, tempfile
@@ -41,6 +42,7 @@ def compile_hlsl(path):
             print(f"[shader] {os.path.basename(path)} {entry} 컴파일됨 ({name})")
 
 terms = set(re.findall(r"^  (\w+): \{", read(SH, "glossary.js"), re.M))
+guide = read(SH, "guide.js")
 groups = read(LAB, "chapters", "index.js")
 order = re.findall(r"'(\w+)'", "".join(re.findall(r"\['[^']+', \[([^\]]+)\]\]", groups)))
 for cid, label in re.findall(r"^  (\w+): \['GameMath ([^']+)', '/visual-gamemath/#\1'\]", read(SH, "chapters", "index.js"), re.M):
@@ -63,6 +65,15 @@ for p in sorted(glob.glob(os.path.join(SH, "chapters", "*.js"))):
         n = len(re.findall(r"다\.(?=\s|$)", t))
         if n > 3:
             bad.append(f"{cid}: '{h}' 설명이 {n}문장")
+    rows = re.search(rf"^  {cid}: \[\n(.*?)^  \],", guide, re.M | re.S)
+    rows = [r for r in rows.group(1).split("\n") if r.strip()] if rows else []
+    if len(rows) != len(re.findall(r"\{ h: ", src)):
+        bad.append(f"{cid}: guide.js 의 줄이 {len(rows)}개인데 단계는 {len(re.findall(r'{ h: ', src))}개")
+    lines = [" ".join(x.split()) for x in read(hlsl).split("\n")]
+    for r in rows:
+        m = re.match(r"\s*\['([^']+)',", r)
+        if m and not any(x.startswith(" ".join(m.group(1).split())) for x in lines):
+            bad.append(f"{cid}: guide.js 의 '{m.group(1)}' 줄이 코드에 없음")
     print(f"[shader] {cid}: 이름 {len(names)}개, 단계 {len(re.findall(r'{ h: ', src))}개")
 
 print("\n".join(["[shader] 고칠 것"] + bad) if bad else "[shader] 모두 통과")

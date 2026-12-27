@@ -23,8 +23,8 @@ export default example({
   view: { dist: 5.4, yaw: -52, pitch: 18 },
   state: { steps: 3, soft: .02, shine: 0 },
   story: [
-    { h: '밝기 구하기', t: `노멀과 빛의 방향을 {{dot}}으로 비교하면 표면이 빛을 얼마나 마주 보는지 나옵니다. 0.5를 곱하고 0.5를 더해 0~1로 맞춘 값이 밝기입니다.`, to: { shape: 'ball', steps: 2, soft: .02, shine: 0, around: 35, up: 40, pic: 'smooth' } },
-    { h: '두 단계로 끊기', t: `밝기에 {{Steps}}를 곱하고 {{floor}}로 소수를 버리면 값이 몇 개만 남습니다. 두 단계로 끊으면 밝은 쪽과 어두운 쪽만 남습니다.`, to: { shape: 'ball', steps: 2, soft: .02, pic: 'cel' }, then: { around: -60 } },
+    { h: '밝기 구하기', t: `앞에서 한 것처럼 노멀과 빛의 방향을 {{dot}}으로 비교합니다. 결과가 −1~1이므로 0.5를 곱하고 0.5를 더해 0~1로 맞춥니다. 이 값이 밝기입니다.`, to: { shape: 'ball', steps: 2, soft: .02, shine: 0, around: 35, up: 40, pic: 'smooth' } },
+    { h: '두 단계로 끊기', t: `밝기에 {{Steps}}를 곱하고 {{floor}}로 소수를 버립니다. 부드럽게 변하던 값이 계단처럼 몇 개만 남습니다. 두 단계면 밝은 쪽과 어두운 쪽으로 나뉩니다.`, to: { shape: 'ball', steps: 2, soft: .02, pic: 'cel' }, then: { around: -60 } },
     { h: '단계 늘리기', t: `단계를 늘리면 중간 색이 생깁니다. 어두운 쪽 색은 검정으로 두지 않고 따로 고른 색을 씁니다.`, to: { shape: 'knot', steps: 3, around: 35, pic: 'cel' } },
     { h: '경계 다듬기', t: `{{Softness}}는 단계가 바뀌는 곳에서 두 색을 섞는 폭입니다. 0에 가까우면 경계가 계단처럼 보이고, 1에 가까우면 단계가 거의 보이지 않습니다.`, to: { steps: 3, soft: .02, pic: 'cel' }, then: { soft: .35 } },
     { h: '하이라이트 자르기', t: `빛과 카메라의 가운데 방향인 {{H}}가 노멀과 가까운 곳이 반짝이는 곳입니다. {{step}}으로 기준보다 큰 곳만 남겨 또렷한 모양으로 만듭니다.`, to: { soft: .06, shine: 0, pic: 'cel' }, then: { shine: .05 } },

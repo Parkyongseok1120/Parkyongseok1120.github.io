@@ -27,10 +27,10 @@ export default example({
   play: () => ({ ms: 4000, lin: true, at: u => ({ limit: .5 - .45 * Math.sin(6.283 * u) }) }),
   state: { limit: .5, blend: 0, color: 'off', at: .7 },
   story: [
-    { h: '기준과 비교하기', t: `{{step}}은 뒤의 값이 앞의 기준보다 작으면 0, 아니면 1을 돌려줍니다. 가로 자리를 0.5와 비교하면 왼쪽은 0이라 검고 오른쪽은 1이라 흽니다.`, to: { limit: .5, blend: 0, color: 'off', at: .7, pic: 'out' } },
+    { h: '기준과 비교하기', t: `{{step}}은 값을 기준과 비교해서 0이나 1로 답하는 함수입니다. 가로 자리를 0.5와 비교했습니다. 왼쪽 절반은 0이라서 검고, 오른쪽 절반은 1이라서 흽니다.`, to: { limit: .5, blend: 0, color: 'off', at: .7, pic: 'out' } },
     { h: '기준 옮기기', t: `{{Limit}}을 바꾸면 나뉘는 자리가 옮겨 갑니다. 체력 막대가 이 방법으로 줄어듭니다.`, to: { limit: .2, blend: 0, color: 'off', pic: 'out' }, then: { limit: .8 } },
-    { h: '부드럽게 잇기', t: `{{smoothstep}}은 두 기준 사이를 0에서 1로 부드럽게 잇습니다. 그래프에서 똑바로 서 있던 선이 비스듬한 곡선으로 바뀝니다.`, to: { limit: .5, blend: 0, color: 'off', pic: 'graph' }, then: { blend: .3 } },
-    { h: '숫자로 색 고르기', t: `0이나 1로 칠할 곳을 표시한 값을 {{mask}}라고 합니다. {{lerp}}에 넣으면 0인 곳은 첫 번째 색, 1인 곳은 두 번째 색이 됩니다. 0.5인 곳은 절반씩 섞입니다.`, to: { limit: .5, blend: .2, color: 'off', pic: 'out' }, then: { color: 'on' } },
+    { h: '부드럽게 잇기', t: `{{smoothstep}}은 두 기준 사이를 0에서 1까지 부드럽게 잇는 함수입니다. 그래프에서 똑바로 서 있던 선이 비스듬한 곡선이 됩니다.`, to: { limit: .5, blend: 0, color: 'off', pic: 'graph' }, then: { blend: .3 } },
+    { h: '숫자로 색 고르기', t: `0이나 1로 칠할 곳을 표시한 값을 {{mask}}라고 합니다. {{lerp}}는 이 숫자를 보고 두 색을 섞는 함수입니다. 0인 곳은 첫 번째 색, 1인 곳은 두 번째 색이 됩니다.`, to: { limit: .5, blend: .2, color: 'off', pic: 'out' }, then: { color: 'on' } },
   ],
   why: [
     ['if로 쓰지 않는 이유', `if로도 같은 결과를 낼 수 있습니다. 숫자로 두면 경계를 부드럽게 잇거나 다른 마스크와 곱할 수 있어서 셰이더에서는 이 방법을 많이 씁니다.`],

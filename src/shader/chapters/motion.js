@@ -26,8 +26,8 @@ export default example({
   play: () => ({ ms: END * 1000, lin: true, at: u => ({ time: u * END }) }),
   state: { motion: '0', time: .4, speed: .5 },
   story: [
-    { h: '시간은 밖에서 온다', t: `{{Time}}은 CPU가 프레임마다 넘기는 숫자입니다. 한 프레임 안에서는 모든 픽셀이 같은 값을 받습니다. 막대를 끌면 시간을 멈춘 채로 볼 수 있습니다.`, to: { motion: '1', time: 0, speed: .5, pic: 'out' }, then: { time: 2 } },
-    { h: 'sin으로 오르내리기', t: `{{sin}}에 시간을 넣으면 −1과 1 사이를 오르내립니다. 0.5를 곱하고 0.5를 더해 0~1로 바꾸면 밝기로 쓸 수 있습니다. 코드에서는 {{swing}}입니다.`, to: { motion: '0', time: 0, speed: .5, pic: 'graph' }, then: { time: 3 } },
+    { h: '시간은 밖에서 온다', t: `셰이더는 시간이 얼마나 지났는지 모릅니다. CPU가 프레임마다 {{Time}}에 숫자를 넣어 줍니다. 막대를 끌면 시간을 멈춘 채로 볼 수 있습니다.`, to: { motion: '1', time: 0, speed: .5, pic: 'out' }, then: { time: 2 } },
+    { h: 'sin으로 오르내리기', t: `{{sin}}은 넣은 숫자가 커지는 동안 −1과 1 사이를 오르내리는 함수입니다. 0.5를 곱하고 0.5를 더하면 0~1이 되어 밝기로 쓸 수 있습니다. 코드에서는 {{swing}}입니다.`, to: { motion: '0', time: 0, speed: .5, pic: 'graph' }, then: { time: 3 } },
     { h: '자리를 옮겨 흐르게', t: `자리에서 시간을 빼면 무늬가 옆으로 흐릅니다. {{frac}}으로 소수만 남기므로 시간이 계속 늘어도 무늬는 이어집니다.`, to: { motion: '1', time: 0, speed: .5, pic: 'out' }, then: { time: 3 } },
     { h: '두 자리 사이를 오가기', t: `0~1로 오르내리는 값을 {{lerp}}에 넣으면 두 자리 사이를 오갑니다. 끝에 가까울수록 느려져서 자연스럽게 멈췄다 돌아옵니다.`, to: { motion: '2', time: .5, speed: .5, pic: 'out' }, then: { time: 2.5 } },
   ],

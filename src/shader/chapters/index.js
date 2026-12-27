@@ -6,32 +6,47 @@
 //   now(이름) 이름 풀이의 "지금 값", look(이름) "그림에서 보기", home() 보는 방향까지 처음으로
 const mods = import.meta.glob(['./*.js', '!./index.js'], { eager: true, import: 'default' });
 
-/** 처음 배우는 사람이 볼 순서. + 가 붙은 것은 예제이고 번호와 진도에 세지 않는다. 문제는 묶음을 마무리하는 예제에만 있다. 앞에 나온 것만 알면 읽을 수 있는 자리에 둔다. */
-const PLAN = [
-  ['셰이더 읽기', ['+draw', 'pixel', '+uvcolor', '+pixelgrid', '+inputs', '+channel', '+colormath', '+cut', '+circle', 'shape', '+combine', '+aspect', '+repeat', '+motion', '+flash', 'flow', '+vertexcolor', '+percalc', '+oneline']],
-  ['공간', ['+localpos', 'space', 'normal', '+snow', '+fog', '+screentone']],
-  ['빛', ['lambert', '+diffuse', 'specular', '+highlight', 'fresnel', '+rim', '+cel']],
-  ['텍스처', ['uv', '+texture', 'worlduv', '+worldtile', 'mip', 'srgb', 'nmap', '+bump', 'deriv']],
-  ['머티리얼', ['pbr', 'unreal', 'instance', 'tile']],
-  ['그리는 순서', ['depth', '+outline', 'deferred', 'lights', 'blend', '+glass']],
-  ['비용', ['gpu', 'memory', 'profile']],
-  ['화면 효과', ['+screenfx', 'hdr', 'bloom']],
-  ['이펙트', ['+dissolve', 'vertex', '+wave', 'particle', 'luna']],
-];
-const ids = PLAN.flatMap(([, list]) => list).filter(id => id[0] !== '+');
-export const TOTAL = ids.length;
-export const GROUPS = PLAN.map(([name, list]) => [name, list.map(id => mods[`./${id.replace('+', '')}.js`]).filter(Boolean)]).filter(([, list]) => list.length);
+/**
+ * 처음 배우는 사람이 볼 순서. 큰 제목마다 작은 묶음이 있고, 앞에 나온 것만 알면 읽을 수 있는 자리에 둔다.
+ * + 가 붙은 것은 처음 계획한 30장에 없던 예제이다. 화면에서는 구분하지 않는다. 문제(quiz)가 있는 것만 목록에 표시한다.
+ */
+const PLAN = {
+  '픽셀 셰이더': [
+    ['처음 보기', ['+draw', 'pixel', '+uvcolor', '+pixelgrid']],
+    ['값과 색', ['+inputs', '+channel', '+colormath']],
+    ['모양 그리기', ['+cut', '+circle', 'shape', '+combine', '+aspect', '+repeat']],
+    ['색 움직이기', ['+motion', '+flash', '+oneline']],
+  ],
+  '버텍스 셰이더': [
+    ['꼭짓점에서 픽셀로', ['+vinput', 'flow', '+vertexcolor', '+percalc']],
+    ['꼭짓점 움직이기', ['+vmove', '+vspin', '+vcount', '+vsway', '+vline']],
+  ],
+  '물체 그리기': [
+    ['공간', ['+localpos', 'space', 'normal', '+snow', '+fog', '+screentone']],
+    ['빛', ['lambert', '+diffuse', 'specular', '+highlight', 'fresnel', '+rim', '+cel']],
+    ['텍스처', ['uv', '+texture', 'worlduv', '+worldtile', 'mip', 'srgb', 'nmap', '+bump', 'deriv']],
+    ['머티리얼', ['pbr', 'unreal', 'instance', 'tile']],
+    ['그리는 순서', ['depth', '+outline', 'deferred', 'lights', 'blend', '+glass']],
+    ['비용', ['gpu', 'memory', 'profile']],
+    ['화면 효과', ['+screenfx', 'hdr', 'bloom']],
+    ['이펙트', ['+dissolve', 'vertex', '+wave', 'particle', 'luna']],
+  ],
+};
+const LIST = Object.entries(PLAN).flatMap(([part, list]) => list.map(([name, ids]) => [name, ids, part]));
+const ids = LIST.flatMap(([, list]) => list).filter(id => id[0] !== '+');
+/** [묶음, 장, 큰 제목] */
+export const GROUPS = LIST.map(([name, list, part]) => [name, list.map(id => mods[`./${id.replace('+', '')}.js`]).filter(Boolean), part]).filter(([, list]) => list.length);
 export const CH = GROUPS.flatMap(([, list]) => list);
-CH.forEach(c => { c.n = ids.indexOf(c.id) + 1; c.no = '예제'; });
+CH.forEach(c => { c.n = ids.indexOf(c.id) + 1; });
 
 /** 먼저 볼 Visual GameMath 장. 번호가 바뀌면 scripts/check_shader.py 가 알려 준다. */
 export const MATH = {
-  xform: ['GameMath 6장 행렬과 벡터', '/visual-gamemath/#xform'],
-  inverse: ['GameMath 8장 행렬식과 역행렬', '/visual-gamemath/#inverse'],
-  trig: ['GameMath 2장 삼각함수', '/visual-gamemath/#trig'],
-  vops: ['GameMath 4장 벡터의 연산', '/visual-gamemath/#vops'],
-  affine: ['GameMath 9장 아핀 공간', '/visual-gamemath/#affine'],
-  proj: ['GameMath 14장 투영과 절두체', '/visual-gamemath/#proj'],
-  view: ['GameMath 13장 카메라와 뷰 행렬', '/visual-gamemath/#view'],
-  diff: ['GameMath 15장 미분', '/visual-gamemath/#diff'],
+  xform: ['GameMath 8장 행렬과 벡터', '/visual-gamemath/#xform'],
+  inverse: ['GameMath 10장 행렬식과 역행렬', '/visual-gamemath/#inverse'],
+  trig: ['GameMath 4장 삼각함수', '/visual-gamemath/#trig'],
+  vops: ['GameMath 6장 벡터의 연산', '/visual-gamemath/#vops'],
+  affine: ['GameMath 11장 아핀 공간', '/visual-gamemath/#affine'],
+  proj: ['GameMath 16장 투영과 절두체', '/visual-gamemath/#proj'],
+  view: ['GameMath 15장 카메라와 뷰 행렬', '/visual-gamemath/#view'],
+  diff: ['GameMath 17장 미분', '/visual-gamemath/#diff'],
 };

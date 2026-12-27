@@ -30,11 +30,11 @@ export default example({
   play: () => ({ ms: 4000, lin: true, at: u => ({ at: .5 - .5 * Math.cos(6.283 * u) }) }),
   state: { times: 1, plus: 0, invert: 'off', at: .5 },
   story: [
-    { h: '곱하기', t: `곱하면 0은 그대로이고 큰 값일수록 많이 커집니다. {{Times}}가 1보다 작으면 전체가 어두워지고, 크면 밝은 곳이 더 밝아집니다.`, to: { times: 1, plus: 0, invert: 'off', at: .5, pic: 'out' }, then: { times: 2 } },
-    { h: '더하기', t: `더하면 모든 자리가 똑같은 만큼 밝아집니다. 그래프는 기울기를 유지한 채 위로 옮겨 갑니다. {{Plus}}가 음수면 어두워집니다.`, to: { times: 1, plus: 0, invert: 'off', pic: 'out' }, then: { plus: .4 } },
+    { h: '곱하기', t: `밝기에 숫자를 곱합니다. {{Times}}가 1보다 크면 밝은 곳이 더 많이 밝아지고, 1보다 작으면 전체가 어두워집니다. 0은 무엇을 곱해도 0이라서 검은 곳은 그대로입니다.`, to: { times: 1, plus: 0, invert: 'off', at: .5, pic: 'out' }, then: { times: 2 } },
+    { h: '더하기', t: `더하면 모든 자리가 똑같은 만큼 밝아집니다. 검은 곳도 같이 떠올라서 뿌옇게 보입니다. {{Plus}}가 음수이면 어두워집니다.`, to: { times: 1, plus: 0, invert: 'off', pic: 'out' }, then: { plus: .4 } },
     { h: '뒤집기', t: `1에서 빼면 0은 1이 되고 1은 0이 됩니다. 밝은 곳과 어두운 곳이 서로 바뀝니다.`, to: { times: 1, plus: 0, invert: 'off', pic: 'out' }, then: { invert: 'on' } },
-    { h: '0과 1에서 잘림', t: `화면은 0보다 어둡거나 1보다 밝은 색을 보여 줄 수 없습니다. 빨간 선은 계산한 값이고, 파란 선은 {{saturate}}로 자른 값입니다. 잘린 곳은 모두 같은 색이 됩니다.`, to: { times: 1, plus: 0, invert: 'off', pic: 'graph' }, then: { times: 3, plus: -1 } },
-    { h: '음수가 섞인 값', t: `노멀이나 sin의 결과는 −1~1입니다. 0.5를 곱하고 0.5를 더하면 0~1이 되어 색으로 볼 수 있습니다. 가장 작은 값은 검정, 가운데는 회색이 됩니다.`, to: { times: 1, plus: 0, invert: 'off', pic: 'graph' }, then: { times: .5, plus: .5 } },
+    { h: '0과 1에서 잘림', t: `화면은 0보다 어둡거나 1보다 밝은 색을 보여 줄 수 없습니다. 그래프의 빨간 선은 계산한 값, 파란 선은 {{saturate}}로 자른 값입니다. 잘린 곳은 모두 같은 색이 됩니다.`, to: { times: 1, plus: 0, invert: 'off', pic: 'graph' }, then: { times: 3, plus: -1 } },
+    { h: '음수가 섞인 값', t: `−1에서 1까지인 값은 절반이 음수라서 그대로 보면 검게 잘립니다. 0.5를 곱하고 0.5를 더하면 0에서 1까지로 바뀝니다. 앞으로 자주 나오는 계산입니다.`, to: { times: 1, plus: 0, invert: 'off', pic: 'graph' }, then: { times: .5, plus: .5 } },
   ],
   why: [
     ['순서가 다르면 결과도 다름', `x × 2 + 1과 (x + 1) × 2는 다른 값입니다. 앞은 2배 한 다음 1을 더하고, 뒤는 더한 1까지 2배가 됩니다.`],

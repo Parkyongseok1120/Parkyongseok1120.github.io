@@ -23,7 +23,7 @@ export default example({
   play: () => ({ ms: 5000, lin: true, at: u => ({ amount: u < .5 ? 2 * u : 2 - 2 * u }) }),
   state: { amount: 0, edge: .05, size: 3 },
   story: [
-    { h: '픽셀마다 다른 값', t: `{{Noise}}는 위치를 넣으면 0~1 값을 돌려주고, 가까운 곳끼리는 비슷한 값이 나옵니다. '노이즈 값' 그림에서 어두운 곳일수록 작은 값입니다.`, to: { shape: 'knot', amount: 0, edge: 0, size: 3, yaw: 0, pic: 'noise' } },
+    { h: '픽셀마다 다른 값', t: `{{Noise}}는 자리를 넣으면 0~1 가운데 하나를 돌려주는 함수입니다. 가까운 자리끼리는 비슷한 값이 나와서 구름 같은 무늬가 됩니다. 어두운 곳일수록 작은 값입니다.`, to: { shape: 'knot', amount: 0, edge: 0, size: 3, yaw: 0, pic: 'noise' } },
     { h: '작은 값부터 버리기', t: `노이즈 값이 {{Amount}}보다 작은 픽셀은 {{clip}}으로 버립니다. Amount를 올리면 어두운 곳부터 차례로 사라집니다.`, to: { shape: 'knot', amount: 0, edge: 0, pic: 'cut' }, then: { amount: .5 } },
     { h: '테두리 빛내기', t: `Amount보다 조금 큰 값은 곧 사라질 곳입니다. 그 폭을 {{EdgeWidth}}로 정하고 밝은 색을 칠하면 타들어 가는 것처럼 보입니다.`, to: { amount: .45, edge: 0, pic: 'cut' }, then: { edge: .07 } },
     { h: '무늬의 크기', t: `위치에 {{NoiseScale}}을 곱하면 무늬의 크기가 바뀝니다. 값이 작으면 큰 덩어리로 사라지고, 크면 잘게 흩어집니다.`, to: { shape: 'ball', amount: .45, edge: .05, size: 1.5, pic: 'cut' }, then: { size: 7 } },

@@ -65,6 +65,26 @@ export const tangents = m => {
 export const put = (m, size, at) => ({ ...m, pos: m.pos.map((x, i) => x * size[i % 3] + at[i % 3]) });
 /** 모양 여러 개를 하나로 합친다. */
 export const join = list => list.reduce((s, m) => { const n = s.pos.length / 3; return { pos: [...s.pos, ...m.pos], nor: [...s.nor, ...m.nor], uv: [...s.uv, ...m.uv], idx: [...s.idx, ...m.idx.map(k => k + n)] }; }, { pos: [], nor: [], uv: [], idx: [] });
+/** 면마다 n x n 칸으로 나눈 상자. size 는 가운데에서 면까지의 거리이다. */
+export const cube = (n = 12, size = [1, 1, 1]) => {
+  const pos = [], nor = [], uv = [], idx = [];
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
+    const b = (a + 1) % 3, c = (a + 2) % 3, at = pos.length / 3;
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const p = [0, 0, 0], q = [0, 0, 0]; p[a] = s * size[a]; p[b] = (i / n * 2 - 1) * size[b]; p[c] = (j / n * 2 - 1) * size[c]; q[a] = s; pos.push(...p); nor.push(...q); uv.push(i / n, j / n); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = at + j * (n + 1) + i, l = k + n + 1; idx.push(k, k + 1, l, k + 1, l + 1, l); }
+  }
+  return orient({ pos, nor, uv, idx });
+};
+/** +X 를 보고 서 있는 풀잎. 뿌리가 z = -1 이고 v 가 1, 끝이 v 0 이다. 한 포기를 여섯 칸으로 나눠서 휘어질 수 있다. */
+export const lawn = (n = 6) => {
+  const pos = [], nor = [], uv = [], idx = [];
+  for (let r = 0; r < 4; r++) for (let k = -7; k <= 7; k++) {
+    const x = .7 - r * .45, y = k * .24 + (r % 2) * .12, tall = r ? 1.25 + .3 * ((k * 7 + r * 5 + 70) % 5) / 4 : 1.6, at = pos.length / 3;
+    for (let j = 0; j <= n; j++) for (const s of [-1, 1]) { const h = j / n; pos.push(x, y + s * .055 * (1 - h * .9), -1 + tall * h); nor.push(1, 0, 0); uv.push((s + 1) / 2, 1 - h); }
+    for (let j = 0; j < n; j++) { const a = at + j * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  return orient({ pos, nor, uv, idx });
+};
 /** 바닥 위에 높이가 다른 기둥이 늘어선 모양. 바닥의 윗면이 z = -1 이다. */
 export const town = () => join([put(box(), [3.2, 2.2, .06], [0, 0, -1.06]), ...[-2.4, -.8, .8, 2.4].flatMap((x, i) => [-1.4, 0, 1.4].map((y, j) => { const h = [.55, 1.15, .8, 1.35, .7][(i * 2 + j) % 5]; return put(box(), [.3, .3, h], [x, y, h - 1]); }))]);
 /** +X 를 보는 삼각형. 노멀 자리에 꼭짓점의 색(빨강, 초록, 파랑)을 넣었다. */
