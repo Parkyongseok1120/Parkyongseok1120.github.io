@@ -73,7 +73,7 @@ const ue = Object.entries(import.meta.glob<string>('../shader/code/*.ue.md', { q
     <script>
       import { start } from '../lab/app.js';
       import { CH, GROUPS, MATH } from '../shader/chapters/index.js';
-      import { TERMS, WORDS } from '../shader/glossary.js';
+      import { TERMS, WORDS, OWN } from '../shader/glossary.js';
       import { GUIDE, ABOUT } from '../shader/guide.js';
       import { ESSAY } from '../shader/essay.js';
 
@@ -83,7 +83,7 @@ const ue = Object.entries(import.meta.glob<string>('../shader/code/*.ue.md', { q
       const both = (id: string): Load => async () => ['vert', 'frag'].map((x) => glsl[`../shader/code/${id}.${x}`] ?? glsl[`../shader/code/common.${x}`]).join('\n');
       start({
         name: 'Visual Shader', key: 'vsh-', views: [['learn', '학습']],
-        CH, GROUPS, ESSAY, terms: TERMS, words: WORDS, guide: GUIDE, math: MATH,
+        CH, GROUPS, ESSAY, terms: TERMS, words: WORDS, own: OWN, guide: GUIDE, math: MATH,
         intro: {
           lead: '셰이더를 처음 보는 사람이 위에서부터 차례로 볼 수 있게 놓았습니다. 앞에 나온 것만 알면 다음 것을 읽을 수 있습니다.',
           how: [

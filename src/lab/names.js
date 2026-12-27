@@ -3,7 +3,7 @@
 import { tag } from './compare.js';
 
 /** can 은 지금 장이 그림에서 이름을 강조할 수 있는지 돌려준다. */
-export function names({ dict, now, look, can }) {
+export function names({ dict, own, now, look, can }) {
   let btn = null, card = null;
   const forget = () => { btn = card = null; look(''); };
   const close = (back = false) => {
@@ -23,7 +23,7 @@ export function names({ dict, now, look, can }) {
     close, refresh,
     toggle(b) {
       const same = b === btn; close(); if (same) return;
-      const n = b.dataset.term, d = dict[n]; btn = b; b.setAttribute('aria-expanded', 'true');
+      const n = b.dataset.term, d = own?.(n) ?? dict[n]; btn = b; b.setAttribute('aria-expanded', 'true');
       card = document.createElement('div'); card.className = 'ncard'; card.setAttribute('role', 'group'); card.setAttribute('aria-label', `${n} 풀이`);
       card.innerHTML = `<p class="nt"><b>${n}</b>${d.sp ? tag(d.sp) : ''}</p>${d.p ? `<p class="np">${d.p}</p>` : ''}
         <dl>${[['뜻', d.t], ['예', d.e], ['온 곳', d.f], ['범위', d.r]].filter(x => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}<div data-now hidden><dt>지금 값</dt><dd></dd></div></dl>

@@ -21,6 +21,18 @@ const PLAN = {
     ['꼭짓점에서 픽셀로', ['+vinput', 'flow', '+vertexcolor', '+percalc']],
     ['꼭짓점 움직이기', ['+vmove', '+vspin', '+vcount', '+vsway', '+vline']],
   ],
+  '렌더링 파이프라인': [
+    ['물체 하나를 그리는 순서', ['+pipe', '+cull', '+zbuffer']],
+    ['한 프레임을 만드는 순서', ['+frame']],
+  ],
+  '코드 읽는 법': [
+    ['문법 읽기', ['+rfile', '+rsym', '+rtype', '+rcall']],
+    ['흐름 읽기', ['+rname', '+rexpr', '+rback', '+rfull']],
+  ],
+  '생각하고 구현하는 법': [
+    ['만드는 순서', ['+think', '+build', '+fixbug']],
+    ['직접 써 보기', ['+wstripe', '+wring', '+wbar', '+wrim', '+wflag', '+wholo']],
+  ],
   '물체 그리기': [
     ['공간', ['+localpos', 'space', 'normal', '+snow', '+fog', '+screentone']],
     ['빛', ['lambert', '+diffuse', 'specular', '+highlight', 'fresnel', '+rim', '+cel']],

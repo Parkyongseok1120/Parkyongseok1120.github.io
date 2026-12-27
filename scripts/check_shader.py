@@ -4,6 +4,7 @@
 - HLSL 에 나오는 이름과 장의 terms 가 모두 glossary.js 에 있는지
 - 단계 설명이 세 문장을 넘지 않는지
 - guide.js 의 코드 줄이 .hlsl 에 있고, 단계의 수와 맞는지
+- 코드를 읽는 장(reading.js)의 줄마다 읽는 법이 있는지
 - 먼저 볼 GameMath 장의 번호와 이름이 지금 GameMath 와 같은지
 """
 import glob, os, re, shutil, subprocess, sys, tempfile
@@ -65,6 +66,25 @@ for p in sorted(glob.glob(os.path.join(SH, "chapters", "*.js"))):
         n = len(re.findall(r"다\.(?=\s|$)", t))
         if n > 3:
             bad.append(f"{cid}: '{h}' 설명이 {n}문장")
+    if "from '../writing.js'" in src:   # 직접 쓰는 장은 단계의 글이 힌트라서 코드 줄을 따로 두지 않는다
+        print(f"[shader] {cid}: 직접 쓰는 장")
+        continue
+    flat = [" ".join(x.split()) for x in read(hlsl).split("\n")]
+    if "from '../reading.js'" in src:
+        part = re.search(r"part: '([^']+)'", src)
+        shown = flat[next(i for i, x in enumerate(flat) if x.startswith(part.group(1))):] if part else flat
+        own, common = re.search(r"^  lines: \[\[[^\n]*\]\],$|^  lines: \[(.*?)^  \]", src, re.M | re.S).group(0), read(SH, "reading.js").split("COMMON = [")[1].split("\n];")[0]
+        say = [" ".join(x.split()) for x in re.findall(r"\['([^']+)', '", own + common)]
+        for x in shown:
+            if x and not re.match(r"//|[{}]", x) and not any(x.startswith(s) for s in say):
+                bad.append(f"{cid}: 읽는 법이 없는 줄 '{x}'")
+        keys = [k.strip() for h in re.findall(r"hi: '([^']*)'", src) for part_ in h.split(";;") for k in part_.split(">>")]
+        keys = [k for k in keys if k and k != "}"] + re.findall(r"', '([^']+)'\]", re.search(r"^  find: .*$", src, re.M).group(0))
+        for k in keys + re.findall(r"\['([^']+)', '", own):
+            if not any(x.startswith(" ".join(k.split())) for x in shown):
+                bad.append(f"{cid}: 코드에 없는 줄 '{k}'")
+        print(f"[shader] {cid}: 읽는 장, 줄 {len(shown)}개")
+        continue
     rows = re.search(rf"^  {cid}: \[\n(.*?)^  \],", guide, re.M | re.S)
     rows = [r for r in rows.group(1).split("\n") if r.strip()] if rows else []
     if len(rows) != len(re.findall(r"\{ h: ", src)):

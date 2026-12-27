@@ -40,7 +40,7 @@ const algoEx = algoList.filter(Boolean).length, algoN = algoList.length - algoEx
 const gm = home.gamemath, sh = home.shader, al = home.algo;
 const learning = [
   { key: 'gamemath', href: '/visual-gamemath/', Mark: GameMathMark, name: 'Visual GameMath의 테마', part: gm, rows: [['chapters', gm.chapters, `${chapterN}개`], ['formulas', gm.formulas, `${formulaN}개`]] },
-  { key: 'shader', href: '/visual-shader/', Mark: ShaderMark, name: 'Visual Shader의 예제', part: sh, rows: [['pixel', sh.pixel, `${count('픽셀 셰이더')}개`], ['vertex', sh.vertex, `${count('버텍스 셰이더')}개`], ['object', sh.object, `${count('물체 그리기')}개`]] },
+  { key: 'shader', href: '/visual-shader/', Mark: ShaderMark, name: 'Visual Shader의 예제', part: sh, rows: [['pixel', sh.pixel, `${count('픽셀 셰이더')}개`], ['vertex', sh.vertex, `${count('버텍스 셰이더')}개`], ['pipeline', sh.pipeline, `${count('렌더링 파이프라인')}개`], ['read', sh.read, `${count('코드 읽는 법')}개`], ['make', sh.make, `${count('생각하고 구현하는 법')}개`], ['object', sh.object, `${count('물체 그리기')}개`]] },
   { key: 'algo', href: '/visual-game-algorithm/', Mark: AlgoMark, name: 'Visual Game Algorithm의 장', part: al, rows: [['chapters', al.chapters, `${algoN}개`], ['examples', al.examples, `${algoEx}개`]] },
 ];
 const hasHeroClip = Boolean(home.hero.clip || home.hero.clipPoster);

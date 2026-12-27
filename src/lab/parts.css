@@ -121,3 +121,53 @@ body[data-v="start"] .startv { display: block; grid-row: 2 / 4; grid-column: 2 /
   .rd.none { display: none; } .p-say .note { margin-bottom: 8px; font-size: 14px; }
   .p-say .pre .opt.two { grid-template-columns: 1fr 1fr; }
 }
+
+/* 코드를 크게 놓고 읽는 장(.rdr)과 직접 쓰는 장(.wrt) */
+.cvs:has(.rdr, .wrt) { container-type: size; }
+.rdr, .wrt { position: absolute; inset: 0; display: grid; }
+.rdr > .pic, .wrt > .pic { position: relative; min-width: 0; min-height: 0; }
+.rdr { grid-template: "src pic" minmax(0, 1fr) "did did" auto / minmax(0, 60%) minmax(0, 1fr); }
+.rdr .src { grid-area: src; border: 0; border-right: 1px solid var(--line); padding: 10px 0; font-size: 14px; line-height: 1.7; overflow: auto; position: relative; background: none; }
+.rdr .src > code { display: block; min-width: 0; }
+.rdr .src:focus-visible { outline: 2px solid var(--a); outline-offset: -2px; }
+.rdr .src .ln { display: block; width: auto; min-width: 0; padding: 0 12px 0 5.4em; text-indent: -5.4em; border-left: 4px solid transparent; cursor: pointer; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rdr .ln > b { display: inline-block; width: 2.6em; padding-right: 1em; text-indent: 0; text-align: right; font-weight: 400; color: var(--muted); user-select: none; }
+.rdr .ln i { font-style: normal; }
+.rdr .ln:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.rdr .ln.on { background: color-mix(in srgb, var(--a) 22%, transparent); border-left-color: var(--a); }
+.rdr .ln.sel { background: color-mix(in srgb, var(--b) 24%, transparent); border-left-color: var(--b); }
+.rdr .same { outline: 2px solid var(--b); outline-offset: 1px; border-radius: 2px; }
+.rdr .ret { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 9px; margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); pointer-events: none; } .rdr .ret code { display: block; font: 700 13px/1.5 var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+.rdr .did { grid-area: did; padding: 9px 16px; border-top: 1px solid var(--line); height: 78px; overflow: auto; }
+.rdr .did code { font: 700 14px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rdr .did p { font-size: 15.5px; line-height: 1.5; font-weight: 700; }
+.wrt { grid-template-columns: minmax(0, 56%) minmax(0, 1fr); }
+.wrt .ed { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--line); }
+.wrt .sig { padding: 9px 14px; border-bottom: 1px solid var(--line); } .wrt .sig code { font: 700 14px/1.5 var(--mono); }
+.wrt .pad { position: relative; flex: 1; min-height: 0; }
+.wrt .pad :is(pre, textarea) { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; padding: 12px 14px 12px 52px; font: 14.5px/1.7 var(--mono); font-variant-ligatures: none; letter-spacing: 0; tab-size: 4; white-space: pre; overflow: auto; resize: none; background: none; }
+.wrt .pad pre { overflow: hidden; pointer-events: none; counter-reset: n; } .wrt .pad pre code { font: inherit; }
+.wrt .pad pre code > span { display: block; width: max-content; min-width: 100%; position: relative; }
+.wrt .pad pre code > span::before { counter-increment: n; content: counter(n); position: absolute; left: -42px; width: 28px; text-align: right; color: var(--muted); }
+.wrt .pad pre .no { background: color-mix(in srgb, var(--xc) 26%, transparent); }
+.wrt .pad textarea { color: transparent; caret-color: var(--ink); } .wrt .pad textarea:focus-visible { outline: 2px solid var(--a); outline-offset: -2px; }
+.wrt .pad textarea::selection { background: color-mix(in srgb, var(--a) 34%, transparent); }
+.wrt .out { display: flex; align-items: center; gap: 12px; padding: 8px 14px; min-height: 60px; border-top: 1px solid var(--line); }
+.wrt .out p { flex: 1; font-size: 15px; line-height: 1.45; font-weight: 700; } .wrt .out .no { color: var(--xc); } .wrt .out .ok { color: var(--yc); }
+.wrt .out .btns { display: flex; gap: 6px; margin: 0; } .wrt .out .btn { white-space: nowrap; }
+.use > div { padding: 7px 0; border-top: 1px solid var(--line); } .use dt { font-weight: 700; } .use dt code { font: inherit; font-family: var(--mono); } .use dd { margin: 0; padding: 0; background: none; font: inherit; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+.wrt .cmp:has(figure + figure) { grid-template: minmax(0, 1fr) minmax(0, 1fr) / 1fr; } .wrt .cmp figure { grid-area: auto; }
+.wrt .cmp:has(figure + figure) .cmpt { display: none; } .wrt .cmp figcaption { display: block; }
+@container (max-width: 700px) and (max-aspect-ratio: 5/4) {
+  .rdr .ret > span { display: none; } .rdr .ret code { font-size: 12px; }
+  .rdr { grid-template: "pic" minmax(0, 32%) "src" minmax(0, 1fr) "did" auto / minmax(0, 1fr); }
+  .rdr .src { border-right: 0; border-top: 1px solid var(--line); font-size: 12.5px; padding: 6px 0; }
+  .rdr .did { height: 74px; padding: 7px 12px; } .rdr .did p { font-size: 14px; } .rdr .did code { font-size: 12.5px; }
+  .wrt { grid-template: minmax(0, 34%) minmax(0, 1fr) / minmax(0, 1fr); } .wrt > .pic { order: -1; } .wrt .ed { border-right: 0; border-top: 1px solid var(--line); }
+  .wrt .cmp:has(figure + figure) { grid-template: minmax(0, 1fr) / 1fr 1fr; }
+  .wrt .sig { padding: 5px 12px; } .wrt .out { padding: 6px 10px; min-height: 52px; gap: 8px; } .wrt .out p { font-size: 13.5px; } .wrt .out .btn { padding: 0 9px; font-size: 13px; }
+  .wrt .pad :is(pre, textarea) { font-size: 16px; line-height: 1.55; padding: 8px 10px 8px 40px; } .wrt .pad pre code > span::before { left: -36px; }
+}
+@media (max-width: 900px) {
+  body.vsh[data-v="learn"]:has(.rdr, .wrt) { grid-template-rows: 52px 60% minmax(0, 1fr) auto; }
+}

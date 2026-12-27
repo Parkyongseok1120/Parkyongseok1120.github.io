@@ -18,6 +18,7 @@ import { names } from './names.js';
  * 아래는 쓰는 페이지만 적는다
  * total   앞으로 만들 장까지 더한 수. 진도에 쓴다
  * terms   이름 풀이. 코드와 글 속의 {{이름}} 을 누를 수 있게 된다
+ * own     { 장: { 이름: 풀이 } } 같은 이름을 다른 뜻으로 쓰는 장의 풀이. terms 보다 먼저 쓴다
  * math    먼저 볼 장 { 이름: [글자, 주소] }. 장의 math 칸이 고른다. next 칸은 같은 목록에서 이어지는 장을 고른다
  * resume  참이면 새로 고쳐도 하던 단계를 연다
  * words   한국어 용어 풀이. 단계 설명에 처음 나올 때 저절로 누를 수 있게 된다
@@ -26,7 +27,7 @@ import { names } from './names.js';
  * 번호가 없는 장(예제)은 n 을 0 으로, 목록에 쓸 말을 no 에 적는다. 진도에는 세지 않는다. quiz 가 없으면 문제 탭이 나오지 않는다
  * 장에 predict 칸이 있으면 첫 단계 앞에서 먼저 예측하게 한다. { q, o, a, why, to }
  */
-export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY = {}, titles = {}, code = [], total = CH.length, terms = {}, words = {}, guide = {}, intro = null, math = {}, resume = false }) {
+export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY = {}, titles = {}, code = [], total = CH.length, terms = {}, words = {}, own = {}, guide = {}, intro = null, math = {}, resume = false }) {
   store.key = key;
   const root = document.documentElement, B = document.body;
   const mob = () => matchMedia('(max-width: 900px)').matches;
@@ -39,7 +40,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
   const ref = s => String(s).replace(/§(\w+)/g, (m, id) => byId[id] ? num(byId[id]) : m).replace(/\{\{([^{}]+)\}\}/g, (m, n) => nm.html(n, words[n] ? 'kw' : ''));
   const plain = s => String(s).replace(/<[^>]+>/g, '');
   /** 이름 풀이. "지금 값"은 장의 now(이름), "그림에서 보기"는 장의 look(이름) 이 맡는다. */
-  const nm = names({ dict: { ...terms, ...words }, now: n => cur?.now?.(n), look: n => cur?.look?.(n), can: () => !!cur?.look });
+  const nm = names({ dict: { ...terms, ...words }, own: n => own[cur?.id]?.[n], now: n => cur?.now?.(n), look: n => cur?.look?.(n), can: () => !!cur?.look });
 
   /** 단계 설명에서 용어를 찾아 누를 수 있게 한다. 긴 용어부터 찾고, 같은 장의 앞 단계에 나온 용어는 다시 표시하지 않는다. */
   const WORD = Object.keys(words).length ? new RegExp(`\\{\\{[^{}]+\\}\\}|<[^>]+>|${Object.keys(words).sort((a, b) => b.length - a.length).join('|')}`, 'g') : null;
@@ -282,8 +283,8 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
 
   // ---------- 코드 ----------
   async function drawCode() {
-    const id = cur.id, el = $('#p-code'), t = code.find(c => c.id === lang) ?? code[0];
-    const seg = `<div class="seg">${code.map(c => `<button data-lang="${c.id}" aria-pressed="${c === t}">${c.name}</button>`).join('')}</div>`;
+    const id = cur.id, el = $('#p-code'), have = code.filter(c => c.html ? c.html(id) : c.file(id)), t = have.find(c => c.id === lang) ?? have[0];
+    const seg = `<div class="seg">${have.map(c => `<button data-lang="${c.id}" aria-pressed="${c === t}">${c.name}</button>`).join('')}</div>`;
     if (t.html) { el.innerHTML = `<div class="cbar">${seg}</div><div class="doc">${t.html(id)}</div>`; return; }
     const src = (await t.file(id)?.())?.replace(/\r/g, '').trimEnd() ?? '';
     if (cur?.id !== id || !el.isConnected) return;
