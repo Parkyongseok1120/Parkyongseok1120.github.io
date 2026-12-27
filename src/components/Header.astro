@@ -8,8 +8,8 @@ interface Props { pageName: string; anchors?: Anchor[] }
 const { pageName, anchors = [] } = Astro.props;
 const path = Astro.url.pathname;
 const mark = (titles as any)[`Regular|${site.name}`];
-// Visual GameMath 는 메뉴에서도 리틱체로 쓴다. 그림이 없으면(리틱체 없이 이름을 고친 경우) 글자로 나온다.
-const drawn = (n: { label: string; href: string }) => (n.href === '/visual-gamemath/' ? (titles as any)[`Regular|${n.label.trim()}`] : undefined);
+// Visual Learning 은 메뉴에서도 리틱체로 쓴다. 그림이 없으면(리틱체 없이 이름을 고친 경우) 글자로 나온다.
+const drawn = (n: { label: string; href: string }) => (n.href === '/#learning' ? (titles as any)[`Regular|${n.label.trim()}`] : undefined);
 ---
 <header class="top">
   <a class="mark" href="/" aria-label={`${site.name} 첫 화면`}>

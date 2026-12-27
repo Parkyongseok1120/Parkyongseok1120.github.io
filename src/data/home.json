@@ -91,8 +91,12 @@
     "title": "블로그",
     "button": "글 목록"
   },
+  "learning": {
+    "title": "Visual Learning",
+    "desc": "게임 수학과 셰이더를 그림으로 보고 값을 직접 움직이면서 배우는 학습 페이지입니다. 설치하지 않고 브라우저에서 바로 볼 수 있습니다.",
+    "label": "학습"
+  },
   "gamemath": {
-    "label": "게임 수학",
     "title": "Visual GameMath",
     "desc": "벡터, 행렬, 사원수, 카메라처럼 게임 개발에 쓰는 수학을 그래프를 직접 움직이며 익히고 C++ 코드까지 확인하는 학습 페이지입니다.",
     "chapters": "장",
@@ -128,6 +132,45 @@
       {
         "title": "포트폴리오",
         "image": "/shots/gamemath-portfolio.webp"
+      }
+    ]
+  },
+  "shader": {
+    "title": "Visual Shader",
+    "desc": "픽셀 하나의 색을 정하는 일부터 공간, 빛, 텍스처, 화면 효과까지 한 단계씩 그림으로 보여 주는 학습 페이지입니다. 단계마다 어떤 코드가 그 그림을 만들었는지 같이 봅니다.",
+    "examples": "예제",
+    "chapters": "장",
+    "facts": [
+      {
+        "title": "코드",
+        "body": "HLSL과 브라우저에서 실행하는 GLSL"
+      },
+      {
+        "title": "언리얼",
+        "body": "머티리얼 노드로 만드는 방법"
+      }
+    ],
+    "button": "열기",
+    "slides": [
+      {
+        "title": "셀 셰이딩",
+        "image": "/shots/shader-cel.webp"
+      },
+      {
+        "title": "픽셀 셰이더",
+        "image": "/shots/shader-pixel.webp"
+      },
+      {
+        "title": "노멀맵",
+        "image": "/shots/shader-bump.webp"
+      },
+      {
+        "title": "디졸브",
+        "image": "/shots/shader-dissolve.webp"
+      },
+      {
+        "title": "하이라이트",
+        "image": "/shots/shader-highlight.webp"
       }
     ]
   },

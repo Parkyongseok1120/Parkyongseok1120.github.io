@@ -1,5 +1,5 @@
 ---
-// Visual GameMath 칸의 청사진 배경. 모눈 위에서 단위원이 돌며 사인 곡선을 그리고, 오른쪽에서는 벡터의 합과 정사영을 작도한다.
+// Visual GameMath 칸의 청사진 그림. 모눈은 Visual Learning 칸 전체에 깔려 있고(blueprint.css), 그 위에서 단위원이 돌며 사인 곡선을 그리고, 오른쪽에서는 벡터의 합과 정사영을 작도한다.
 // 화면에 보일 때만 움직이고, "동작 줄이기"에서는 다 그려진 채로 멈춰 있다. 모양은 src/styles/blueprint.css.
 import '../styles/blueprint.css';
 
@@ -58,6 +58,6 @@ const arc = `M${pt(add(O, ua, 40))}A40 40 0 0 0 ${pt(add(O, ub, 40))}`;
 
 <script>
   // 화면에 보일 때만 움직인다
-  const box = document.querySelector<HTMLElement>('.bp')?.parentElement;
+  const box = document.querySelector<HTMLElement>('.gmsec');
   if (box) new IntersectionObserver(([en]) => box.toggleAttribute('data-on', en.isIntersecting), { rootMargin: '-12% 0px' }).observe(box);
 </script>

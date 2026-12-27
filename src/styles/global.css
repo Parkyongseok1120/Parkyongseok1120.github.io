@@ -164,7 +164,7 @@ main { container-type: inline-size; --gutter: max(var(--pad), calc((100cqi - var
 .top nav { display: flex; gap: clamp(14px, 2.2vw, 30px); }
 .top nav a { font-size: 14px; font-weight: 700; text-decoration: none; opacity: .92; white-space: nowrap; }
 .top nav a:hover, .top nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
-/* 리틱체로 그린 메뉴(Visual GameMath). 그림에는 밑줄이 생기지 않아서 줄을 따로 긋는다. */
+/* 리틱체로 그린 메뉴(Visual Learning). 그림에는 밑줄이 생기지 않아서 줄을 따로 긋는다. */
 .top nav .rt { position: relative; }
 .top nav .rt svg { display: inline-block; height: 14px; width: auto; max-width: none; vertical-align: -1.7px; fill: currentColor; stroke: currentColor; stroke-width: 14; overflow: visible; }
 .top nav .rt::after { content: ""; position: absolute; inset: auto 0 -3px; height: 1px; background: currentColor; opacity: 0; }

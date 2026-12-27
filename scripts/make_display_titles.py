@@ -5,7 +5,7 @@
 
 어떤 문구를 그릴지는 내용 파일에서 직접 읽는다(따로 목록을 관리하지 않는다).
   src/data/site.json            name, nav 의 게임 수학 이름
-  src/data/home.json            hero.title, hero.titleNarrow, intro.title, gamemath.title
+  src/data/home.json            hero.title, hero.titleNarrow, intro.title, learning/gamemath/shader.title
   src/data/site.json            labels.closing
   src/content/pages/*.json      title
   src/content/projects/*.json   title (큰 제목은 Light, 카드 이동 버튼은 Regular)
@@ -70,9 +70,13 @@ def read(path):
     except (OSError, ValueError):
         return {}
 
-def gamemath_menu(site):
-    """맨 위 메뉴에서 리틱체로 쓰는 이름(게임 수학 페이지)."""
-    return [n.get("label", "").strip() for n in site.get("nav", []) if n.get("href") == "/visual-gamemath/"]
+def learning_titles(home):
+    """메인의 Visual Learning 칸에 쓰는 이름 셋."""
+    return [home.get(k, {}).get("title", "").strip() for k in ("learning", "gamemath", "shader")]
+
+def learning_menu(site):
+    """맨 위 메뉴에서 리틱체로 쓰는 이름(Visual Learning)."""
+    return [n.get("label", "").strip() for n in site.get("nav", []) if n.get("href") == "/#learning"]
 
 def wanted():
     out = []   # (style, text)
@@ -83,8 +87,8 @@ def wanted():
     hero = home.get("hero", {})
     out += [("Light", hero.get("title", "")), ("Light", hero.get("titleNarrow", ""))]
     out.append(("Regular", home.get("intro", {}).get("title", "")))
-    out.append(("Regular", home.get("gamemath", {}).get("title", "")))
-    out += [("Regular", t) for t in gamemath_menu(site)]
+    out += [("Regular", t) for t in learning_titles(home)]
+    out += [("Regular", t) for t in learning_menu(site)]
     for d in ("pages", "projects"):
         for p in sorted(glob.glob(os.path.join(ROOT, "src", "content", d, "*.json"))):
             title = read(p).get("title", "")
@@ -98,9 +102,9 @@ def wanted():
 
 if __name__ == "__main__":
     result = {}
-    # 영문 두 낱말인 게임 수학 제목은 줄이면 한 낱말로 읽혀서 글꼴의 띄어쓰기 폭을 그대로 쓴다
-    wide = [read(os.path.join(ROOT, "src", "data", "home.json")).get("gamemath", {}).get("title", "").strip()]
-    wide += gamemath_menu(read(os.path.join(ROOT, "src", "data", "site.json")))
+    # 영문 두 낱말인 학습 페이지 제목은 줄이면 한 낱말로 읽혀서 글꼴의 띄어쓰기 폭을 그대로 쓴다
+    wide = learning_titles(read(os.path.join(ROOT, "src", "data", "home.json")))
+    wide += learning_menu(read(os.path.join(ROOT, "src", "data", "site.json")))
     for style, text in wanted():
         font = load(style)
         if font is None:

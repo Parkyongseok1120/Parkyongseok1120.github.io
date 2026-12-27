@@ -293,6 +293,10 @@ code { font: inherit; }
 /* 설명 칸이 좁으면 버튼을 글 아래로 내린다 */
 @media (min-width: 901px) { @container say (max-width: 620px) { .say .txt, .say .go { grid-column: 1 / -1; } .say .go { justify-self: end; margin-top: 10px; } .say p { min-height: 0; } } }
 
+/* 창이 좁으면 위쪽 단추가 접히지 않게 진도를 뺀다 */
+.tabs button { white-space: nowrap; }
+@media (max-width: 1040px) { .prog { display: none; } }
+
 /* 휴대폰 */
 @media (max-width: 900px) {
   body { grid-template: "top" 52px "view" 43% "panel" minmax(0, 1fr) "say" auto / minmax(0, 1fr); }
@@ -312,6 +316,8 @@ code { font: inherit; }
   .railend { display: block; flex: none; margin-top: 14px; padding: 14px; border-top: 1px solid var(--line); }
   .railend .themes { grid-template-columns: 1fr 1fr; }
   .railend .modes { margin: 0; }
+  .railend .out { display: flex; gap: 8px; margin-bottom: 12px; }
+  .railend .out a { flex: 1; padding: 9px 8px; border: 1px solid var(--line); font-weight: 700; text-align: center; }
   .rr, .fg .rr { min-height: 44px; } .fl button { min-height: 44px; font-size: 15px; }
   .vhead { padding: 0; border: 0; } .vhead h1 { display: none; }
   .ops { flex-wrap: nowrap; width: 100%; gap: 0; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }

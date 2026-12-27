@@ -125,7 +125,7 @@
 .tf-ari::after { content: ""; position: absolute; left: 0; bottom: -14px; width: 42%; height: 6px; background: var(--pc); transition: width .5s var(--ease); }
 .work:hover .tf-ari::after { width: 100%; }
 
-/* ── 메인: Visual GameMath ────────────────────────── */
+/* ── 메인: Visual Learning ────────────────────────── */
 .gm { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(28px, 4.4cqi, 64px); align-items: center; }
 .gm-pic { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
 .gm-pic .shot { position: absolute; inset: 0; }

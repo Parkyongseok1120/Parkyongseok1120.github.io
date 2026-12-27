@@ -10,6 +10,8 @@ import Rail from '../components/Rail.astro';
 import ColorBar from '../components/ColorBar.astro';
 import Blueprint from '../components/Blueprint.astro';
 import GameMathMark from '../components/GameMathMark.astro';
+import ShaderMark from '../components/ShaderMark.astro';
+import ShaderBalls from '../components/ShaderBalls.astro';
 import ThemeSlides from '../components/ThemeSlides.astro';
 import SelectScreen from '../components/SelectScreen.astro';
 import ThemeFrame from '../components/ThemeFrame.astro';
@@ -17,15 +19,24 @@ import { site, home, L, e, eImg, md, isVideo } from '../lib/site';
 import { getProjects, getPosts, fmtDate, projectUrl } from '../lib/content';
 import { colorOf, colorIn } from '../lib/theme';
 import formulas from '../lab/formulas.js?raw';
+import plan from '../shader/chapters/index.js?raw';
 
 const projects = await getProjects();
 const byId = Object.fromEntries(projects.map((p) => [p.id, p]));
 const posts = (await getPosts()).slice(0, 4);
 const H = (path: string, kind?: 'display' | 'md') => e('home', path, kind);
-// 장과 공식의 수는 학습 페이지의 파일에서 센다. 늘리면 여기 숫자도 따라 바뀐다.
+// 장, 공식, 예제의 수는 학습 페이지의 파일에서 센다. 늘리면 여기 숫자도 따라 바뀐다.
 const chapterN = Object.keys(import.meta.glob('../lab/chapters/*.js')).filter((p) => !p.endsWith('/index.js')).length;
 const formulaN = (formulas.match(/^ {4}id: '/gm) ?? []).length;
-const gm = home.gamemath;
+// 셰이더의 목록(PLAN)에서 + 가 붙은 것은 예제이고 나머지는 장이다. 파일이 있는 것만 센다.
+const made = Object.keys(import.meta.glob('../shader/chapters/*.js')).map((p) => p.split('/').pop()!.replace('.js', ''));
+const listed = [...plan.slice(plan.indexOf('const PLAN'), plan.indexOf('const ids')).matchAll(/'(\+?)([a-z]+)'/g)].map((m) => ({ ex: m[1] === '+', on: made.includes(m[2]) }));
+const count = (ex: boolean, all = false) => listed.filter((c) => c.ex === ex && (all || c.on)).length;
+const gm = home.gamemath, sh = home.shader;
+const learning = [
+  { key: 'gamemath', href: '/visual-gamemath/', Mark: GameMathMark, name: 'Visual GameMath의 테마', part: gm, rows: [['chapters', gm.chapters, `${chapterN}개`], ['formulas', gm.formulas, `${formulaN}개`]] },
+  { key: 'shader', href: '/visual-shader/', Mark: ShaderMark, name: 'Visual Shader의 예제', part: sh, rows: [['examples', sh.examples, `${count(true)}개`], ['chapters', sh.chapters, `${count(false, true)}장 가운데 ${count(false)}장`]] },
+];
 const hasHeroClip = Boolean(home.hero.clip || home.hero.clipPoster);
 const heroBgVideo = isVideo(home.hero.cover);
 
@@ -35,7 +46,7 @@ const anchors = [
   { id: 'strengths', label: home.strengths.label },
   { id: 'ai', label: home.ai.label },
   { id: 'posts', label: home.posts.label },
-  { id: 'gamemath', label: gm.label },
+  { id: 'learning', label: home.learning.label },
 ].filter((a) => a.label);
 ---
 <Base pageName={site.name} anchors={anchors} shell="home">
@@ -156,26 +167,34 @@ const anchors = [
     <p class="more"><a class="btn" href="/about/" {...H('about.button')}>{home.about.button}</a></p>
   </section>
 
-  <!-- 8. Visual GameMath -->
-  <section class="sec gmsec" data-tone="black" id="gamemath">
-    <Blueprint />
-    <div class="gm">
-      <ThemeSlides slides={gm.slides} />
-      <div class="gm-txt reveal late">
-        <div class="gm-head">
-          <GameMathMark />
-          <DisplayTitle as="h2" weight="Regular" text={gm.title} edit={H('gamemath.title', 'display')} />
-        </div>
-        <p class="desc" {...H('gamemath.desc')}>{gm.desc}</p>
-        <dl>
-          <div class="row"><dt {...H('gamemath.chapters')}>{gm.chapters}</dt><dd>{chapterN}개</dd></div>
-          <div class="row"><dt {...H('gamemath.formulas')}>{gm.formulas}</dt><dd>{formulaN}개</dd></div>
-          {gm.facts.map((f, i) => (
-            <div class="row"><dt {...H(`gamemath.facts.${i}.title`)}>{f.title}</dt><dd {...H(`gamemath.facts.${i}.body`)}>{f.body}</dd></div>
-          ))}
-        </dl>
-        <a class="btn" href="/visual-gamemath/" {...H('gamemath.button')}>{gm.button}</a>
-      </div>
+  <!-- 8. Visual Learning: 학습 페이지 두 개 -->
+  <section class="sec gmsec" data-tone="black" id="learning">
+    <div class="shead">
+      <DisplayTitle as="h2" weight="Regular" text={home.learning.title} class="reveal" edit={H('learning.title', 'display')} />
+      <div class="side end reveal late"><p {...H('learning.desc')}>{home.learning.desc}</p></div>
     </div>
+    {learning.map(({ key, href, Mark, name, part, rows }) => (
+      <div class:list={['part', key]} id={key}>
+        {key === 'gamemath' && <Blueprint />}
+        <div class="gm">
+          <ThemeSlides slides={part.slides} part={key} href={href} name={name} />
+          <div class="gm-txt reveal late">
+            <div class="gm-head">
+              <Mark />
+              <DisplayTitle as="h3" weight="Regular" text={part.title} edit={H(`${key}.title`, 'display')} />
+            </div>
+            <p class="desc" {...H(`${key}.desc`)}>{part.desc}</p>
+            <dl>
+              {rows.map(([k, label, v]) => <div class="row"><dt {...H(`${key}.${k}`)}>{label}</dt><dd>{v}</dd></div>)}
+              {part.facts.map((f, i) => (
+                <div class="row"><dt {...H(`${key}.facts.${i}.title`)}>{f.title}</dt><dd {...H(`${key}.facts.${i}.body`)}>{f.body}</dd></div>
+              ))}
+            </dl>
+            <a class="btn" href={href} aria-label={`${part.title} ${part.button}`} {...H(`${key}.button`)}>{part.button}</a>
+          </div>
+        </div>
+        {key === 'shader' && <ShaderBalls />}
+      </div>
+    ))}
   </section>
 </Base>
