@@ -1,10 +1,10 @@
 // 지도 화면. 장을 상자로, 장 사이의 연결을 화살표로 그린다.
 const POS = {
-  func: [1, 0], trig: [1, 1], vbasic: [1, 2], vops: [1, 3], matrix: [1, 4], xform: [1, 5],
+  func: [1, 0], pytha: [0, 0], dist: [0, 1], trig: [1, 1], vbasic: [1, 2], vops: [1, 3], matrix: [1, 4], xform: [1, 5],
   basis: [0, 4], inverse: [0, 5], affine: [0, 6], cplx: [2, 3], eangle: [2, 6], quat: [2, 7], view: [1, 7], proj: [1, 8],
   diff: [3, 1], int: [3, 2], motion: [3, 3], rot: [3, 7], mesh: [3, 8],
 };
-// 상자 폭 NW 는 가장 긴 이름(17장)의 양옆에 여백 TX 가 똑같이 남는 크기다
+// 상자 폭 NW 는 가장 긴 이름(19장)의 양옆에 여백 TX 가 똑같이 남는 크기다
 const NW = 190, NH = 50, CW = 224, RH = 88, PAD = 14, TX = 14;
 
 export function drawMap(svg, { CH, GROUPS, EDGES, byId, sel, state, pick, open }) {

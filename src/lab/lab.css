@@ -71,7 +71,7 @@ body[data-v="exam"] .examv { display: grid; grid-row: 2 / 4; grid-column: 2 / 4;
 
 /* 왼쪽 목록 */
 .rail { grid-area: rail; border-right-width: var(--bw); overflow: auto; padding: 6px 0 10px; scrollbar-width: thin; position: relative; display: flex; flex-direction: column; }
-/* 화면이 낮으면 줄 높이를 줄여 19장을 한 번에 보여 준다 */
+/* 화면이 낮으면 줄 높이를 줄여 21장을 한 번에 보여 준다 */
 .rail h2 { flex: 0 1 38px; min-height: 25px; display: flex; align-items: end; font-size: 13px; line-height: 1.5; color: var(--muted); font-weight: 700; padding: 0 16px 3px; }
 .rr { flex: 0 1 38px; min-height: 30px; display: grid; grid-template-columns: 42px 1fr auto; width: 100%; padding: 0 14px 0 16px; align-items: center; font-size: 15px; line-height: 1.4; }
 .rr em { font-style: normal; font-weight: 800; font-variant-numeric: var(--num); }

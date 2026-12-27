@@ -115,6 +115,106 @@ export const FX = [
       drag: [{ at: (v, [s]) => [v.t, s], set: x => ({ t: r2(clamp(x, 0, 1)) }) }],
     },
   },
+  // ---------- 피타고라스 정리 ----------
+  {
+    id: 'pytha-1', ch: 'pytha', t: '빗변의 길이', f: 'c = √(a² + b²)',
+    sym: [['a, b', '직각을 사이에 둔 두 변'], ['c', '직각의 맞은편에 있는 빗변']],
+    use: '가로와 세로로 떨어진 양을 알 때 곧게 이은 거리를 구합니다. 경사로의 길이도 같은 식입니다.',
+    inp: [['a', '변 a', 4], ['b', '변 b', 3]],
+    run: ({ a, b }) => a < 0 || b < 0 ? { err: '길이는 0 이상이어야 합니다.' } : { s: [`a² = ${fmt(a * a)}, b² = ${fmt(b * b)}`, `더하면 ${fmt(a * a + b * b)}`, `c = √${fmt(a * a + b * b)} = ${big(hyp(a, b))}`], o: [['c', hyp(a, b)]] },
+    gen: () => { const [a, b] = pick([[3, 4], [6, 8], [5, 12], [8, 15], [9, 12], [1, 1], [2, 3]]); return { a, b }; },
+    viz: {
+      eq: true, hint: '변의 끝에 있는 점을 끌면 길이가 바뀝니다', b: v => box2([v.a], [v.b]),
+      draw: (V, v, [c]) => { const m = Math.min(v.a, v.b) * .12; V.poly([[0, 0], [v.a, 0], [0, v.b]], alpha(pal.a, .12)); V.poly([[0, 0], [m, 0], [m, m], [0, m]], null, pal.ink, 1.5); V.line([0, 0], [v.a, 0], pal.xc, 4); V.line([0, 0], [0, v.b], pal.yc, 4); V.line([v.a, 0], [0, v.b], pal.a, 5); V.text([v.a / 2, 0], `a ${fmt(v.a, 2)}`, pal.xc, 0, 18, 13, 'center'); V.text([0, v.b / 2], `b ${fmt(v.b, 2)}`, pal.yc, 8, 4, 13); V.text([v.a / 2, v.b / 2], `c ${fmt(c, 2)}`, pal.a, 10, -8, 14); V.dot([v.a, 0], pal.xc, 6); V.dot([0, v.b], pal.yc, 6); },
+      from: v => ({ a: 0, b: 0 }),
+      drag: [{ at: v => [v.a, 0], set: x => ({ a: r2(Math.max(.1, x)) }) }, { at: v => [0, v.b], set: (x, y) => ({ b: r2(Math.max(.1, y)) }) }],
+    },
+  },
+  {
+    id: 'pytha-2', ch: 'pytha', t: '빗변을 알 때 다른 변', f: 'b = √(c² − a²)',
+    sym: [['c', '빗변. 가장 긴 변'], ['a', '알고 있는 다른 변']],
+    use: '길이가 정해진 사다리가 닿는 높이나, 원의 가로 위치를 알 때 세로 위치를 구합니다.',
+    inp: [['c', '빗변 c', 5], ['a', '변 a', 4]],
+    run: ({ c, a }) => a < 0 || c < a ? { err: '빗변은 다른 변보다 길어야 합니다.' } : { s: [`c² = ${fmt(c * c)}, a² = ${fmt(a * a)}`, `빼면 ${fmt(c * c - a * a)}`, `b = √${fmt(c * c - a * a)} = ${big(Math.sqrt(c * c - a * a))}`], o: [['b', Math.sqrt(c * c - a * a)]] },
+    gen: () => { const [a, c] = pick([[3, 5], [4, 5], [6, 10], [5, 13], [12, 13], [8, 17], [2, 4]]); return { c, a }; },
+    viz: {
+      eq: true, hint: '바닥의 점을 끌면 사다리가 기울어집니다', b: v => box2([v.c], [v.c]),
+      draw: (V, v, [b]) => { V.poly(ring(v.c).filter(([x, y]) => x >= -1e-9 && y >= -1e-9).concat([[0, 0]]), null, pal.grid2, 1.5, [5, 5]); V.line([0, 0], [0, v.c], pal.muted, 6); V.line([0, 0], [v.a, 0], pal.xc, 4); V.line([0, 0], [0, b], pal.yc, 4); V.line([v.a, 0], [0, b], pal.a, 5); V.text([v.a / 2, 0], `a ${fmt(v.a, 2)}`, pal.xc, 0, 18, 13, 'center'); V.text([0, b / 2], `b ${fmt(b, 2)}`, pal.yc, 8, 4, 13); V.text([v.a / 2, b / 2], `c ${fmt(v.c, 2)}`, pal.a, 10, -8, 14); V.dot([v.a, 0], pal.xc, 7); V.dot([0, b], pal.yc, 6); },
+      from: v => ({ a: 0 }),
+      drag: [{ at: v => [v.a, 0], set: (x, y, v) => ({ a: r2(clamp(x, 0, v?.c ?? 1e9)) }) }],
+    },
+  },
+  {
+    id: 'pytha-3', ch: 'pytha', t: '세 변으로 직각인지 확인', f: 'k = c² − (a² + b²)',
+    sym: [['c', '가장 긴 변'], ['k', '0이면 직각, 0보다 크면 90°보다 넓고 작으면 좁음']],
+    use: '길이만 재서 두 벽이 직각으로 만나는지 확인합니다.',
+    inp: [['a', '변 a', 3], ['b', '변 b', 4], ['c', '가장 긴 변 c', 6]],
+    run: ({ a, b, c }) => { if (a <= 0 || b <= 0 || c <= 0 || a + b <= c || c < Math.max(a, b)) return { err: 'c가 가장 긴 변이고, a + b가 c보다 커야 삼각형이 됩니다.' }; const k = c * c - a * a - b * b; return { s: [`a² + b² = ${fmt(a * a)} + ${fmt(b * b)} = ${fmt(a * a + b * b)}`, `c² = ${fmt(c * c)}`, `k = ${big(k)}, 각도는 ${isZero(k) ? '직각' : k > 0 ? '90°보다 넓음' : '90°보다 좁음'}`], o: [['k', k]] }; },
+    gen: () => { const [a, b, c] = pick([[3, 4, 5], [3, 4, 6], [5, 12, 13], [4, 5, 6], [6, 8, 10], [7, 8, 10], [5, 6, 9]]); return { a, b, c }; },
+    viz: {
+      eq: true, b: v => { const y = v.b, x = (v.a ** 2 + v.b ** 2 - v.c ** 2) / 2 / v.a; return box2([v.a, x], [y]); },
+      draw: (V, v) => { const cs = clamp((v.a ** 2 + v.b ** 2 - v.c ** 2) / (2 * v.a * v.b), -1, 1), th = Math.acos(cs), B = [v.b * cs, v.b * Math.sin(th)]; V.poly([[0, 0], [v.a, 0], B], alpha(pal.a, .12)); V.line([0, 0], [v.a, 0], pal.xc, 4); V.line([0, 0], B, pal.yc, 4); V.line([v.a, 0], B, pal.a, 5); V.arc(Math.min(v.a, v.b) * .25, 0, th, pal.ink, `${fmt(th / D2R, 1)}°`); V.text([v.a / 2, 0], `a ${fmt(v.a, 2)}`, pal.xc, 0, 18, 13, 'center'); V.text([B[0] / 2, B[1] / 2], `b ${fmt(v.b, 2)}`, pal.yc, -8, -6, 13, 'right'); V.text([(v.a + B[0]) / 2, B[1] / 2], `c ${fmt(v.c, 2)}`, pal.a, 10, -6, 13); },
+      at: (u, v) => ({ c: Math.max(v.a, v.b) * 1.001 + (v.c - Math.max(v.a, v.b) * 1.001) * smooth(u) }),
+    },
+  },
+
+  // ---------- 거리 구하기 ----------
+  {
+    id: 'dist-1', ch: 'dist', t: '사거리 판정', f: 'k = R² − (dx² + dy²)',
+    sym: [['dx, dy', '가로와 세로로 떨어진 양'], ['R', '사거리'], ['k', '0 이상이면 사거리 안']],
+    use: '제곱근을 구하지 않고 목표가 사거리 안에 있는지 판정합니다.',
+    inp: [['dx', '가로 차이 dx', 4], ['dy', '세로 차이 dy', 3], ['r', '사거리 R', 6]],
+    run: ({ dx, dy, r }) => { if (r < 0) return { err: '사거리는 0 이상이어야 합니다.' }; const k = r * r - dx * dx - dy * dy; return { s: [`dx² + dy² = ${fmt(dx * dx)} + ${fmt(dy * dy)} = ${fmt(dx * dx + dy * dy)}`, `R² = ${fmt(r * r)}`, `k = ${big(k)}, ${k >= 0 ? '사거리 안' : '사거리 밖'}`], o: [['k', k]] }; },
+    gen: () => ({ dx: rnd(-8, 8), dy: rnd(-8, 8), r: rnd(4, 10) }),
+    viz: {
+      eq: true, hint: '목표를 끌어 옮길 수 있습니다', b: v => box2([-v.r, v.r, v.dx], [-v.r, v.r, v.dy], .4),
+      draw: (V, v, [k]) => { const col = k >= 0 ? pal.r : pal.muted; V.poly(ring(v.r), alpha(col, .12), col, 2); V.line([0, 0], [v.dx, 0], pal.xc, 3, [6, 4]); V.line([v.dx, 0], [v.dx, v.dy], pal.yc, 3, [6, 4]); V.line([0, 0], [v.dx, v.dy], pal.a, 3.5); V.dot([0, 0], pal.ink, 6); V.dot([v.dx, v.dy], pal.b, 8); V.text([v.dx, v.dy], k >= 0 ? '사거리 안' : '사거리 밖', col, 10, -10, 14); },
+      from: v => ({ dx: v.dx * 2, dy: v.dy * 2 }),
+      drag: [{ at: v => [v.dx, v.dy], set: (x, y) => ({ dx: r2(x), dy: r2(y) }) }],
+    },
+  },
+  {
+    id: 'dist-2', ch: 'dist', t: '대각선 이동의 속력', f: 's = v × √(x² + y²)',
+    sym: [['x, y', '가로와 세로 입력. −1에서 1 사이'], ['v', '최고 속력']],
+    use: '입력을 그대로 곱했을 때 실제로 나오는 속력을 구합니다. 최고 속력보다 크면 입력을 자기 크기로 나눠야 합니다.',
+    inp: [['x', '가로 입력 x', 1], ['y', '세로 입력 y', 1], ['v', '최고 속력 v', 600]],
+    run: ({ x, y, v }) => { const l = hyp(x, y); return { s: [`입력의 크기 √(${PN(x)}² + ${PN(y)}²) = ${fmt(l, 4)}`, `s = ${fmt(v)} × ${fmt(l, 4)} = ${big(v * l, 2)}`, l > 1 ? `크기로 나눈 입력 (${fmt(x / l, 3)}, ${fmt(y / l, 3)})을 쓰면 ${fmt(v)}` : '1을 넘지 않아 그대로 씁니다'], o: [['s', v * l]] }; },
+    gen: () => ({ x: pick([1, -1, .5, .6]), y: pick([1, -1, .5, .8]), v: pick([300, 400, 500, 600]) }),
+    viz: {
+      eq: true, hint: '입력을 끌어 옮길 수 있습니다', b: () => [-1.6, 1.6, -1.6, 1.6],
+      draw: (V, v) => { const l = hyp(v.x, v.y); V.poly(ring(1), null, pal.muted, 2, [6, 5]); V.line([0, 0], [v.x, 0], pal.xc, 3, [6, 4]); V.line([v.x, 0], [v.x, v.y], pal.yc, 3, [6, 4]); vec(V, [0, 0], [v.x, v.y], l > 1.0001 ? pal.b : pal.r, `크기 ${fmt(l, 2)}`, 4); if (l > 1.0001) V.dot([v.x / l, v.y / l], pal.r, 7); },
+      from: () => ({ y: 0 }),
+      drag: [{ at: v => [v.x, v.y], set: (x, y) => ({ x: r2(clamp(x, -1, 1)), y: r2(clamp(y, -1, 1)) }) }],
+    },
+  },
+  {
+    id: 'dist-3', ch: 'dist', t: '두 원이 겹친 깊이', f: 'p = r₁ + r₂ − √(dx² + dy²)',
+    sym: [['r₁, r₂', '두 원의 반지름'], ['dx, dy', '중심끼리 떨어진 양'], ['p', '0보다 크면 그만큼 겹침']],
+    use: '캐릭터끼리 부딪혔는지 확인하고, 겹친 만큼 밀어냅니다.',
+    inp: [['a', '반지름 r₁', 3], ['b', '반지름 r₂', 4], ['dx', '가로 차이 dx', 4], ['dy', '세로 차이 dy', 3]],
+    run: ({ a, b, dx, dy }) => { if (a < 0 || b < 0) return { err: '반지름은 0 이상이어야 합니다.' }; const d = hyp(dx, dy), p = a + b - d; return { s: [`중심 거리 √(${fmt(dx * dx)} + ${fmt(dy * dy)}) = ${fmt(d, 3)}`, `p = ${fmt(a)} + ${fmt(b)} − ${fmt(d, 3)} = ${big(p)}`, p > 0 ? '겹침' : '겹치지 않음'], o: [['p', p]] }; },
+    gen: () => { const [dx, dy] = pick([[3, 4], [6, 8], [5, 12], [4, -3], [-6, 8]]); return { a: rnd(2, 6), b: rnd(2, 6), dx, dy }; },
+    viz: {
+      eq: true, hint: '두 번째 원을 끌어 옮길 수 있습니다', b: v => box2([-v.a, v.a, v.dx - v.b, v.dx + v.b], [-v.a, v.a, v.dy - v.b, v.dy + v.b], .4),
+      draw: (V, v, [p]) => { const d = hyp(v.dx, v.dy); V.poly(ring(v.a), alpha(pal.a, .2), pal.a, 2.5); V.poly(ring(v.b).map(([x, y]) => [x + v.dx, y + v.dy]), alpha(pal.b, .2), pal.b, 2.5); V.line([0, 0], [v.dx, v.dy], pal.ink, 2, [6, 5]); if (d > 1e-6) { const u = [v.dx / d, v.dy / d], s = [u[0] * v.a, u[1] * v.a], e = [v.dx - u[0] * v.b, v.dy - u[1] * v.b]; V.line(s, e, p > 0 ? pal.r : pal.muted, 6); V.text([(s[0] + e[0]) / 2, (s[1] + e[1]) / 2], p > 0 ? `겹침 ${fmt(p, 2)}` : `틈 ${fmt(-p, 2)}`, p > 0 ? pal.r : pal.ink, 0, -14, 14, 'center'); } V.dot([0, 0], pal.a, 6); V.dot([v.dx, v.dy], pal.b, 7); },
+      from: v => ({ dx: v.dx * 2.2, dy: v.dy * 2.2 }),
+      drag: [{ at: v => [v.dx, v.dy], set: (x, y) => ({ dx: r2(x), dy: r2(y) }) }],
+    },
+  },
+  {
+    id: 'dist-4', ch: 'dist', t: '높이가 다른 목표까지의 거리', f: 'd = √(x² + y² + z²)',
+    sym: [['x, y', '바닥에서 떨어진 양'], ['z', '높이 차이']],
+    use: '날아다니는 적이나 위층에 있는 목표까지의 거리를 구합니다.',
+    inp: [['x', '가로 x', 4], ['y', '세로 y', 3], ['z', '높이 z', 5]],
+    run: ({ x, y, z }) => { const f = hyp(x, y), d = hyp(x, y, z); return { s: [`바닥 거리 √(${fmt(x * x)} + ${fmt(y * y)}) = ${fmt(f, 3)}`, `d = √(${fmt(f * f)} + ${fmt(z * z)}) = ${big(d)}`], o: [['d', d]] }; },
+    gen: () => { const [x, y, z] = pick([[1, 2, 2], [2, 3, 6], [2, 4, 4], [4, 4, 7], [3, 4, 5], [6, 8, 5]]); return { x, y, z }; },
+    viz: {
+      eq: true, b: v => { const p = [[v.x, 0, 0], [v.x, v.y, 0], [v.x, v.y, v.z], [0, v.y, 0]].map(p3); return box2(p.map(q => q[0]), p.map(q => q[1])); },
+      draw: (V, v, [d]) => { const o = [0, 0], s = p3([v.x, 0, 0]), f = p3([v.x, v.y, 0]), e = p3([v.x, v.y, v.z]); V.poly([o, s, f, p3([0, v.y, 0])], alpha(pal.a, .1), pal.grid2, 1.5); V.poly([o, f, e], alpha(pal.b, .12)); V.line(o, s, pal.xc, 4); V.line(s, f, pal.yc, 4); V.line(f, e, pal.zc, 4); V.line(o, f, pal.a, 3, [7, 5]); V.line(o, e, pal.b, 5); V.text([f[0] / 2, f[1] / 2], `바닥 거리 ${fmt(hyp(v.x, v.y), 2)}`, pal.a, 10, 16, 13); V.text([e[0] / 2, e[1] / 2], `d ${fmt(d, 2)}`, pal.b, -10, -8, 14, 'right'); V.dot(o, pal.ink, 6); V.dot(e, pal.b, 7); },
+      from: () => ({ z: 0 }),
+    },
+  },
+
   // ---------- 삼각함수 ----------
   {
     id: 'trig-1', ch: 'trig', t: '원 위의 점', f: '(x, y) = (r·cos θ, r·sin θ)',

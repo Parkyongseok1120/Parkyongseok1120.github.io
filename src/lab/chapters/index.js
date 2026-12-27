@@ -13,7 +13,7 @@ const mods = import.meta.glob(['./*.js', '!./index.js'], { eager: true, import: 
 const get = (id) => mods[`./${id}.js`];
 
 export const GROUPS = [
-  ['기초', ['func', 'trig']],
+  ['기초', ['func', 'pytha', 'dist', 'trig']],
   ['벡터와 행렬', ['vbasic', 'vops', 'matrix', 'xform']],
   ['선형대수', ['basis', 'inverse', 'affine']],
   ['회전', ['cplx', 'eangle', 'quat']],
@@ -29,6 +29,9 @@ export const EDGES = [
   ['func', 'trig', '각도를 넣는 함수가 sin과 cos'],
   ['func', 'diff', '직선의 기울기에서 곡선의 순간 기울기로'],
   ['func', 'motion', '포물선은 시간에 대한 이차함수'],
+  ['pytha', 'dist', '가로와 세로의 차이로 거리 구하기'],
+  ['pytha', 'trig', '빗변이 1인 직각삼각형의 두 변이 cos과 sin'],
+  ['dist', 'vbasic', '두 점 사이의 거리는 벡터의 크기'],
   ['trig', 'vbasic', '크기와 각도를 성분으로 바꾸기'],
   ['trig', 'vops', '내적의 cos θ와 외적의 sin θ'],
   ['trig', 'xform', '회전 행렬의 성분이 cos과 sin'],
