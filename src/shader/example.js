@@ -3,7 +3,7 @@ import { $, D2R, pal, dot3, seg, rng, segHTML, rngHTML, fmt } from '../lab/engin
 import { floor, norm, scale } from '../lab/math3.js';
 import { Scene, camera, watch } from '../lab/gl.js';
 import { compare, compareHTML } from '../lab/compare.js';
-import { world, normalMatrix } from './mesh.js';
+import { world, normalMatrix, hit } from './mesh.js';
 
 /** 그림을 그릴 수 없는 브라우저에서 대신 보여 줄 사진. still/<id>.webp */
 const STILL = import.meta.glob('./still/*.webp', { eager: true, import: 'default' });
@@ -24,23 +24,25 @@ export const turnLight = () => ({ ms: 6000, lin: true, at: (u, v) => ({ around: 
  * shapes   [[이름, 글자, 모양]] 하나뿐이면 고르는 단추가 나오지 않는다
  * extra    { 이름: 모양 } 단추에는 없고 passes 의 mesh 가 고르는 모양
  * params   [[이름, 글자, 최소, 최대, 간격, 단위]] 막대. around(빛 방향)가 있으면 그림에 빛의 위치를 표시한다
+ * choices  [[이름, 글자, [[값, 글자]]]] 여럿 가운데 하나를 고르는 단추. 값은 글자로 적는다('0', '1')
  * checks   [[이름, 글자]] 켜고 끄는 칸. 값은 'on' 이나 'off'
  * passes   [{ vs, fs, on(S, 그림), mesh(S), cull, blend(S), u(S, 그림) }] 차례로 겹쳐 그린다. mesh 가 없으면 고른 모양이고, u 는 이 차례에만 쓰는 유니폼이다
  * uniforms (S, 그림) 유니폼. 행렬과 CameraPos, LightDir, ViewSize 는 따로 넣지 않아도 된다
  * images   { 이름: 캔버스를 만드는 함수 } 셰이더가 읽을 텍스처
  * mark     (O, S, 그림) 그림 위에 글자나 점을 겹쳐 그린다
  * view     { dist, yaw, pitch }, ground 는 바닥 격자의 높이. null 이면 그리지 않는다
+ * pick     (S, u, v) 그림을 누른 자리의 UV 를 받아 값을 바꾼다. 납작한 판에만 쓴다. pickOn 은 고른 모양 대신 누를 모양의 이름이다
  * state    물체는 yaw(회전), sx(가로로 늘리기), tilt(X축으로 기울이기), my(Y로 옮기기)로 놓는다
  * calc(S)  "계산 과정"에 쓸 글. now(S) 는 이름 풀이의 "지금 값" { 이름: 글자 }
  */
-export function example({ id, pics, shapes, extra = {}, params, checks = [], passes, uniforms, images = {}, mark, view: cam, ground = -1.25, calc, now, play = turnLight, state, ...rest }) {
+export function example({ id, pics, shapes, extra = {}, params, choices = [], checks = [], passes, uniforms, images = {}, mark, view: cam, ground = -1.25, calc, now, play = turnLight, pick, pickOn, state, ...rest }) {
   const el = k => `${id}-${k}`, MESH = { ...Object.fromEntries(shapes.map(([k, , m]) => [k, m])), ...extra }, lamp = params.some(([k]) => k === 'around');
   return {
     id, ...rest,
-    tip: '끌면 보는 방향이 바뀌고, 휠을 굴리면 가까워집니다',
+    tip: pick ? '그림을 누르면 살펴볼 자리가 바뀌고, 끌면 보는 방향이 바뀝니다' : '끌면 보는 방향이 바뀌고, 휠을 굴리면 가까워집니다',
     viz: compareHTML(pics),
     bar: shapes.length > 1 ? segHTML(el('shape'), shapes) : '',
-    controls: params.map(([k, t, a, b, s]) => rngHTML(el(k), t, a, b, s)).join('') + checks.map(([k, t]) => `<label class="check"><input type="checkbox" id="${el(k)}"><span>${t}</span></label>`).join(''),
+    controls: choices.map(([k, t, list]) => `<p>${t}</p>${segHTML(el(k), list)}`).join('') + params.map(([k, t, a, b, s]) => rngHTML(el(k), t, a, b, s)).join('') + checks.map(([k, t]) => `<label class="check"><input type="checkbox" id="${el(k)}"><span>${t}</span></label>`).join(''),
     state: { shape: shapes[0][0], yaw: 0, sx: 1, tilt: 0, my: 0, around: 35, up: 40, ...state },
     play,
     apply(S, st) { if (st?.pic) this.show?.(st.pic); },
@@ -48,6 +50,7 @@ export function example({ id, pics, shapes, extra = {}, params, checks = [], pas
       const S = ch.S, img = Object.fromEntries(Object.entries(images).map(([k, f]) => [k, f()])), scenes = passes.map(p => new Scene(p.vs, p.fs, MESH, img)); let view = null, dist = 0;
       ch.ui = [
         ...shapes.length > 1 ? [seg(el('shape'), () => S.shape, x => { S.shape = x; ch.up(); })] : [],
+        ...choices.map(([k]) => seg(el(k), () => S[k], x => { S[k] = x; ch.up(); })),
         ...params.map(([k, , , , s, u = '']) => rng(el(k), () => +S[k].toFixed(3), x => { S[k] = x; ch.up(); }, x => fmt(x, s < .01 ? 3 : 2) + u)),
         ...checks.map(([k]) => () => { $('#' + el(k)).checked = S[k] === 'on'; }),
       ];
@@ -64,7 +67,11 @@ export function example({ id, pics, shapes, extra = {}, params, checks = [], pas
         if (lamp && front) sun();
         mark?.(O, S, k);
       }
-      if (watch(scenes.find(s => s.error) ?? scenes.at(-1), $('.cmp'), STILL[`./still/${id}.webp`]?.src, () => ch.up())) view = compare(draw, cam);
+      const press = (O, x, y) => {
+        const m = MESH[pickOn ?? S.shape], h = hit(O, x, y, m, world(S.yaw, S.sx, S.tilt, S.my)); if (!h) return;
+        const uv = [1, 2].map(i => +(.5 - h.pos[i] / 2 / Math.max(...m.pos.filter((_, k) => k % 3 === i))).toFixed(2)); ch.hand(); pick(S, ...uv); ch.up();
+      };
+      if (watch(scenes.find(s => s.error) ?? scenes.at(-1), $('.cmp'), STILL[`./still/${id}.webp`]?.src, () => ch.up())) view = compare(draw, pick ? { ...cam, pick: press } : cam);
       ch.render = () => { if (S.dist && S.dist !== dist) view?.dist(dist = S.dist); view?.render(); };
       ch.home = () => { dist = 0; view?.home(); };
       ch.show = k => view?.show(k);

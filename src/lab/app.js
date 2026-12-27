@@ -20,7 +20,7 @@ import { names } from './names.js';
  * terms   이름 풀이. 코드와 글 속의 {{이름}} 을 누를 수 있게 된다
  * math    다른 페이지에 있는 먼저 볼 장 { 이름: [글자, 주소] }. 장의 math 칸이 고른다
  * resume  참이면 새로 고쳐도 하던 단계를 연다
- * 번호가 없는 장(예제)은 n 을 0 으로, 목록에 쓸 말을 no 에 적는다. quiz 가 없으면 문제 탭이 나오지 않는다
+ * 번호가 없는 장(예제)은 n 을 0 으로, 목록에 쓸 말을 no 에 적는다. 진도에는 세지 않는다. quiz 가 없으면 문제 탭이 나오지 않는다
  * 장에 predict 칸이 있으면 첫 단계 앞에서 먼저 예측하게 한다. { q, o, a, why, to }
  */
 export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY = {}, titles = {}, code = [], total = CH.length, terms = {}, math = {}, resume = false }) {
@@ -45,7 +45,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
   const prog = store.get('prog', {});
   const P = id => prog[id] ??= { m: [], pass: false, best: 0 };
   const save = () => { store.set('prog', prog); drawProg(); };
-  const passN = () => CH.filter(c => P(c.id).pass).length;
+  const passN = () => CH.filter(c => c.n && P(c.id).pass).length;
   const state = c => { const p = P(c.id); return p.pass ? '통과' : p.m.length ? `${p.m.length} / ${c.missions.length}` : ''; };
   function drawProg() {
     const n = passN();
@@ -96,7 +96,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
   const sheet = on => { B.toggleAttribute('data-sheet', on); $('#pick').setAttribute('aria-expanded', on); if (on) $('#rail [aria-current]')?.scrollIntoView({ block: 'center' }); };
 
   function drawRail() {
-    const top = views.length < 2 ? '' : `<div class="railtop"><div class="views">${views.map(([k, t]) => `<button data-v-id="${k}" aria-pressed="${view === k}">${t}</button>`).join('')}</div></div>`, end = '<div class="railend"><div class="themes"></div></div>';
+    const top = views.length < 2 ? '' : `<div class="railtop"><div class="views">${views.map(([k, t]) => `<button data-v-id="${k}" aria-pressed="${view === k}">${t}</button>`).join('')}</div></div>`, end = `<div class="railend"><p class="out">${$$('.tools > a').map(a => a.outerHTML).join('')}</p><div class="themes"></div></div>`; // 휴대폰에는 위쪽 단추가 없어서 목록 끝에 옮겨 놓는다
     if (view === 'fx') {
       $('#rail').innerHTML = top + `<input id="fq" type="search" placeholder="공식 찾기" aria-label="공식 찾기"><p class="none" id="fnone" hidden>찾는 공식이 없습니다.</p>` + CH.map(c => {
         const list = FX.filter(f => f.ch === c.id);
@@ -165,6 +165,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     };
     const first = !ch.S0; ch.S0 ??= structuredClone(ch.S);
     ch.run = () => { player.stop(); ch.up(); player.start(); };
+    ch.hand = () => { stopTween(); clearTimeout(timer); storyEnd = 0; touched = true; player.hold(); }; // 그림을 눌러 값을 바꿀 때 장이 부른다
     cur = ch; ch.init(ch); player.load(src);
     ch.ask = !!ch.predict && !ch.step && P(id).pre === undefined;
     if (ch.ask || ch.step) home(ch); else if (first) { applySt(ch, ch.story[0].to); if (!ch.quiz) applySt(ch, ch.story[0].then); } // 예제는 움직임이 끝난 뒤의 그림부터 보여 준다

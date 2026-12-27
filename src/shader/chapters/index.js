@@ -6,32 +6,23 @@
 //   now(이름) 이름 풀이의 "지금 값", look(이름) "그림에서 보기", home() 보는 방향까지 처음으로
 const mods = import.meta.glob(['./*.js', '!./index.js'], { eager: true, import: 'default' });
 
+/** 처음 배우는 사람이 볼 순서. + 가 붙은 것은 예제이고 번호와 진도에 세지 않는다. 문제는 묶음을 마무리하는 예제에만 있다. 앞에 나온 것만 알면 읽을 수 있는 자리에 둔다. */
 const PLAN = [
-  ['셰이더 읽기', ['pixel', 'shape', 'flow']],
-  ['공간', ['space', 'normal']],
-  ['빛', ['lambert', 'specular', 'fresnel']],
-  ['텍스처', ['uv', 'worlduv', 'mip', 'srgb', 'nmap', 'deriv']],
+  ['셰이더 읽기', ['+draw', 'pixel', '+uvcolor', '+pixelgrid', '+inputs', '+channel', '+colormath', '+cut', '+circle', 'shape', '+combine', '+aspect', '+repeat', '+motion', '+flash', 'flow', '+vertexcolor', '+percalc', '+oneline']],
+  ['공간', ['+localpos', 'space', 'normal', '+snow', '+fog', '+screentone']],
+  ['빛', ['lambert', '+diffuse', 'specular', '+highlight', 'fresnel', '+rim', '+cel']],
+  ['텍스처', ['uv', '+texture', 'worlduv', '+worldtile', 'mip', 'srgb', 'nmap', '+bump', 'deriv']],
   ['머티리얼', ['pbr', 'unreal', 'instance', 'tile']],
-  ['그리는 순서', ['depth', 'deferred', 'lights', 'blend']],
+  ['그리는 순서', ['depth', '+outline', 'deferred', 'lights', 'blend', '+glass']],
   ['비용', ['gpu', 'memory', 'profile']],
-  ['화면 효과', ['hdr', 'bloom']],
-  ['이펙트', ['vertex', 'particle', 'luna']],
+  ['화면 효과', ['+screenfx', 'hdr', 'bloom']],
+  ['이펙트', ['+dissolve', 'vertex', '+wave', 'particle', 'luna']],
 ];
-/** 장의 순서와 따로 보는 예제. 문제가 없고 진도에 세지 않는다. 기초는 장보다 먼저, 나머지는 장 다음에 나온다. */
-const EXTRA = [
-  ['기초 예제', ['uvcolor', 'circle', 'vertexcolor', 'texture', 'diffuse', 'flash']],
-  ['공간 예제', ['localpos', 'snow', 'worldtile', 'screentone', 'fog']],
-  ['표면과 화면 예제', ['highlight', 'bump', 'glass', 'screenfx']],
-  ['응용 예제', ['cel', 'outline', 'rim', 'dissolve', 'wave']],
-];
-const EXAMPLES = EXTRA.flatMap(([, list]) => list), [basic, ...more] = EXTRA.map(([name, list]) => [name, list.map(id => mods[`./${id}.js`])]);
-const ids = PLAN.flatMap(([, list]) => list);
+const ids = PLAN.flatMap(([, list]) => list).filter(id => id[0] !== '+');
 export const TOTAL = ids.length;
-export const GROUPS = PLAN.map(([name, list]) => [name, list.map(id => mods[`./${id}.js`]).filter(Boolean)]).filter(([, list]) => list.length);
-GROUPS.unshift(basic);
-GROUPS.push(...more);
+export const GROUPS = PLAN.map(([name, list]) => [name, list.map(id => mods[`./${id.replace('+', '')}.js`]).filter(Boolean)]).filter(([, list]) => list.length);
 export const CH = GROUPS.flatMap(([, list]) => list);
-CH.forEach(c => { c.n = ids.indexOf(c.id) + 1; c.no = `${EXAMPLES.indexOf(c.id) + 1}번`; });
+CH.forEach(c => { c.n = ids.indexOf(c.id) + 1; c.no = '예제'; });
 
 /** 먼저 볼 Visual GameMath 장. 번호가 바뀌면 scripts/check_shader.py 가 알려 준다. */
 export const MATH = {
@@ -39,6 +30,8 @@ export const MATH = {
   inverse: ['GameMath 8장 행렬식과 역행렬', '/visual-gamemath/#inverse'],
   trig: ['GameMath 2장 삼각함수', '/visual-gamemath/#trig'],
   vops: ['GameMath 4장 벡터의 연산', '/visual-gamemath/#vops'],
+  affine: ['GameMath 9장 아핀 공간', '/visual-gamemath/#affine'],
+  proj: ['GameMath 14장 투영과 절두체', '/visual-gamemath/#proj'],
   view: ['GameMath 13장 카메라와 뷰 행렬', '/visual-gamemath/#view'],
   diff: ['GameMath 15장 미분', '/visual-gamemath/#diff'],
 };

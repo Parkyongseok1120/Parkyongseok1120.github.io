@@ -26,7 +26,7 @@ const gray = (c, k) => { const b = c.reduce((s, x, i) => s + x * LUMA[i], 0); re
 
 export default example({
   id: 'screenfx',
-  short: '화면 효과',
+  short: '화면 전체 바꾸기',
   title: '화면 전체 바꾸기',
   lead: `다 그려진 화면도 그림 한 장이라서, 픽셀마다 읽어 색을 바꾸면 화면 전체의 느낌이 달라집니다.`,
   terms: ['SceneTex', 'brightness', 'Gray', 'away', 'edge', 'BorderStart', 'BorderStrength', 'BorderColor'],

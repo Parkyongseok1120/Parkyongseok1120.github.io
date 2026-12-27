@@ -38,6 +38,13 @@ export const slope = () => flat([
 ]);
 /** +X 를 보는 네모난 판. UV 는 보는 사람의 왼쪽 위가 (0, 0) 이다. */
 export const board = () => orient({ pos: [0, 1, 1, 0, -1, 1, 0, -1, -1, 0, 1, -1], nor: [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0], uv: [0, 0, 1, 0, 1, 1, 0, 1], idx: [0, 1, 2, 0, 2, 3] });
+/** board 를 가로와 세로로 n 칸씩 나눈 판. 꼭짓점이 (n + 1)² 개이다. */
+export const panel = n => {
+  const pos = [], nor = [], uv = [], idx = [];
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { pos.push(0, 1 - 2 * i / n, 1 - 2 * j / n); nor.push(1, 0, 0); uv.push(i / n, j / n); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  return orient({ pos, nor, uv, idx });
+};
 /** 면마다 바깥에서 볼 때 왼쪽 위가 (0, 0) 인 상자. 윗면과 아랫면은 +X 쪽을 위로 본다. */
 export const crate = () => {
   const m = box();
