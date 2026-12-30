@@ -147,12 +147,13 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     $('#ptabs').innerHTML = T.map(([k, t, m]) => `<button role="tab" id="t-${k}" aria-controls="p-${k}" data-tab="${k}"${m ? ' class="m"' : ''}>${t}</button>`).join('');
     $('#pbody').innerHTML = T.map(([k]) => `<div role="tabpanel" id="p-${k}" aria-labelledby="t-${k}" class="p-${k}" hidden>${parts[k]}</div>`).join('');
   }
+  let pin = '', readAt = 0; // 풀이에서 고른 코드 줄과, 코드를 보고 돌아올 자리
   function setTab(t) {
     if (!$('#p-' + t) || (t === 'say' && !mob())) t = 'ctl';
     tab = t; B.dataset.tab = t;
     $$('#ptabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
     $$('#pbody > div').forEach(e => { e.hidden = e.id !== 'p-' + t; });
-    $('#pbody').scrollTop = 0;
+    $('#pbody').scrollTop = t === 'ctl' ? readAt : 0; if (t !== 'code') { pin = ''; readAt = 0; }
     if (t === 'code' && cur) drawCode();
     $$('.rd [data-code]').forEach(b => { b.hidden = t === 'code'; });
   }
@@ -193,6 +194,8 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     const first = !ch.S0; ch.S0 ??= structuredClone(ch.S);
     ch.run = () => { player.stop(); ch.up(); player.start(); };
     ch.hand = () => { stopTween(); clearTimeout(timer); storyEnd = 0; touched = true; player.hold(); }; // 그림을 눌러 값을 바꿀 때 장이 부른다
+    ch.resync = () => { if (cur === ch) wk.sync(); }; // 보는 방향만 바뀌어도 풀이가 읽는 화면의 색은 달라질 수 있다
+    ch.openWork = k => { if (tab !== 'ctl' && tab !== 'code') setTab('ctl'); wk.open(k); }; // 그림을 눌러 풀이를 열 때 장이 부른다
     cur = ch; ch.init(ch); wk.mount(ch); player.load(src);
     ch.ask = !!ch.predict && !ch.step && P(id).pre === undefined;
     if (ch.ask || ch.step) home(ch); else if (first) { applySt(ch, ch.story[0].to); if (!ch.quiz) applySt(ch, ch.story[0].then); } // 예제는 움직임이 끝난 뒤의 그림부터 보여 준다
@@ -265,6 +268,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
   }
   function say() {
     if (cur.ask) return guess();
+    pin = '';
     const ch = cur, i = ch.step, s = ch.story[i], n = ch.story.length, body = `<h2>${rt(s.h)}</h2><p>${ref(easy(ch, i))}</p>`, g = guide[ch.id];
     if (intro && i === n - 1 && !P(ch.id).seen) { P(ch.id).seen = 1; save(); }
     const row = g && (g[i] ? `<div class="rd"><div class="rt1"><code>${highlight(g[i][0], code[0].lang, nm)}</code>${'<button class="btn" data-code' + (tab === 'code' ? ' hidden' : '') + '>코드에서 보기</button>'}</div><p>${ref(g[i][1])}</p></div>` : '<div class="rd none" aria-hidden="true"><div class="rt1"><code>&nbsp;</code></div><p>&nbsp;</p></div>');
@@ -312,7 +316,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
   }
   /** 지금 단계의 코드 줄을 코드 탭에서 표시한다. 접힌 곳에 있으면 편다. */
   function markLine() {
-    const g = cur && !cur.ask && guide[cur.id]?.[cur.step], clean = s => s.replace(/\s+/g, ' ').trim();
+    const g = pin ? [pin] : cur && !cur.ask && guide[cur.id]?.[cur.step], clean = s => s.replace(/\s+/g, ' ').trim();
     $$('#p-code .ln').forEach(e => {
       const on = !!g && clean(e.textContent).startsWith(clean(g[0])); e.classList.toggle('now', on); if (!on) return;
       if (e.closest('.head')?.hidden) $('#p-code .fold').click();
@@ -517,6 +521,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     else if (d.st) goStep(+d.st);
     else if (d.mv) goStep(cur.step + +d.mv);
     else if (d.term) nm.toggle(b);
+    else if (d.line) { readAt = $('#pbody').scrollTop; pin = d.line; lang = code[0].id; store.set('lang', lang); setTab('code'); }
     else if ('code' in d) { lang = code[0].id; store.set('lang', lang); setTab('code'); }
     else if (d.guess) { P(cur.id).pre = +d.guess; save(); cur.ask = 'done'; say(); if (!reduce.matches) player.start(); $('#say .pri')?.focus({ preventScroll: true }); }
     else if (d.lang) { lang = d.lang; store.set('lang', lang); drawCode(); }

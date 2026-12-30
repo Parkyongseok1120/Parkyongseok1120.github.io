@@ -95,6 +95,12 @@ export class Scene {
     return el;
   }
 
+  /** 방금 그린 그림에서 (u, v) 자리의 색을 0~255 로 읽는다. 왼쪽 위가 (0, 0), 오른쪽 아래가 (1, 1) 이다. draw 바로 뒤에 불러야 한다. */
+  read(u, v) {
+    if (!this.ok) return null;
+    const { width, height } = gl.canvas, b = new Uint8Array(4); gl.readPixels(Math.floor(u * width), height - 1 - Math.floor(v * height), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return [...b];
+  }
+
   /** 연결이 돌아오지 않을 때 새 연결로 다시 만든다. */
   revive() { tried = false; if (context()) live.forEach(s => { s.build(); s.onback?.(); }); }
 

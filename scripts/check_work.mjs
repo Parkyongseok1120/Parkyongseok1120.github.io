@@ -5,7 +5,7 @@
 //   2. put 을 그대로 계산하면 n 이 나온다. 앞 줄의 값은 {번호} 로 적어야 하므로, 갑자기 나오는 숫자는 여기서 걸린다
 //   3. 마지막 줄의 값이 다른 방법으로 구한 값(goal)과 같다
 //   4. 정답을 넣으면 맞고, 화면에 보이는 넷째 자리 값을 넣어도 맞다. 실수(trap)의 값은 정답이 아니면 설명이 나온다
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 // engine.js 가 읽는 브라우저 기능을 비워 둔다
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
@@ -17,9 +17,9 @@ const dir = new URL('../src/lab/chapters/', import.meta.url), bad = new Set(); l
 function calc(put, L, at) {
   const js = put.replace(/\{(\d+)\}/g, (_, k) => { if (+k > at) throw Error(`아직 풀지 않은 ${k}번 줄을 씀`); return `(${L[k - 1].n})`; })
     .replace(/√(\([^()]+\)|[\d.]+)/g, 'Math.sqrt($1)').replace(/(cos|sin) ([\d.]+)°/g, 'Math.$1($2*Math.PI/180)')
-    .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/π/g, 'Math.PI');
-  if (!/^(Math\.(sqrt|cos|sin|PI)|[\d.e+\-*/() ])+$/.test(js)) throw Error(`계산할 수 없는 식 ${put}`);
-  return Function(`return ${js}`)();
+    .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/π/g, 'Math.PI').replace(/saturate\(/g, 'SAT(');
+  if (!/^(SAT\(|Math\.(sqrt|cos|sin|PI)|[\d.e+\-*/() ])+$/.test(js)) throw Error(`계산할 수 없는 식 ${put}`);
+  return Function('SAT', `return ${js}`)(x => Math.min(1, Math.max(0, x)));
 }
 function check(name, w, v) {
   const L = w.steps(v), say = m => bad.add(`${name}: ${m} ${JSON.stringify(v)}`); total++;
@@ -49,6 +49,20 @@ for (const f of readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'index.j
     if (w.id === 'smooth') for (let t = 0; t <= 100; t++) check(name, w, w.vals({ t: t / 100 }));
     if (w.id === 'unit') for (let x = -14; x <= 14; x += .5) for (let y = -14; y <= 14; y += .5) check(name, w, { x, y });
     if (w.id === 'height') for (let l = 1; l <= 17; l += 2) for (let r = 1; r <= 17; r += 2) for (const u of [0, .3, .7, 1]) { const a = Math.abs(l - r) + .1, b = l + r - .1; check(name, w, { l, r, w: +(a + (b - a) * u).toFixed(2) }); }
+  }
+}
+// 셰이더의 풀이. 줄마다 적은 코드가 .hlsl 에 한 번만 나와야 코드 탭에서 표시할 수 있다
+const sh = new URL('../src/shader/', import.meta.url);
+for (const f of readdirSync(new URL('works/', sh))) {
+  const id = f.slice(0, -3), { work } = await import(new URL('works/' + f, sh)), src = readFileSync(new URL(`code/${id}.hlsl`, sh), 'utf8').split('\n').map(x => x.replace(/\s+/g, ' ').trim());
+  for (const w of work) {
+    for (let i = 0; i < 200; i++) check(`${id}/${w.id}`, w, w.gen());
+    for (const s of w.steps(w.gen())) if (src.filter(x => x.startsWith(s.code)).length !== 1) bad.add(`${id}/${w.id}: 코드에 없는 줄 '${s.code}'`);
+    // 공을 한 바퀴 돌며 누른 자리와 막대로 만들 수 있는 값
+    if (id === 'diffuse') for (let a = 0; a < 360; a += 24) for (let b = -90; b <= 90; b += 30) for (let around = -180; around <= 180; around += 45) for (let up = -80; up <= 80; up += 40) for (const ambient of [0, .3, 1]) {
+      const [x, y] = [a, b].map(d => d * Math.PI / 180), n = [Math.cos(x) * Math.cos(y), Math.sin(x) * Math.cos(y), Math.sin(y)];
+      check(`${id}/${w.id}`, w, w.vals({ shape: 'ball', yaw: 0, sx: 1, tilt: 0, my: 0, around, up, ambient, spot: { shape: 'ball', pos: n, nor: n } }));
+    }
   }
 }
 // 다른 풀이의 제곱근 줄에서 펴지는 과정. 아주 작은 수와 큰 수도 넣는다

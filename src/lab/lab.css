@@ -218,6 +218,9 @@ table { border-collapse: collapse; font-variant-numeric: var(--num); }
 .wy, .wm p { margin: 4px 0 0 calc(1.6em + 4px); font-size: 14px; line-height: 1.6; }
 .wy { padding: 8px 11px; background: var(--pane2); }
 .wm p { color: var(--bad); font-weight: 700; }
+.wc { display: block; width: 100%; margin-bottom: 8px; padding: 6px 10px; background: var(--pane2); text-align: left; } .wc code { font: 700 13px/1.6 var(--mono); overflow-wrap: anywhere; }
+.wc:hover { background: var(--on); color: var(--onink); }
+.pair { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 10px 0; } .pair i { display: block; width: 100%; min-width: 110px; height: 34px; margin-bottom: 4px; border: 1px solid var(--line); }
 .wl .y .ws i { color: var(--ok); font-weight: 900; } .wl .n .ws i { color: var(--bad); font-weight: 900; }
 .wl .ans { margin: 8px 0 0 calc(1.6em + 4px); } .wl .ans input { min-width: 0; width: 0; }
 .we:not(:empty), .wr { padding-top: 9px; border-top: 1px solid var(--line); }

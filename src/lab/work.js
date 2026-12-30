@@ -5,13 +5,13 @@
 //   eq, note        맨 위에 적는 식과 짧은 설명 (없어도 된다)
 //   given           문제에 적을 값 [[이름, v 에서 꺼내는 함수]]
 //   vals(S)         지금 화면의 값에서 풀이에 넣을 값을 꺼낸다
-//   on(S)           풀이를 열 때 그림을 맞춘다
+//   on(S, 장)       풀이를 열 때 그림을 맞춘다
 //   put(S, v)       문제의 값을 그림에 넣는다
 //   fin(S)          다 풀었을 때 그림을 마지막 모습으로 바꾼다
 //   gen()           문제로 낼 값
 //   guess(v)        첫 줄 앞의 어림 문제 { q, a, why }. 낼 것이 없으면 null
 //   steps(v)        줄 목록. 아래의 칸을 쓴다
-//   end(v)          마지막 줄 아래에 적는 글
+//   end(v, 장)      마지막 줄 아래에 적는 글
 //   goal(v), eps    마지막 값을 다른 방법으로 구한 것과 허용 오차. scripts/check_work.mjs 가 쓴다
 // }]
 //
@@ -19,6 +19,7 @@
 //   say, f, put, n  하는 일, 식, 숫자를 넣은 모습, 결과. put 안의 {2} 는 2번 줄의 결과로 바뀐다
 //   why             누르면 나오는 이유
 //   root            이 수의 제곱근을 구하는 줄. 누르면 손으로 구하는 과정이 펴진다
+//   code            이 줄이 계산하는 코드 한 줄. 앞 줄과 다르면 위에 적고, 누르면 코드 탭에서 그 줄을 표시한다
 //   tool            참이면 "계산기로 구한 값"이라고 적는다
 //   trap            [[틀린 값, 알려 줄 실수]]
 //   tol             허용 오차. 0.01보다 작은 값이 나오는 줄에만 적는다
@@ -36,7 +37,7 @@ export function n4(v) {
 export const josa = (s, a, b) => `${s}${/[013678]$/.test(String(s)) ? a : b}`;
 const REF = /\{(\d+)\}/g;
 /** put 안의 {번호} 를 그 줄의 결과로 바꾼다. 식 가운데에 오는 음수는 괄호로 감싼다. */
-const fill = (put, L) => put.replace(REF, (_, k, at) => { const s = n4(L[k - 1].n); return at && s[0] === '−' && put[at - 1] !== '√' ? `(${s})` : s; });
+const fill = (put, L) => put.replace(REF, (_, k, at) => { const s = n4(L[k - 1].n); return at && s[0] === '−' && !'√('.includes(put[at - 1]) ? `(${s})` : s; });
 const from = put => [...new Set([...put.matchAll(REF)].map(m => m[1]))];
 
 /** 제곱근을 구할 때 시작하는 두 수. 1보다 크면 정수로, 작으면 0.1이나 0.01 단위로 찾는다. */
@@ -84,7 +85,8 @@ export function works({ store, ref }) {
   const steps = (L, cls = '') => `<ol class="wl${cls}">${L.map((x, i) => row(x, i, L)).join('')}</ol>`;
   /** 제곱근 줄 아래에 펴지는 과정 */
   const rootHTML = n => `${steps(rootSteps(n), ' sub')}<p class="we">${rootEnd(n)}</p>`;
-  const row = (s, i, L, cls = '') => `<li${cls ? ` class="${cls}"` : ''}>${s.why ? `<button class="ws" data-wy="${i}" aria-expanded="false">` : '<div class="ws">'}<i>${i + 1}</i><span>${ref(s.say)}</span>${s.why ? '<em>이유</em></button>' : '</div>'}
+  const line = (s, i, L) => s.code && s.code !== L[i - 1]?.code ? `<button class="wc" data-line="${s.code}" aria-label="코드에서 보기: ${s.code}"><code>${s.code}</code></button>` : '';
+  const row = (s, i, L, cls = '') => `<li${cls ? ` class="${cls}"` : ''}>${line(s, i, L)}${s.why ? `<button class="ws" data-wy="${i}" aria-expanded="false">` : '<div class="ws">'}<i>${i + 1}</i><span>${ref(s.say)}</span>${s.why ? '<em>이유</em></button>' : '</div>'}
     <div class="wf">${body(s, L)}</div>${s.why ? `<p class="wy" hidden>${ref(s.why)}</p>` : ''}${s.root ? `<button class="wx" data-wz="${i}" aria-expanded="false">√${josa(n4(s.root), '을', '를')} 손으로 구하기</button><div class="wz" hidden></div>` : ''}</li>`;
   const body = (s, L) => { const k = from(s.put), src = [k.length ? `앞 줄의 값: ${k.map(x => x + '번').join(', ')}` : '', s.tool ? '계산기로 구한 값' : ''].filter(Boolean).join(', '); return `<span>${s.f}</span> <span>= ${fill(s.put, L)}</span> <b>= ${n4(s.n)}</b>${src ? `<small>${src}</small>` : ''}`; };
   const head = () => `${w.eq ? `<p class="wq">${w.eq}</p>` : ''}${w.note ? `<p class="note">${ref(w.note)}</p>` : ''}`;
@@ -117,16 +119,16 @@ export function works({ store, ref }) {
       const e = li.querySelector('.wf'), t = body(L[i], L); if (e.dataset.t === t) return; e.innerHTML = t; e.dataset.t = t;
       if (L[i].root) { const z = li.querySelector('.wz'); li.querySelector('.wx').textContent = `√${josa(n4(L[i].root), '을', '를')} 손으로 구하기`; if (!z.hidden) z.innerHTML = rootHTML(L[i].root); }
     });
-    el.querySelector(':scope > .we').innerHTML = w.end ? ref(w.end(w.vals(ch.S))) : '';
+    el.querySelector(':scope > .we').innerHTML = w.end ? ref(w.end(w.vals(ch.S), ch)) : '';
   }
   function solve(L) {
     const el = box.querySelector('.wv'), s = L[q.k], neg = L.some(x => x.n < 0);
     const ask = q.g && q.g.ans === undefined;
     el.innerHTML = `${head()}${given(q.v)}
       ${q.g ? `<div class="wg"><p><b>먼저 어림하기</b> ${ref(q.g.q)}</p>${ask ? '<div class="btns"><button class="btn" data-wg="1">예</button><button class="btn" data-wg="0">아니요</button></div>' : `<p class="note"><b class="${q.g.ans === q.g.a ? 'ok' : 'bad'}">${q.g.ans === q.g.a ? '맞았습니다' : '틀렸습니다'}</b>, ${ref(q.g.why)}</p>`}</div>` : ''}
-      ${ask ? '' : `<ol class="wl">${L.slice(0, q.k).map((x, i) => row(x, i, L, q.bad.includes(i) ? 'n' : 'y')).join('')}${s ? `<li class="now"><div class="ws"><i>${q.k + 1}</i><span>${ref(s.say)}</span>${q.was.includes(q.k) ? '<em class="bad">지난번에 틀린 줄</em>' : ''}</div><div class="wf"><span>${s.f}</span>${q.miss > 1 ? ` <span>= ${fill(s.put, L)}</span>` : ''}</div>
+      ${ask ? '' : `<ol class="wl">${L.slice(0, q.k).map((x, i) => row(x, i, L, q.bad.includes(i) ? 'n' : 'y')).join('')}${s ? `<li class="now">${line(s, q.k, L)}<div class="ws"><i>${q.k + 1}</i><span>${ref(s.say)}</span>${q.was.includes(q.k) ? '<em class="bad">지난번에 틀린 줄</em>' : ''}</div><div class="wf"><span>${s.f}</span>${q.miss > 1 ? ` <span>= ${fill(s.put, L)}</span>` : ''}</div>
         <form class="ans"><input type="text" inputmode="${neg ? 'text' : 'decimal'}" autocomplete="off" aria-label="${q.k + 1}번 줄의 답"><button class="btn pri">확인</button></form><div class="wm" aria-live="polite">${q.msg}</div></li>` : ''}</ol>
-      ${s ? '' : q.msg && `<div class="wm">${q.msg}</div>`}${s ? `<p class="note">남은 줄 ${L.length - q.k}개. 소수 넷째 자리까지 적으면 됩니다.${s.tool || s.root ? ' 이 줄은 계산기를 써도 됩니다.' : ''}</p>` : `<p class="we">${w.end ? ref(w.end(q.v)) : ''}</p><p class="wr"><b>${L.length}줄 가운데 ${L.length - q.bad.length}줄을 맞혔습니다.</b>${q.was.length && !q.bad.length ? ' 틀린 문제에서 지웠습니다.' : q.bad.length ? ' 이 문제는 틀린 문제에 저장했습니다.' : ''}</p><div class="btns"><button class="btn pri" data-wn>${w.one ? '다시 풀기' : '다른 숫자로 풀기'}</button></div>`}`}`;
+      ${s ? '' : q.msg && `<div class="wm">${q.msg}</div>`}${s ? `<p class="note">남은 줄 ${L.length - q.k}개. 소수 넷째 자리까지 적으면 됩니다.${s.tool || s.root ? ' 이 줄은 계산기를 써도 됩니다.' : ''}</p>` : `<p class="we">${w.end ? ref(w.end(q.v, ch)) : ''}</p><p class="wr"><b>${L.length}줄 가운데 ${L.length - q.bad.length}줄을 맞혔습니다.</b>${q.was.length && !q.bad.length ? ' 틀린 문제에서 지웠습니다.' : q.bad.length ? ' 이 문제는 틀린 문제에 저장했습니다.' : ''}</p><div class="btns"><button class="btn pri" data-wn>${w.one ? '다시 풀기' : '다른 숫자로 풀기'}</button></div>`}`}`;
   }
   /** 새 문제를 낸다. e 가 있으면 저장해 둔 문제를 같은 숫자로 낸다. */
   const begin = e => {
@@ -144,17 +146,17 @@ export function works({ store, ref }) {
     const b = e.target.closest('button'), d = b?.dataset ?? {};
     if (d.wo) {
       const x = ch.work.find(y => y.id === d.wo), open = x !== w;
-      w = open ? x : null; q = null; store.set('work', open); if (open) { lastOpen = x.id; x.on?.(ch.S); }
+      w = open ? x : null; q = null; store.set('work', open); if (open) { lastOpen = x.id; x.on?.(ch.S, ch); }
       draw(); tell(open ? lines() : []); ch.up(); box.querySelector(`[data-wo="${d.wo}"]`).focus({ preventScroll: true });
       if (open) box.querySelector('[aria-expanded="true"]').scrollIntoView({ block: 'start' });
     } else if (d.wm) {
       if ((d.wm === 'do') === !!q) return;
-      if (q) { q = null; draw(); ch.up(); box.querySelector('[data-wm="see"]').focus({ preventScroll: true }); } else { w.on?.(ch.S); begin(); draw(); again(); }
+      if (q) { q = null; draw(); ch.up(); box.querySelector('[data-wm="see"]').focus({ preventScroll: true }); } else { w.on?.(ch.S, ch); begin(); draw(); again(); }
     } else if (d.wy) { const p = b.parentElement.querySelector('.wy'); p.hidden = !p.hidden; b.setAttribute('aria-expanded', !p.hidden); }
     else if (d.wz) { const z = b.nextElementSibling; z.hidden = !z.hidden; b.setAttribute('aria-expanded', !z.hidden); z.innerHTML = z.hidden ? '' : rootHTML(lines()[d.wz].root); }
     else if (d.wg) { q.g.ans = d.wg === '1'; again(); }
     else if ('wn' in d) { begin(); again(); }
-    else if (d.wr) { const e = mine(w)[d.wr]; w.on?.(ch.S); begin(e); draw(); again(); }
+    else if (d.wr) { const e = mine(w)[d.wr]; w.on?.(ch.S, ch); begin(e); draw(); again(); }
   }
   function submit(e) {
     e.preventDefault(); const L = lines(), s = L[q.k], inp = e.target.querySelector('input'), a = parse(inp.value);
@@ -176,13 +178,19 @@ export function works({ store, ref }) {
       draw(); box.addEventListener('click', click); box.addEventListener('submit', submit);
     },
     ready, sync,
+    /** 닫혀 있으면 편다. 부른 쪽이 이어서 ch.up 을 불러야 한다. */
+    open(id) {
+      if (!box || w?.id === id) return;
+      w = ch.work.find(x => x.id === id); q = null; lastOpen = id; store.set('work', true); w.on?.(ch.S, ch);
+      draw(); tell(lines()); see(lines()); box.querySelector('[aria-expanded="true"]').scrollIntoView({ block: 'start' });
+    },
     /** 학습 기록에 적을 틀린 문제. 풀이가 없어진 것은 뺀다. */
     wrong: byId => wrong.map((e, i) => ({ e, i, x: byId[e.c]?.work?.find(x => x.id === e.w) })).filter(o => o.x).map(({ e, i, x }) => ({ i, c: e.c, t: x.t, v: label(x, e), bad: nth(e.bad) })),
     /** 학습 기록에서 고른 문제. 장을 연 다음 resume 이 이어서 낸다. */
     pick(i) { todo = wrong[i]; return todo?.c; },
     resume() {
       const e = todo; todo = null; if (!e || !box || e.c !== ch.id) return false;
-      w = ch.work.find(x => x.id === e.w); lastOpen = w.id; store.set('work', true); w.on?.(ch.S); begin(e); draw(); again(); return true;
+      w = ch.work.find(x => x.id === e.w); lastOpen = w.id; store.set('work', true); w.on?.(ch.S, ch); begin(e); draw(); again(); return true;
     },
     clear() { keep([]); },
     /** 다른 단계로 넘어가면 풀던 것을 그만두고 자세히 보기로 돌아간다. */
