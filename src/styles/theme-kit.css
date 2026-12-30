@@ -50,12 +50,15 @@
 :root:has(.kit-hero) .pill.here::before { background: var(--kt-bl); }
 :root:has(.kit-hero) .pill.sub a[aria-current="true"] { color: #fff; background: var(--kt-bl); }
 
+/* 화면이 좁아 글자 뒤에 설치 창이 겹치는 폭에서는 바탕색만 있는 왼쪽 절반을 두 배로 키워 쓴다 */
+@media (max-width: 1180px) {
+  .kit-hero .hbox { width: min(100%, 680px); }
+  .hero.kit-hero .bg .shot > img { width: 200%; max-width: none; object-position: 0 50%; }
+  .hero.kit-hero .bg::after { background: rgba(5, 7, 15, .34); }
+}
 @media (max-width: 900px) {
   .hero.kit-hero { min-height: 0; padding: 156px var(--gutter) 44px; }
   .kit-hero .hbox { width: 100%; }
-  /* 좁은 화면에서는 글자 뒤에 설치 창이 겹치지 않게 바탕색만 보이는 왼쪽을 쓴다 */
-  .kit-hero .bg .shot > img { object-position: 0 50%; }
-  .hero.kit-hero .bg::after { background: rgba(5, 7, 15, .34); }
 }
 @media (max-width: 600px) {
   .kit-hero .display { font-size: min(8.6cqi, 44px); }
