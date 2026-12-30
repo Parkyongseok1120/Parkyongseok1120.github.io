@@ -1,6 +1,6 @@
 {
   "title": "Hermes Game Dev-Kit",
-  "summary": "NousResearch의 Hermes Agent에\n게임 개발용 검사를 더하는 플러그인 묶음",
+  "summary": "UE 로컬 LLM 에이전트의 후속 프로젝트로,\nHermes Agent에 게임 개발용 검사를 더하는 플러그인 묶음",
   "group": "ai",
   "order": 5,
   "period": "2026.12",
@@ -17,8 +17,8 @@
   "hue": 222,
   "work": [
     {
-      "title": "기존 에이전트에 붙이는 플러그인 4종",
-      "desc": "UE 로컬 LLM 에이전트는 MCP 서버와 실행 흐름까지 직접 만든 도구였고, 여기서는 이미 있는 Hermes Agent를 그대로 쓰면서 게임 프로젝트에 필요한 검사만 플러그인으로 더했습니다. 검사를 맡는 dev-kit, 언리얼 프로젝트를 인식해 검색을 연결하는 unreal-autoindex, 날짜를 알려 주는 fresh-facts, 계산기로 나뉘어 있고, 언리얼 검색 코드는 앞서 만든 에이전트의 것을 묶어 넣었습니다.",
+      "title": "이어받은 언리얼 검색과 달라진 구성",
+      "desc": "UE 로컬 LLM 에이전트에서 언리얼 코드 검색 서버와 색인 코드, 함께 색인하는 지침 문서를 가져왔습니다. 이전에는 LM Studio에 연결한 MCP 서버가 파일 수정과 빌드까지 맡았는데, 여기서는 그 서버를 빼고 NousResearch가 만든 Hermes Agent 위에서 동작하게 했고, 검색 서버는 쓰기, 명령 실행, 빌드 권한을 끈 채 등록합니다. 새로 만든 dev-kit이 파일 쓰기와 커밋, 답변을 검사하고, 언리얼 위주였던 대상도 Unity와 Godot까지 넓혔습니다.",
       "image": "/shots/flow-kit-plugins.svg"
     },
     {
