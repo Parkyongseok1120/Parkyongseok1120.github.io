@@ -30,6 +30,8 @@ export function compare(draw, { dist, yaw, pitch, pick }) {
     render() { list.forEach(O => { O.w ? O.one() : O.resize(); }); },
     /** 카메라 거리를 바꾼다. 휠로 바꾼 거리는 다음에 다시 부를 때까지 남는다. */
     dist(d) { list.forEach(O => { O.dist = d; }); },
+    /** 카메라를 eye 로 옮긴다. eye 는 셰이더의 CameraPos 와 같은 좌표이다. */
+    look(eye) { const d = Math.hypot(...eye), deg = 180 / Math.PI; list.forEach(O => Object.assign(O, { dist: d, pitch: Math.asin(eye[2] / d) * deg, yaw: Math.atan2(-eye[1], eye[0]) * deg })); },
     home() { list.forEach(O => Object.assign(O, { yaw, pitch, dist })); },
   };
 }

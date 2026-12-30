@@ -1,9 +1,13 @@
 // 표면 예제. 빛과 카메라의 가운데 방향으로 하이라이트를 만든다. 칸의 설명은 ../example.js 에 있다.
 import { D2R, fmt } from '../../lab/engine.js';
 import { example, behind } from '../example.js';
+import { tipOf } from '../spot.js';
+import { BASE, SPOTS, shineOf, work } from '../works/highlight.js';
 import { ball, box, knot } from '../mesh.js';
 import vs from '../code/common.vert?raw';
 import fs from '../code/highlight.frag?raw';
+
+const KNOT = knot(); SPOTS.knot = tipOf(KNOT, [.6, .4, .7]);
 
 export default example({
   id: 'highlight',
@@ -13,10 +17,12 @@ export default example({
   terms: ['N', 'V', 'H', 'shine', 'Sharpness', 'ShineStrength', 'pow', 'step'],
   math: ['vops'],
   pics: [['diff', '빛만'], ['spec', '하이라이트를 더한 것']],
-  shapes: [['ball', '공', ball()], ['knot', '매듭', knot()], ['box', '상자', box()]],
+  shapes: [['ball', '공', ball()], ['knot', '매듭', KNOT], ['box', '상자', box()]],
   params: [['sharp', '날카로움', 2, 256, 1], ['strength', '세기', 0, 1, .01], ['around', '빛 방향', -180, 180, 1, '°'], ['up', '빛 높이', -80, 80, 1, '°']],
   passes: [{ vs, fs }],
-  uniforms: (S, k) => ({ BaseColor: [.62, .22, .28], Sharpness: S.sharp, ShineStrength: k === 'spec' ? S.strength : 0 }),
+  spots: SPOTS, work,
+  hint: '그림을 누르면 그 픽셀의 색을 계산하고, 끌면 보는 방향이 바뀝니다',
+  uniforms: (S, k) => ({ BaseColor: BASE, Sharpness: S.sharp, ShineStrength: k === 'spec' ? S.strength : 0 }),
   view: { dist: 5.4, yaw: -52, pitch: 18 },
   state: { sharp: 40, strength: .8 },
   story: [
@@ -42,6 +48,7 @@ export default example({
     '넓은 면에 날카로움을 아주 크게 줍니다. 점이 픽셀보다 작아져 움직일 때 반짝거립니다.',
   ],
   missions: [
+    { t: '밝은 점의 한가운데를 눌러 N과 H의 dot이 0.99를 넘는 것 확인하기', c: S => S.spot?.shape === S.shape && shineOf(work[0].vals(S))[0] > .99 },
     { t: '날카로움을 200 이상으로 올려 유리구슬처럼 만들기', c: S => S.shape === 'ball' && S.sharp >= 200 },
     { t: '날카로움을 8 이하, 세기를 0.3 이하로 내려 고무처럼 만들기', c: S => S.sharp <= 8 && S.strength <= .3 },
     { t: '빛을 물체 뒤로 보내 점이 가장자리로 가는 것 보기', c: S => behind(S) },

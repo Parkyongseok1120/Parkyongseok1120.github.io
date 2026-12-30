@@ -1,11 +1,14 @@
 // 예제. 옆으로 누운 면을 밝혀 테두리를 만든다. 칸의 설명은 ../example.js 에 있다.
 import { D2R, fmt } from '../../lab/engine.js';
 import { example, behind } from '../example.js';
+import { tipOf } from '../spot.js';
+import { BASE, SPOTS, TINT, rimOf, work } from '../works/rim.js';
 import { ball, box, knot } from '../mesh.js';
 import vs from '../code/common.vert?raw';
 import fs from '../code/rim.frag?raw';
 
 const rim = (deg, p) => (1 - Math.cos(deg * D2R)) ** p;
+const KNOT = knot(); SPOTS.knot = tipOf(KNOT, [.6, .4, .7]);
 
 export default example({
   id: 'rim',
@@ -15,11 +18,13 @@ export default example({
   terms: ['V', 'RimPower', 'RimStrength', 'RimColor', 'LitSideOnly', 'pow', 'saturate'],
   math: ['vops'],
   pics: [['mask', '테두리 값'], ['on', '색을 더한 것']],
-  shapes: [['ball', '공', ball()], ['knot', '매듭', knot()], ['box', '상자', box()]],
+  shapes: [['ball', '공', ball()], ['knot', '매듭', KNOT], ['box', '상자', box()]],
   params: [['power', '날카로움', 1, 8, .1], ['strength', '세기', 0, 2, .05], ['around', '빛 방향', -180, 180, 1, '°'], ['up', '빛 높이', -80, 80, 1, '°']],
   checks: [['lit', '빛을 받는 쪽만']],
   passes: [{ vs, fs }],
-  uniforms: (S, k) => ({ RimPower: S.power, LitSideOnly: S.lit === 'on' ? 1 : 0, ...k === 'on' ? { BaseColor: [.36, .3, .56], RimColor: [.45, .85, 1], RimStrength: S.strength } : { BaseColor: [0, 0, 0], RimColor: [1, 1, 1], RimStrength: 1 } }),
+  spots: SPOTS, work,
+  hint: '그림을 누르면 그 픽셀의 색을 계산하고, 끌면 보는 방향이 바뀝니다',
+  uniforms: (S, k) => ({ RimPower: S.power, LitSideOnly: S.lit === 'on' ? 1 : 0, ...k === 'on' ? { BaseColor: BASE, RimColor: TINT, RimStrength: S.strength } : { BaseColor: [0, 0, 0], RimColor: [1, 1, 1], RimStrength: 1 } }),
   view: { dist: 5.4, yaw: -52, pitch: 18 },
   state: { power: 3, strength: 1, lit: 'off' },
   story: [
@@ -45,6 +50,7 @@ export default example({
     'V의 방향을 반대로 구합니다. dot이 음수가 되어 물체 전체가 밝아집니다.',
   ],
   missions: [
+    { t: '가장자리를 눌러 rim이 0.5를 넘는 픽셀 찾기', c: S => S.spot?.shape === S.shape && rimOf(work[0].vals(S)) > .5 },
     { t: '날카로움을 6 이상으로 올려 얇은 테두리 만들기', c: S => S.power >= 6 },
     { t: '빛을 받는 쪽만 켜고 빛을 물체 뒤로 보내기', c: S => S.lit === 'on' && behind(S) },
     { t: '상자에서 세기를 1.5 이상으로 올려 보기', c: S => S.shape === 'box' && S.strength >= 1.5 },

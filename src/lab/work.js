@@ -6,7 +6,7 @@
 //   given           문제에 적을 값 [[이름, v 에서 꺼내는 함수]]. 문제마다 다르면 v 를 받아 [[이름, 값]] 을 돌려주는 함수
 //   vals(S)         지금 화면의 값에서 풀이에 넣을 값을 꺼낸다
 //   on(S, 장)       풀이를 열 때 그림을 맞춘다
-//   put(S, v)       문제의 값을 그림에 넣는다
+//   put(S, v, 장)   문제의 값을 그림에 넣는다
 //   fin(S)          다 풀었을 때 그림을 마지막 모습으로 바꾼다
 //   gen(S)          문제로 낼 값
 //   next(S)         이어서 낼 문제. 없으면 gen 을 쓴다 (없어도 된다)
@@ -145,7 +145,7 @@ export function works({ store, ref }) {
   const begin = e => {
     const last = JSON.stringify(q?.v ?? w.vals(ch.S)); let v = e?.v ?? w.next?.(ch.S), k = 0;
     if (!v) do v = w.gen(ch.S); while (JSON.stringify(v) === last && ++k < 20);
-    const g = w.guess?.(v); q = { v, g: g ? { ...g } : null, k: 0, miss: 0, bad: [], was: e?.bad ?? [], msg: '', end: false }; if (w.ask) q.k = w.steps(v).length - 1; ch.halt?.(); w.put?.(ch.S, v);
+    const g = w.guess?.(v); q = { v, g: g ? { ...g } : null, k: 0, miss: 0, bad: [], was: e?.bad ?? [], msg: '', end: false }; if (w.ask) q.k = w.steps(v).length - 1; ch.halt?.(); w.put?.(ch.S, v, ch);
   };
   /** 값이 바뀌었을 때 장이 그림을 그리기 전에 부른다. */
   const ready = () => { if (w && box?.isConnected) tell(lines()); };

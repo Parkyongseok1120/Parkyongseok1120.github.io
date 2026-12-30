@@ -16,7 +16,7 @@ const dir = new URL('../src/lab/chapters/', import.meta.url), bad = new Set(); l
 /** 화면에 적는 식을 계산한다. 쓸 수 있는 글자가 아니면 오류를 낸다. */
 function calc(put, L, at) {
   const js = put.replace(/\{(\d+)\}/g, (_, k) => { if (+k > at) throw Error(`아직 풀지 않은 ${k}번 줄을 씀`); return `(${L[k - 1].n})`; })
-    .replace(/√(\([^()]+\)|[\d.]+)/g, 'Math.sqrt($1)').replace(/(cos|sin) ([\d.]+)°/g, 'Math.$1($2*Math.PI/180)')
+    .replace(/<sup>([\d.]+)<\/sup>/g, '**$1').replace(/√(\([^()]+\)|[\d.]+)/g, 'Math.sqrt($1)').replace(/(cos|sin) ([\d.]+)°/g, 'Math.$1($2*Math.PI/180)')
     .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/π/g, 'Math.PI').replace(/saturate\(/g, 'SAT(');
   if (!/^(SAT\(|Math\.(sqrt|cos|sin|PI)|[\d.e+\-*/() ])+$/.test(js)) throw Error(`계산할 수 없는 식 ${put}`);
   return Function('SAT', `return ${js}`)(x => Math.min(1, Math.max(0, x)));
@@ -52,7 +52,13 @@ for (const f of readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'index.j
   }
 }
 // 셰이더의 풀이. 줄마다 적은 코드가 .hlsl 에 한 번만 나와야 코드 탭에서 표시할 수 있다
-const sh = new URL('../src/shader/', import.meta.url);
+const sh = new URL('../src/shader/', import.meta.url), { colorOf } = await import(new URL('lines.js', sh)), { light } = await import(new URL('spot.js', sh)); let worst = 0;
+const unit = a => { const l = Math.hypot(...a); return a.map(x => x / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sat = x => Math.min(1, Math.max(0, x));
+/** code/<id>.frag 의 계산을 그대로 옮긴 것 */
+const TRUE = {
+  highlight(S, N, V, L) { const H = unit(L.map((x, i) => x + V[i])), l = sat(dot(N, L)), s = sat(dot(N, H)) ** S.sharp * (l >= .0001) * +S.strength.toFixed(2); return [.62, .22, .28].map(b => sat(b * (.15 + .85 * l) + s)); },
+  rim(S, N, V, L) { const l = sat(dot(N, L)), r = (1 - sat(dot(N, V))) ** S.power * (S.lit === 'on' ? l : 1) * +S.strength.toFixed(2); return [.36, .3, .56].map((b, i) => sat(b * (.25 + .75 * l) + [.45, .85, 1][i] * r)); },
+};
 for (const f of readdirSync(new URL('works/', sh))) {
   const id = f.slice(0, -3), { work } = await import(new URL('works/' + f, sh)), src = readFileSync(new URL(`code/${id}.hlsl`, sh), 'utf8').split('\n').map(x => x.replace(/\s+/g, ' ').trim());
   for (const w of work) {
@@ -62,6 +68,13 @@ for (const f of readdirSync(new URL('works/', sh))) {
     if (id === 'diffuse') for (let a = 0; a < 360; a += 24) for (let b = -90; b <= 90; b += 30) for (let around = -180; around <= 180; around += 45) for (let up = -80; up <= 80; up += 40) for (const ambient of [0, .3, 1]) {
       const [x, y] = [a, b].map(d => d * Math.PI / 180), n = [Math.cos(x) * Math.cos(y), Math.sin(x) * Math.cos(y), Math.sin(y)];
       check(`${id}/${w.id}`, w, w.vals({ shape: 'ball', yaw: 0, sx: 1, tilt: 0, my: 0, around, up, ambient, spot: { shape: 'ball', pos: n, nor: n } }));
+    }
+    // 카메라가 있는 장. 마지막 색을 반올림하지 않은 셰이더의 계산과 비교한다. 화면의 255단계로 1.5를 넘으면 안 된다
+    if (TRUE[id]) for (let i = 0; i < 4000; i++) {
+      const r = () => Math.random() * 2 - 1, n = unit([r(), r(), r()]), eye = unit([r(), r(), r()]).map(x => x * (3 + 4 * Math.random())), S = { shape: 'ball', yaw: 0, sx: 1, tilt: 0, my: 0, around: Math.round(r() * 180), up: Math.round(r() * 80), sharp: 2 + Math.round((r() + 1) * 127), strength: +(r() + 1).toFixed(2) / 2, power: +(1 + (r() + 1) * 3.5).toFixed(1), lit: i % 2 ? 'on' : 'off', eye, spot: { shape: 'ball', pos: n, nor: n } }, v = w.vals(S);
+      check(`${id}/${w.id}`, w, v); if (w.id !== 'pixel') continue;
+      const a = colorOf(w.steps(v)), b = TRUE[id](S, n, unit(eye.map((x, k) => x - n[k])), light(S.around, S.up)), d = Math.max(...a.map((x, k) => Math.abs(x - b[k]))) * 255; worst = Math.max(worst, d);
+      if (!(d <= 1.5)) bad.add(`${id}: 셰이더의 색과 ${d.toFixed(2)}만큼 다름 ${JSON.stringify(v)}`);
     }
   }
 }
@@ -107,5 +120,5 @@ for (const [a, b] of [[end(P, 'height', { l: 3, r: 4, w: 6.38 }), '1.4223'], [en
 const two = judge(P.work[0].steps({ l: 3, r: 4, w: 6.38 })[0], 12.76); if (two.ok || !two.msg.includes('2배')) bad.add('6.38²에 12.76을 넣었을 때 2배라고 알려 주지 않음');
 
 for (const m of [...bad].slice(0, 40)) console.log('[work]', m);
-console.log(bad.size ? `[work] 문제 ${bad.size}개` : `[work] 모두 통과. 풀이 ${total}번(알고리즘의 장면 ${scenes}개), 실수 ${traps}개를 확인함 (정답과 같아서 정답으로 처리한 실수 ${silent}개)`);
+console.log(bad.size ? `[work] 문제 ${bad.size}개` : `[work] 모두 통과. 풀이 ${total}번(알고리즘의 장면 ${scenes}개), 실수 ${traps}개를 확인함 (정답과 같아서 정답으로 처리한 실수 ${silent}개). 셰이더의 색과 가장 큰 차이 ${worst.toFixed(2)} / 255`);
 process.exit(bad.size ? 1 : 0);
