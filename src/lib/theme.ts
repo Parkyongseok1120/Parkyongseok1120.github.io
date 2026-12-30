@@ -6,7 +6,7 @@ import { colorOf, dress, statusTags } from '../../public/admin/dress.js';
 
 export { colorOf, statusTags };
 
-const THEMES: Record<string, string> = { joe: 'joe', mjs: 'mjs', luna: 'luna', 'ue-local-llm-agent': 'agent' };
+const THEMES: Record<string, string> = { joe: 'joe', mjs: 'mjs', luna: 'luna', 'ue-local-llm-agent': 'agent', 'hermes-game-dev-kit': 'kit' };
 export const themeOf = (id: string) => THEMES[id] ?? '';
 
 // Project MJS 는 로고처럼 제목을 두 줄로 쌓는다(두 줄로 그린 그림이 있을 때만)

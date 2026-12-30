@@ -4,7 +4,7 @@
 
 .shell { --box: rgba(0, 0, 0, .46); --ease: cubic-bezier(.2, .8, .2, 1); }
 
-/* ── 다섯 색 막대 ─────────────────────────────────── */
+/* ── 프로젝트 색 막대 ─────────────────────────────────── */
 .cbar { display: flex; height: 10px; background: #000; }
 .cbar > * { flex: 1; background: var(--pc); }
 .cbar.named { height: auto; gap: 0; padding: 0 var(--gutter); }
@@ -54,7 +54,7 @@
   position: relative; isolation: isolate; flex: 1 1 0; min-width: 0; overflow: clip; color: #fff; background: #0a0a0a; text-decoration: none;
   transition: flex-grow .6s var(--ease);
 }
-.sp.on { flex-grow: 7.2; }
+.sp.on { flex-grow: 9; }
 .sp:focus-visible { outline-offset: -6px; }
 /* 그림은 펼친 폭으로 고정해 두고 칸만 넓힌다. 칸이 움직이는 동안 그림이 늘어나지 않는다 */
 .sp .art { position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 65cqi; translate: -50% 0; transition: filter .5s; filter: saturate(.25) brightness(.5); }
@@ -74,6 +74,9 @@
 .sp-luna .art img { object-position: 74% 60%; }
 .sp-luna .art::after { background: linear-gradient(90deg, rgba(4, 7, 13, .95), rgba(4, 7, 13, .84) 40%, transparent 70%); }
 .sp-agent .violet { background: radial-gradient(60% 70% at 78% 4%, rgba(150, 70, 255, .6), transparent), linear-gradient(105deg, #03000d 0%, #16014a 34%, #4a0394 70%, #7207cf 100%); }
+.sp-kit .art { background: linear-gradient(125deg, #0f3bb0, #05070f 48%, #5a168f); }
+.sp-kit .art img { object-position: 45% 50%; opacity: 0; transition: opacity .4s; } /* 접힌 칸에서는 세로 제목 뒤에 설치 창 글자가 비치지 않게 바탕만 */
+.sp-kit.on .art img { opacity: 1; }
 .sp-ari .art { background: linear-gradient(125deg, #070707, #212121); }
 .sp-ari .ari-art { inset: 0; width: 100%; height: 100%; }
 .sp-ari .art::after { background: linear-gradient(270deg, rgba(0, 0, 0, .8), transparent 58%); }
@@ -87,6 +90,8 @@
 .sp-ari .face { left: auto; right: clamp(24px, 3cqi, 48px); width: 27cqi; }
 .face .display { font-size: clamp(34px, 4cqi, 66px); }
 .sp-agent .face .display { font-size: clamp(26px, 2.9cqi, 46px); }
+.sp-kit .face { width: 32cqi; }
+.sp-kit .face .display { font-size: clamp(24px, 2.7cqi, 46px); }
 .sp-joe .face .display, .sp-luna .face .display { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .face .joe-logo { --w: min(23cqi, 380px); animation: none; }
 .face .luna-logo { --w: min(28cqi, 420px); }
@@ -116,7 +121,7 @@
 .tf-joe::before { content: ""; position: absolute; inset: 14px 0 0 14px; clip-path: polygon(0 3%, 100% 0, 98.6% 100%, 1% 97%); background: radial-gradient(circle, rgba(255, 255, 255, .28) 27%, transparent 31%) 0 0 / 9px 9px, #e2175f; }
 .tf-joe .tf-in { clip-path: polygon(.8% 1.4%, 100% 0, 99.2% 100%, 0 98.4%); }
 .tf-mjs { padding: 16px; background: linear-gradient(var(--pc) 0 0) 0 0 / 54px 4px, linear-gradient(var(--pc) 0 0) 0 0 / 4px 54px, linear-gradient(var(--pc) 0 0) 100% 0 / 54px 4px, linear-gradient(var(--pc) 0 0) 100% 0 / 4px 54px, linear-gradient(var(--pc) 0 0) 0 100% / 54px 4px, linear-gradient(var(--pc) 0 0) 0 100% / 4px 54px, linear-gradient(var(--pc) 0 0) 100% 100% / 54px 4px, linear-gradient(var(--pc) 0 0) 100% 100% / 4px 54px; background-repeat: no-repeat; }
-.tf-luna, .tf-agent { box-shadow: 0 0 0 1px var(--pc), 0 30px 70px rgba(0, 0, 0, .4); }
+.tf-luna, .tf-agent, .tf-kit { box-shadow: 0 0 0 1px var(--pc), 0 30px 70px rgba(0, 0, 0, .4); }
 .tf-bar { display: flex; align-items: center; height: 38px; padding: 0 14px; font-size: 13px; font-weight: 700; color: var(--pt); }
 .tf-luna .tf-bar { background: #11303a; }
 .tf-agent .tf-bar { background: #120c33; }
@@ -269,13 +274,16 @@
   .sp-joe .art::after { clip-path: none; }
   .rows .same { display: none; }
   .sp-ari .ari-art { inset: 0 auto auto 0; width: 112cqi; height: auto; }
+  .sp-kit .art { background: #05070f; }
+  .sp-kit .art .shot > img { opacity: 1; bottom: auto; height: 56.25cqi; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
   .sp-ari { padding-top: 64cqi; }
   .sp-mjs.baked .art img { left: -66%; width: 166%; }
   .sp .art::after, .sp-ari .art::after, .sp-joe .art::after, .sp-luna .art::after { opacity: 1; background: linear-gradient(transparent 34%, rgba(0, 0, 0, .82) 62%, rgba(0, 0, 0, .92)); }
   .spine { display: none; }
-  .face, .sp-ari .face, .sp-joe .face { position: static; width: 100%; opacity: 1; translate: none; }
+  .face, .sp-ari .face, .sp-joe .face, .sp-kit .face { position: static; width: 100%; opacity: 1; translate: none; }
   .face .joe-logo, .face .luna-logo { --w: min(62cqi, 340px); }
   .face .display, .sp-agent .face .display { font-size: clamp(30px, 9cqi, 60px); }
+  .sp-kit .face .display { font-size: clamp(28px, 8cqi, 60px); }
   .work, .work:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
   .work:nth-child(even) .tf { order: 0; }
   .notes, .gm { grid-template-columns: minmax(0, 1fr); }
@@ -308,7 +316,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .cbar:not(.named) > * { animation: bar-in .7s var(--ease) both; transform-origin: 0 0; }
   .cbar:not(.named) > :nth-child(2) { animation-delay: .08s; } .cbar:not(.named) > :nth-child(3) { animation-delay: .16s; }
-  .cbar:not(.named) > :nth-child(4) { animation-delay: .24s; } .cbar:not(.named) > :nth-child(5) { animation-delay: .32s; }
+  .cbar:not(.named) > :nth-child(4) { animation-delay: .24s; } .cbar:not(.named) > :nth-child(5) { animation-delay: .32s; } .cbar:not(.named) > :nth-child(6) { animation-delay: .4s; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .turn.on .ans { animation: ans-in .28s var(--ease) both; }

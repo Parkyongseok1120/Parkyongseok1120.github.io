@@ -17,6 +17,7 @@ import '../styles/theme-joe.css';
 import '../styles/theme-mjs.css';
 import '../styles/theme-luna.css';
 import '../styles/theme-agent.css';
+import '../styles/theme-kit.css';
 import { L, e, eImg, md } from '../lib/site';
 import type { Project } from '../lib/content';
 import { heroTitleOf, themeOf } from '../lib/theme';
@@ -35,7 +36,7 @@ const ari = entry.id === 'ariadne';
 const theme = themeOf(entry.id);
 const workTone = theme === 'joe' || theme === 'mjs' ? 'light' : 'dark1';
 const heroTitle = heroTitleOf(entry);
-const light = ari || theme === 'luna' || theme === 'agent' ? 'black' : 'light';
+const light = ari || theme === 'luna' || theme === 'agent' || theme === 'kit' ? 'black' : 'light';
 const hasSplit = !!(d.aiSplit.delegated || d.aiSplit.mine || d.aiSplit.checked);
 
 const anchors = [

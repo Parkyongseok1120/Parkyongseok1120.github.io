@@ -2,7 +2,7 @@
   "title": "Ariadne",
   "summary": "AI가 고친 코드 및 BP의 영향 범위 확인을 위한 UE5 플러그인",
   "group": "ai",
-  "order": 5,
+  "order": 6,
   "period": "2026.12 ~",
   "team": "1명",
   "role": "설계 및 구현",

@@ -2,7 +2,7 @@
 // 사이트(src/lib/theme.ts)와 관리자 미리보기(admin.js)가 이 파일을 같이 쓴다. 글은 관리자 화면에서 쓴 그대로다.
 
 /** 프로젝트의 색 이름표. 색은 src/styles/shell.css 의 [data-p] */
-const COLORS = { joe: 'joe', mjs: 'mjs', luna: 'luna', 'ue-local-llm-agent': 'agent', ariadne: 'ari' };
+const COLORS = { joe: 'joe', mjs: 'mjs', luna: 'luna', 'ue-local-llm-agent': 'agent', 'hermes-game-dev-kit': 'kit', ariadne: 'ari' };
 export const colorOf = (id) => COLORS[id] ?? '';
 
 /** 프로젝트 상태를 네모 칸으로. " / "로 나누고, "개발 중"이나 "진행 중"처럼 이어지는 일은 색을 채운 칸(live)으로 낸다 */
