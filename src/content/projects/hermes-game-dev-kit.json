@@ -1,0 +1,101 @@
+{
+  "title": "Hermes Game Dev-Kit",
+  "summary": "NousResearch의 Hermes Agent에\n게임 개발용 검사를 더하는 플러그인 묶음",
+  "group": "ai",
+  "order": 5,
+  "period": "2026.12",
+  "team": "1명",
+  "role": "설계 및 구현",
+  "stack": "Python, PowerShell, Hermes Agent 플러그인, Unreal Engine, Unity, Godot",
+  "status": "v0.5.2 (2026-12-27)",
+  "awards": "",
+  "repo": "https://github.com/Parkyongseok1120/Game-Dev-Kit-Plugins-for-Hermes-Agent",
+  "video": "",
+  "cover": "/shots/kit-cover.webp",
+  "clip": "/shots/kit-installer.webp",
+  "clipPoster": "",
+  "hue": 222,
+  "work": [
+    {
+      "title": "기존 에이전트에 붙이는 플러그인 4종",
+      "desc": "UE 로컬 LLM 에이전트는 MCP 서버와 실행 흐름까지 직접 만든 도구였고, 여기서는 이미 있는 Hermes Agent를 그대로 쓰면서 게임 프로젝트에 필요한 검사만 플러그인으로 더했습니다. 검사를 맡는 dev-kit, 언리얼 프로젝트를 인식해 검색을 연결하는 unreal-autoindex, 날짜를 알려 주는 fresh-facts, 계산기로 나뉘어 있고, 언리얼 검색 코드는 앞서 만든 에이전트의 것을 묶어 넣었습니다.",
+      "image": "/shots/flow-kit-plugins.svg"
+    },
+    {
+      "title": "커밋 전 변경 검사",
+      "desc": "모델이 git commit을 실행하기 직전에 커밋될 변경만 모아 충돌 표시, 비밀키, 약해진 테스트, 에셋이 아직 쓰는 언리얼 타입의 삭제, 짝이 없는 Unity .meta를 찾습니다. 기본값은 결과를 알리기만 하는 warn이고, 저장소마다 커밋을 막는 block으로 바꿀 수 있습니다.",
+      "image": "/shots/flow-kit-gate.svg"
+    },
+    {
+      "title": "엔진별 에셋 참조 검색",
+      "desc": "코드 검색만 하면 블루프린트나 프리팹이 쓰는 클래스가 미사용으로 보이기 때문에, 언리얼은 에셋 헤더의 이름, Unity는 .meta의 GUID와 UnityEvent 메서드 이름, Godot은 res://와 uid:// 경로를 읽어 어느 에셋이 그 타입을 쓰는지 찾습니다.",
+      "image": "/shots/flow-kit-refs.svg"
+    },
+    {
+      "title": "수정 전 계획 대조",
+      "desc": "모델이 정해진 양식으로 쓴 계획을 읽어 파일과 코드 이름이 실제로 있는지, 인용한 줄이 맞는지, 단계마다 확인 방법이 적혀 있는지를 저장소와 대조하고, 맞지 않는 항목은 코드를 고치기 전에 돌려줍니다.",
+      "image": "/shots/flow-kit-plan.svg"
+    },
+    {
+      "title": "스크립트에 숨은 폴더 삭제 확인",
+      "desc": "Hermes는 rm -rf 같은 명령을 실행하기 전에 사람에게 묻는데, Python이나 Node.js에 코드를 직접 넘겨 폴더를 지우는 명령은 스크립트 실행을 한 번 허용해 두면 묻지 않고 지나갑니다. 그래서 명령줄에 적힌 스크립트를 읽어 폴더를 통째로 지우는 경우에는 똑같이 확인을 받게 했습니다.",
+      "image": "/shots/flow-kit-delete.svg"
+    },
+    {
+      "title": "작업 폴더의 엔진 구분",
+      "desc": "첫 턴에 작업 폴더가 언리얼, Unity, Godot, 일반 폴더 중 무엇인지 확인해 모델에게 알려 줍니다. Unity 폴더에서 언리얼 플러그인이 도구를 부를 때마다 폴더를 훑다가 시간 초과가 나는 문제를 v0.5.2 실측 중에 찾았고, 다른 엔진의 폴더는 검색에서 빼도록 고쳤습니다.",
+      "image": "/shots/flow-kit-workspace.svg"
+    }
+  ],
+  "features": [
+    {
+      "title": "단계마다 빌드가 통과하는 파일 삭제 순서 계산",
+      "problem": "미사용 코드를 여러 단계로 나눠 지우고 단계마다 빌드로 확인하는 계획을 모델에게 맡기면, 아직 남아 있는 파일이 include하는 헤더를 먼저 지워 중간 빌드가 깨지는 순서가 나오곤 했습니다. 플러그인을 끈 상태로 대규모 언리얼 C++ 프로젝트의 전투 코드 삭제 계획을 맡겼을 때도 지울 목록에서 헤더 하나가 빠져, 실제 include와 대조해 보니 깨지는 단계가 2곳 있었습니다.",
+      "choice": "지울 파일, 폴더, 타입 이름을 한 번에 받아 누가 누구를 쓰는지 그래프로 만들고, 남은 파일 중 아무도 쓰지 않는 것부터 한 단계씩 빼도록 했습니다. `.h`와 `.cpp` 쌍이나 서로 include하는 파일은 따로 지울 수 없어서 강한 연결 요소로 묶어 같은 단계에 넣습니다.\n\n지울 목록 밖에서 아직 쓰는 코드와 에셋은 순서와 별도로 알려 주고, 중간 헤더를 거쳐 들어오는 타입도 최대 4단계까지 따라갑니다. 계획을 검사할 때도 같은 계산을 써서 빌드가 깨지는 단계를 짚어 줍니다.",
+      "result": "같은 삭제 계획 과제를 버전마다 한 번씩 돌려 단계 사이에 빌드가 깨지는 곳을 세었습니다. 순서 계산이 없던 v0.4.2에서는 8건이었고, 계산을 넣은 v0.4.3은 0건, v0.4.4는 4건, v0.4.5와 v0.5.0은 0건이었습니다.\n\nv0.4.4처럼 기능이 들어간 뒤에도 깨진 순서가 나온 회차가 있고 버전마다 한 번만 잰 값이라 항상 0건이 된다는 뜻은 아닙니다. 소스 글자를 읽는 정적 분석이어서 링커 오류나 매크로로 조합한 이름도 찾지 못합니다.",
+      "clip": "/shots/flow-kit-delorder.svg",
+      "code": "def order(rows: list, gone, data: dict) -> list:\n    \"\"\"[[group, ...], ...]: rounds of files to remove. Nothing left after a round needs what went, and the files of one\n    group (a header with its .cpp, files that include each other) go together.\"\"\"\n    gone = set(gone)\n    graph: dict = {f: set() for f in gone}\n    for user, _, deps, _ in rows:\n        if user in gone:\n            graph[user] |= set(deps) & gone - {user}\n    by_stem = defaultdict(list)\n    for f in gone:\n        by_stem[os.path.splitext(os.path.basename(f))[0]].append(f)\n    for files in by_stem.values():\n        for body in (f for f in files if _ext(f) in BODIES):\n            for head in (f for f in files if _ext(f) in impact.HEADERS):\n                if head in graph[body] or _module(data, head) == _module(data, body):\n                    graph[body].add(head)\n                    graph[head].add(body)\n    group = {f: (f,) for f in gone}\n    for comp in repomap.strongly_connected(sorted(graph), {f: sorted(x) for f, x in graph.items()}):\n        for f in comp:\n            group[f] = tuple(sorted(comp))\n    left, out = set(group.values()), []\n    while left:\n        needed = {group[d] for g in left for f in g for d in graph[f] if group[d] != g}\n        now = sorted(left - needed)\n        out.append(now)\n        left -= set(now)\n    return out",
+      "codeLang": "python",
+      "link": "https://github.com/Parkyongseok1120/Game-Dev-Kit-Plugins-for-Hermes-Agent/blob/a2b4c1042d05e03940d90068b6816a13e8efa858/plugins/dev-kit/devkit/delorder.py#L257-L284"
+    },
+    {
+      "title": "플러그인을 켰을 때 더 느려진 원인 두 가지 수정",
+      "problem": "v0.4.2로 언리얼 과제 4개를 돌렸더니 플러그인을 껐을 때 73.2분이던 합계가 87.1분으로 오히려 19.0% 늘었습니다. 도구만 따로 재 보니 에셋에서 이름을 찾을 때마다 파일 전체를 읽느라 폴더 하나를 조회하는 데 81초가 걸렸고, 긴 출력을 줄이는 기능은 코드를 읽는 명령 19개의 결과까지 전부 잘라 모두 1,140줄이 빠져 있었습니다.",
+      "choice": "에셋은 클래스와 속성 이름이 모여 있는 파일 앞쪽의 헤더만 읽어 색인해 두고, 크기나 수정 시각이 바뀐 파일만 다시 읽도록 바꿨습니다. 형식이 달라 헤더를 읽지 못한 파일은 결과에서 빼지 않고 파일 전체를 검색합니다.\n\n출력은 명령과 내용을 보고 빌드 로그인지, 모델이 읽으려고 요청한 코드나 검색 결과인지 먼저 구분합니다. 로그는 앞부분과 첫 오류 주변, 끝부분만 남기고 코드는 한도를 넉넉히 두었고, 잘라 낸 줄이 있으면 전체 출력을 다시 읽는 방법을 함께 적어 줍니다.",
+      "result": "같은 입력으로 다시 재니 에셋 조회는 **81초에서 4.7초**로, 코드가 잘린 명령은 **19개에서 1개(5줄)**로 줄었습니다. 과제 4개의 합계는 v0.4.3에서 59.1분, 출력 상한과 병렬 색인을 더한 v0.4.5에서 **50.0분**이 되어 플러그인을 껐을 때보다 31.7% 짧았습니다.\n\n코드를 덜 자르는 대신 같은 명령 19개에서 모델이 받는 글자는 95,668자에서 390,838자로 약 4배 늘었습니다. 합계는 버전마다 과제를 한 번씩만 돌린 값이라 모델이 어떤 방법을 고르는지에 따라서도 달라지고 네 과제가 같은 폭으로 빨라진 것도 아니어서, 줄어든 시간을 모두 이 두 가지 수정의 효과로 보지는 않았습니다.",
+      "clip": "/shots/flow-kit-slow.svg",
+      "code": "def read_names(path: Path, size: int) -> bytes | None:\n    \"\"\"The strings of a package's header, one per line, or None when the header cannot be read.\"\"\"\n    with open(path, \"rb\") as f:\n        b = f.read(FIRST_READ)\n        total = header_size(b)\n        if total is None or total > size:\n            return None\n        if total > len(b):\n            b += f.read(total - len(b))\n    if len(b) < total:\n        return None\n    return b\"\\n\".join(sorted(strings(b[:total])))\n",
+      "codeLang": "python",
+      "link": "https://github.com/Parkyongseok1120/Game-Dev-Kit-Plugins-for-Hermes-Agent/blob/a2b4c1042d05e03940d90068b6816a13e8efa858/plugins/dev-kit/devkit/assetindex.py#L156-L168"
+    },
+    {
+      "title": "답변에 적힌 줄 번호를 실제 파일과 대조",
+      "problem": "모델이 코드를 검토하거나 계획을 세울 때 `파일:줄` 형식으로 근거를 적는데, 여러 파일을 이어 붙인 터미널 출력이나 저장된 로그의 줄 번호를 그대로 옮기면 실제 위치와 어긋납니다. 실측 답변에서도 987줄짜리 파일의 1047줄을 근거로 든 사례가 있었습니다.",
+      "choice": "최종 답이 나가기 직전에 위치를 세 곳 이상 적은 답만 골라 지금 파일과 대조합니다. 확실한 경우만 알리려고 저장소에 없는 경로, 파일 길이를 넘는 줄, 그리고 옆에 적힌 코드 이름이 그 줄 근처에는 없고 같은 파일의 다른 곳에 있는 경우로 기준을 좁혔습니다.\n\n틀린 곳을 찾아도 답 본문은 고치지 않고 아래에 위치와 이유만 덧붙입니다. \"120줄\"처럼 파일 크기를 말하는 숫자나 날짜를 줄 번호로 읽지 않도록 표기도 나눠 처리했습니다.",
+      "result": "v0.4.4와 v0.4.5의 삭제 계획 과제에서 줄 번호와 코드 이름이 어긋난 곳을 2곳씩 찾아냈고, 읽을 수 있는 줄 번호 표기는 9가지 중 2가지에서 9가지 전부로 늘었습니다.\n\n대조하는 것은 위치뿐이라 설명이 맞는지는 판단하지 못합니다. v0.4.5에서는 엔진 소스를 확인하지 않고 정상 동작을 버그라고 단정한 답이 그대로 나왔습니다.",
+      "clip": "/shots/flow-kit-answer.svg",
+      "code": "",
+      "codeLang": "",
+      "link": "https://github.com/Parkyongseok1120/Game-Dev-Kit-Plugins-for-Hermes-Agent/blob/a2b4c1042d05e03940d90068b6816a13e8efa858/plugins/dev-kit/devkit/answercheck.py#L193-L242"
+    },
+    {
+      "title": "생략된 코드와 게임 에셋 덮어쓰기 차단",
+      "problem": "로컬 모델이 긴 파일을 통째로 다시 쓰면서 가운데를 `// ... existing code ...` 한 줄로 바꾸거나 뒷부분을 빼먹으면, 쓰기는 성공했는데 원래 코드가 사라집니다. `.uasset`이나 `.prefab`을 글자로 고치면 에셋이 깨질 수도 있는데 Hermes의 기본 검사는 이 두 경우를 다루지 않았습니다.",
+      "choice": "이전 에이전트에서는 파일이 그사이 바뀌었는지를 비교했고, 여기서는 새로 쓸 내용 자체를 봅니다. 원래 없던 생략 주석이 생기거나 80줄 이상이던 파일이 한 번에 45% 이하로 줄면 쓰기 전에 막고 이유를 모델에게 돌려줍니다.\n\n`.uasset`과 `.umap`, `.generated.h`는 항상 막고 `.prefab`이나 `.meta`처럼 글자로 된 에셋은 이미 있는 파일일 때만 막습니다. 모델이 쓰기 도구 대신 터미널로 돌아가는 경우가 있어 `>`, `tee`, `sed -i`와 명령줄에 적은 스크립트도 같은 기준으로 봅니다.",
+      "result": "막아야 하는 명령 12가지와 그대로 두어야 하는 명령 11가지를 나란히 넣은 테스트로 동작을 확인했습니다.\n\n대화 전부터 있던 스크립트 파일이나 실행 중에 조합되는 경로는 알 수 없어 막지 못합니다. 실측 과제에서 몇 번이나 막았는지는 따로 세지 않아 실제로 사고를 얼마나 줄였는지는 수치로 말할 수 없습니다.",
+      "clip": "/shots/flow-kit-edit.svg",
+      "code": "def _check_write_truncation(path: str, new_content: str) -> tuple[str, str] | None:\n    try:\n        p = Path(path)\n        if not p.is_file():\n            return None\n        st = p.stat()\n        if st.st_size == 0 or st.st_size > MAX_READ_BYTES:\n            return None\n        raw = p.read_bytes()\n        old_text = decode(raw)                           # UTF-16 with a BOM too: Unreal and Visual Studio write it\n        if \"\\x00\" in old_text[:4096]:\n            return None\n    except OSError:\n        return None\n\n    old_lines = old_text.splitlines()\n    new_lines = new_content.splitlines()\n    old_n = len(old_lines)\n    new_n = len(new_lines)\n\n    # 1. Newly introduced placeholder omission comments (\"// ... existing code ...\")\n    old_ph = {m.group(0).strip().lower() for m in _PLACEHOLDER_RE.finditer(old_text)}\n    for m in _PLACEHOLDER_RE.finditer(new_content):\n        hit = m.group(0).strip()\n        if hit.lower() not in old_ph:\n            return \"placeholder\", t(\"editguard.placeholder\", p.name, hit[:80])\n\n    # Bare `// ...` or `# ...` line when the file also shrunk noticeably\n    if old_n >= 30 and new_n <= int(old_n * 0.8):\n        old_bare = len(_BARE_ELLIPSIS_COMMENT.findall(old_text))\n        new_bare = len(_BARE_ELLIPSIS_COMMENT.findall(new_content))\n        if new_bare > old_bare:\n            return \"placeholder\", t(\"editguard.placeholder\", p.name, \"// ...\")\n\n    # 2. Severe shrinkage of an existing non-trivial file in one write_file call\n    if old_n >= SHRINK_MIN_OLD_LINES and new_n <= int(old_n * SHRINK_MAX_RATIO):\n        pct = max(1, round((1.0 - (new_n / old_n)) * 100))\n        return \"shrink\", t(\"editguard.shrink\", p.name, old_n, new_n, pct)\n\n    return None\n",
+      "codeLang": "python",
+      "link": "https://github.com/Parkyongseok1120/Game-Dev-Kit-Plugins-for-Hermes-Agent/blob/a2b4c1042d05e03940d90068b6816a13e8efa858/plugins/dev-kit/devkit/editguard.py#L103-L143"
+    }
+  ],
+  "progress": "",
+  "verify": "로컬 모델 Muse Glimmer 1.5(30B, Q4_K_XL)로 플러그인을 끈 상태와 버전별 결과를 비교했습니다. 에셋 5,916개 규모의 언리얼 5.8 C++ 프로젝트에서 구조 점검, 삭제 계획, 실제 정리, 세이브 손상 방어 구현을 매번 새 복사본으로 돌렸고, 프롬프트에는 에셋 경로나 도구 이름 같은 힌트를 넣지 않았습니다. 장비 한 대에서 버전마다 과제를 한 번씩 돌린 값입니다.\n\n| 버전 | 과제 4개 합계 | 끈 상태 대비 |\n|---|---|---|\n| 끈 상태 | 73.2분 | 기준 |\n| v0.4.2 | 87.1분 | +19.0% |\n| v0.4.3 | 59.1분 | -19.4% |\n| v0.4.4 | 50.3분 | -31.3% |\n| v0.4.5 | 50.0분 | -31.7% |\n\n- 실제 정리 과제는 플러그인을 껐을 때도 빌드와 에셋 104개 로드를 모두 통과해서, 이 과제에서 달라진 것은 정확도가 아니라 시간이었습니다.\n- 추적 파일 9,328개 규모의 Unity 6 프로젝트에서는 과제 3개의 합계가 끈 상태 54.7분, v0.5.1 28.8분이었는데, 그중 미사용 스크립트 정리는 오히려 9.6% 더 걸렸습니다.\n- 같은 Unity 프로젝트에서 세이브 보강 과제를 v0.5.2로 다시 돌린 결과는 EditMode 테스트 28개를 모두 통과했고, 끈 상태에서 나온 코드는 컴파일 오류 2건으로 실패했습니다. 조건마다 한 번씩만 비교한 결과입니다.\n- 파일 20개 안팎의 작은 C++ 프로젝트에서는 v0.4.2를 켰을 때 계획 수립이 평균 197.9초에서 360.4초로 느려졌습니다. v0.5.0에서 작은 저장소에는 안내를 줄인 뒤 15파일 저장소로 비교했을 때는 195.1초로, 끈 상태의 192.1초와 비슷했습니다.\n- 계산기 플러그인은 모델이 대부분 터미널의 Python을 직접 써서 효과를 확인하지 못했습니다.\n- 자동화 테스트 202개를 Windows와 Ubuntu CI에서 돌립니다.\n- 실제로 게임을 플레이하는 QA, 큰 Godot 프로젝트, 여러 번 반복한 통계 비교는 아직 하지 않았습니다.",
+  "aiSplit": {
+    "delegated": "",
+    "mine": "",
+    "checked": ""
+  },
+  "retro": "",
+  "draft": false
+}

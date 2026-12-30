@@ -82,6 +82,14 @@
 .np-agent .np-sum::before { content: ">"; position: absolute; left: 0; font-family: var(--mono); font-weight: 700; color: var(--ag-vi); }
 .np-agent .np-go { margin-left: 24px; }
 
+/* ── Hermes Game Dev-Kit: 설치 화면과 다섯 색 줄 ──── */
+.np-kit { background: #05070f; }
+.np-kit .np-art .shot > img { object-position: 100% 25%; }
+.np-kit .panel { background: linear-gradient(90deg, rgba(5, 7, 15, .82) 0%, rgba(5, 7, 15, .5) 40%, transparent 62%); }
+.np-kit .np-label { color: #8fb2ff; }
+.np-kit .display { font-size: clamp(34px, 4cqi, 66px); }
+.np-kit:hover .np-go, .np-kit:focus-visible .np-go { background: #2f6bff; color: #fff; }
+
 /* ── Ariadne: 동판화와 붉은 실 ────────────────────── */
 .np-ari { justify-content: flex-end; background: linear-gradient(125deg, #070707 0%, #0c0c0c 38%, #212121 100%); }
 .np-ari.baked .panel { display: none; }

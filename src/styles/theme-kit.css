@@ -1,0 +1,66 @@
+/* Hermes Game Dev-Kit 상세 페이지 전용. 이 플러그인의 설치 화면(검정 창, 파랑과 보라 바탕, 왼쪽 색 막대, 다섯 색 줄)을 따른다.
+   전부 .kit-hero 가 있는 페이지에서만 걸린다. */
+
+:root:has(.kit-hero) { --kt-bl: #2f6bff; --kt-la: #8fb2ff; --kt-box: #141416; --kt-line: rgba(143, 178, 255, .26); --kt-five: linear-gradient(90deg, #ff4b9e 0 20%, #f2661a 0 40%, #5fe3f0 0 60%, #8b5cff 0 80%, #e10124 0); }
+:root:has(.kit-hero) ::selection { background: #2f6bff; color: #fff; }
+
+/* ── 맨 위 화면 ───────────────────────────────────── */
+.hero.kit-hero {
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left;
+  min-height: clamp(600px, 50cqi, min(100svh, 940px)); padding: 120px var(--gutter) 72px; background: #05070f;
+}
+.kit-hero .bg .shot > img { object-position: 100% 0; } /* 설치 창이 위쪽 메뉴에 가리지 않게 위를 맞춘다 */
+.hero.kit-hero .bg::after { background: linear-gradient(90deg, rgba(5, 7, 15, .72) 0%, rgba(5, 7, 15, .42) 44%, transparent 62%); }
+.kit-hero .hbox { display: block; width: min(100%, 47cqi); }
+.kit-hero .eyebrow { color: var(--kt-la); font-weight: 700; opacity: 1; }
+.kit-hero .display { font-size: clamp(34px, 4.2cqi, 72px); }
+.kit-hero .lede { margin: 26px 0 0; font-size: clamp(16px, 1.35cqi, 19px); color: #fff; white-space: pre-line; }
+.kit-hero .fields { display: grid; justify-content: stretch; gap: 2px; margin: 34px 0 0; padding: 0; }
+.kit-hero .fields li { margin: 0; }
+.kit-hero .fields li { display: block; position: relative; padding: 11px 18px 11px 8.6em; border: 0; background: rgba(12, 13, 18, .88); line-height: 1.6; }
+.kit-hero .fields b { position: absolute; left: 18px; top: 11px; font-size: 14px; line-height: 1.75; color: var(--kt-la); }
+.kit-hero .fields .tags { margin-top: 0; }
+.kit-hero .btn { margin-top: 26px; }
+.kit-hero .btn:hover { background: var(--kt-bl); border-color: var(--kt-bl); color: #fff; }
+
+/* ── 작업 내역, 핵심 설계, 검증: 설치 화면의 목록 칸 ── */
+:root:has(.kit-hero) .film { background: #000; }
+:root:has(.kit-hero) :is(#work, #features, #verify) { --bg: #000; --fg: #fff; --sub: #b9c3da; --line: var(--kt-line); background: #000; }
+:root:has(.kit-hero) #work .fcard, :root:has(.kit-hero) .feat, :root:has(.kit-hero) #verify .prose {
+  background: linear-gradient(var(--c, #8b5cff), var(--c, #8b5cff)) 0 0 / 6px 100% no-repeat, var(--kt-box); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+}
+:root:has(.kit-hero) :is(.fcard, .feat):nth-child(5n + 2) { --c: #5fe3f0; }
+:root:has(.kit-hero) :is(.fcard, .feat):nth-child(5n + 3) { --c: #f2661a; }
+:root:has(.kit-hero) :is(.fcard, .feat):nth-child(5n + 4) { --c: #ff4b9e; }
+:root:has(.kit-hero) :is(.fcard, .feat):nth-child(5n + 5) { --c: #e10124; }
+:root:has(.kit-hero) #work .fcard .txt { max-width: none; }
+:root:has(.kit-hero) #work .fcard .txt p { max-width: 36rem; }
+:root:has(.kit-hero) .feats { gap: clamp(24px, 3vw, 44px); }
+:root:has(.kit-hero) .feat { padding: 34px 32px 32px 38px; border-top: 0; }
+:root:has(.kit-hero) .feat dt { color: var(--kt-la); }
+:root:has(.kit-hero) .feat .media { box-shadow: 0 0 0 1px var(--kt-line); }
+:root:has(.kit-hero) .code pre { background-color: #06070b !important; box-shadow: 0 0 0 1px var(--kt-line); }
+:root:has(.kit-hero) #verify .prose { --c: #2f6bff; padding: 34px 34px 32px 40px; }
+:root:has(.kit-hero) #verify td:first-child { white-space: nowrap; }
+:root:has(.kit-hero) #verify .prose li::marker { color: var(--kt-la); }
+
+/* ── 맺음, 떠 있는 메뉴 ───────────────────────────── */
+:root:has(.kit-hero) .closing { position: relative; background: radial-gradient(60cqi 50cqi at 0 0, rgba(27, 79, 214, .8), transparent), radial-gradient(60cqi 50cqi at 100% 100%, rgba(106, 27, 168, .8), transparent), #05070f; }
+:root:has(.kit-hero) .closing::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: var(--kt-five); }
+:root:has(.kit-hero) .pill.here::before { background: var(--kt-bl); }
+:root:has(.kit-hero) .pill.sub a[aria-current="true"] { color: #fff; background: var(--kt-bl); }
+
+@media (max-width: 900px) {
+  .hero.kit-hero { min-height: 0; padding: 156px var(--gutter) 44px; }
+  .kit-hero .hbox { width: 100%; }
+  /* 좁은 화면에서는 글자 뒤에 설치 창이 겹치지 않게 바탕색만 보이는 왼쪽을 쓴다 */
+  .kit-hero .bg .shot > img { object-position: 0 50%; }
+  .hero.kit-hero .bg::after { background: rgba(5, 7, 15, .34); }
+}
+@media (max-width: 600px) {
+  .kit-hero .display { font-size: min(8.6cqi, 44px); }
+  .kit-hero .fields li { padding: 34px 14px 10px; }
+  .kit-hero .fields b { left: 14px; top: 9px; }
+  :root:has(.kit-hero) .feat { padding: 24px 18px 20px 24px; }
+  :root:has(.kit-hero) #verify .prose { padding: 24px 18px 22px 24px; }
+}
