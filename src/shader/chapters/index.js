@@ -37,11 +37,12 @@ const PLAN = {
     ['공간', ['+localpos', 'space', 'normal', '+snow', '+fog', '+screentone']],
     ['빛', ['lambert', '+diffuse', 'specular', '+highlight', 'fresnel', '+rim', '+cel']],
     ['텍스처', ['uv', '+texture', 'worlduv', '+worldtile', 'mip', 'srgb', 'nmap', '+bump', 'deriv']],
+    ['반사와 결', ['+mirror', '+matcap', '+hair']],
     ['머티리얼', ['pbr', 'unreal', 'instance', 'tile']],
     ['그리는 순서', ['depth', '+outline', 'deferred', 'lights', 'blend', '+glass']],
     ['비용', ['gpu', 'memory', 'profile']],
     ['화면 효과', ['+screenfx', 'hdr', 'bloom']],
-    ['이펙트', ['+dissolve', 'vertex', '+wave', 'particle', 'luna']],
+    ['이펙트', ['+dissolve', '+shield', '+flame', 'vertex', '+wave', 'particle', 'luna']],
   ],
 };
 const LIST = Object.entries(PLAN).flatMap(([part, list]) => list.map(([name, ids]) => [name, ids, part]));

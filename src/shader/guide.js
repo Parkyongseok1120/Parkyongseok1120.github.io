@@ -293,6 +293,28 @@ export const GUIDE = {
     ['if (FlipGreen > 0.5) bump.y = -bump.y;', '세로 방향의 부호를 바꿉니다. 음수 표시 하나로 위아래가 뒤집힙니다.'],
     null,
   ],
+  // ---------- 반사와 결 ----------
+  mirror: [
+    ['float3 R = reflect(-V, N);', 'V는 카메라로 가는 방향이라서 부호를 바꿔야 들어오는 시선이 됩니다. 그 시선이 튕겨 나간 방향이 R입니다.'],
+    ['float fresnel = F0 + (1 - F0) * pow(1 - saturate(dot(N, V)), 5);', 'pow 안은 림 라이트와 같은 식입니다. 가운데는 F0, 가장자리는 1이 됩니다.'],
+    ['float3 color = lerp(BaseColor * (0.3 + 0.7 * light), reflection, amount);', 'amount가 0이면 물체의 색, 1이면 풍경의 색입니다.'],
+    ['float fresnel = F0 + (1 - F0) * pow(1 - saturate(dot(N, V)), 5);', 'F0에서 시작해 남은 만큼(1 − F0)만 더합니다. 그래서 F0을 올려도 1을 넘지 않습니다.'],
+    ['float3 V = normalize(CameraPos - i.posWS);', '물의 노멀은 어디서나 위쪽입니다. 카메라가 낮아지면 V가 눕고, N과 V의 dot이 작아집니다.'],
+  ],
+  matcap: [
+    ['float3 color = MatcapTex.Sample(LinearClamp, place).rgb;', '그림에서 place 자리의 색을 읽습니다. 빛을 구하는 줄이 하나도 없습니다.'],
+    ['float3 nVS = mul((float3x3)View, N);', '월드 기준의 노멀에 View를 곱합니다. x는 화면의 오른쪽, y는 화면의 위쪽입니다.'],
+    ['float2 place = float2(0.5 + lean.x * 0.5, 0.5 - lean.y * 0.5);', '−1을 넣으면 0, 0을 넣으면 0.5, 1을 넣으면 1이 됩니다. y는 그림이 아래로 갈수록 커져서 뺍니다.'],
+    ['Texture2D    MatcapTex   : register(t0);', '머티리얼에 연결한 그림입니다. 이 그림만 바꾸면 재질이 바뀝니다.'],
+    ['float3 nVS = mul((float3x3)View, N);', '물체를 돌리면 N이 바뀌고, 그림에서 읽는 자리도 따라 바뀝니다. 화면에서 왼쪽 위를 보는 면은 언제나 그림의 왼쪽 위를 읽습니다.'],
+  ],
+  hair: [
+    ['float3 H = normalize(LightDir + V);', '하이라이트 장과 같은 H입니다. 왼쪽 그림은 이 H를 노멀과 비교합니다.'],
+    ['float side = sqrt(saturate(1 - along * along));', 'along은 T와 H의 dot입니다. 직각이면 0이라서 side가 1이 되고, 나란하면 side가 0이 됩니다.'],
+    ['T = normalize(T + N * (n - 0.5) * Shift);', 'n은 결마다 다른 0~1 값입니다. 0.5를 빼서 어떤 결은 바깥으로, 어떤 결은 안쪽으로 기울입니다.'],
+    ['float shine = pow(side, Sharpness) * smoothstep(0, 0.3, light);', '뒤에 곱한 값은 빛을 등진 쪽에서 0이 되어 뒤통수의 띠를 지웁니다.'],
+    ['float3 T = normalize(lerp(i.tangentWS, cross(N, i.tangentWS), GrainTurn));', 'cross는 두 방향과 모두 직각인 방향을 구합니다. 표면을 따라 90° 돌린 결이 나옵니다.'],
+  ],
   // ---------- 그리는 순서 ----------
   outline: [
     ['posWS.xyz += N * grow;', '꼭짓점을 노멀 방향으로 grow만큼 밀어냅니다.'],
@@ -322,6 +344,21 @@ export const GUIDE = {
     ['float3 p = i.posOS * NoiseScale + 10;', '위치에 숫자를 곱합니다. 많이 곱할수록 무늬가 잘아집니다.'],
     ['float3 p = i.posOS * NoiseScale + 10;', '로컬 위치를 넣어서 물체를 돌려도 같은 자리에 같은 무늬가 나옵니다.'],
   ],
+  shield: [
+    ['float rim = pow(saturate(1 - abs(dot(N, V))), RimPower);', '카메라를 똑바로 보면 0, 옆으로 누우면 1입니다. 이 값이 불투명도가 됩니다.'],
+    ['float vein = pow(1 - abs(Noise(p) * 2 - 1), 8) * PatternStrength;', '노이즈가 0.5이면 abs 안이 0이 되어 1이 나옵니다. 여덟 번 곱해서 그 근처만 남깁니다.'],
+    ['p.z -= Time * Speed;', '높이에서 시간을 뺍니다. 조금 전에 아래에 있던 무늬를 지금 위에서 읽게 됩니다.'],
+    ['float away = abs(length(i.posOS - HitPos) - HitSpread * 2);', '맞은 자리까지의 거리에서 고리의 반지름을 뺍니다. 0에 가까운 곳이 고리 위입니다.'],
+    ['float rim = pow(saturate(1 - abs(dot(N, V))), RimPower);', 'abs를 빼면 안쪽 면은 1에서 음수를 빼게 되어 모두 1로 칠해집니다.'],
+  ],
+  flame: [
+    ['return saturate(1 - abs(place.x - 0.5) / max(width, 0.001)) * (1 - height * height);', '가운데(0.5)에서 떨어진 거리를 폭으로 나눕니다. 가운데는 1, 폭의 끝에서는 0입니다. 뒤의 식은 위로 갈수록 식게 합니다.'],
+    ['float2 bend = float2(Noise(p), Noise(p + 7)) - 0.5;', '가로로 옮길 양과 세로로 옮길 양입니다. 0.5를 빼서 양쪽으로 고르게 나눕니다.'],
+    ['p.y += Time * Speed;', 'uv의 y는 아래로 갈수록 큽니다. 시간을 더하면 아래에 있던 노이즈를 읽게 되어 위로 올라오는 것처럼 보입니다.'],
+    ['float2 place = i.uv + bend * Warp * lerp(1, 1 - i.uv.y, KeepRoot);', 'KeepRoot가 1이면 높이(1 − uv.y)를 곱합니다. 맨 아래는 0이라서 움직이지 않습니다.'],
+    ['float3 color = lerp(DarkColor, HotColor, smoothstep(0, 0.5, heat));', 'heat가 0에서 0.5로 갈 때 빨강에서 주황으로 바뀝니다. 다음 줄은 0.5부터 1까지 노랑을 섞습니다.'],
+    ['float heat = UseLava > 0.5 ? Lava(place) : Flame(place);', '물음표 앞이 맞으면 Lava, 아니면 Flame의 결과를 씁니다. 자리를 구하는 앞의 코드는 똑같습니다.'],
+  ],
   wave: [
     ['p.z += Amplitude * sin(phase);', '꼭짓점의 높이에 물결의 높이를 더합니다.'],
     ['float phase = p.x * Frequency - Time * Speed;', '자리에서 시간을 뺍니다. 줄무늬를 흐르게 한 방법과 같습니다.'],
@@ -339,6 +376,7 @@ export const ABOUT = {
   '꼭짓점에서 픽셀로': '꼭짓점에 어떤 값이 들어 있고, 그 값이 픽셀까지 어떻게 가는지 봅니다.',
   '꼭짓점 움직이기': '꼭짓점을 옮기고, 돌리고, 흔들어서 물체의 모양을 바꿉니다.',
   '물체 하나를 그리는 순서': '드로우콜 한 번이 화면에 나올 때까지 GPU가 하는 일을 차례로 봅니다.',
+  '반사와 결': '주변 풍경을 비추고, 그림 한 장으로 재질을 만들고, 결을 따라 빛나게 합니다.',
   '한 프레임을 만드는 순서': '그림자, 표면, 빛, 후처리처럼 여러 번 나누어 그려서 화면 한 장을 완성합니다.',
   '문법 읽기': '파일이 어떤 묶음으로 되어 있는지, 기호와 형식, 함수를 어떻게 읽는지 봅니다.',
   '흐름 읽기': '값이 온 곳을 찾고, 긴 식을 나누고, 결과에서 거꾸로 올라가면서 읽습니다.',
