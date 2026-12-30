@@ -1,6 +1,15 @@
 // 서술식 문제. 장마다 두 개씩 있고 시험과 장 문제에서 함께 쓴다.
-//   q 문제, a 모범 답안, k 채점 기준, code 모범 답안에 붙이는 C++ (없어도 됨)
+//   q 문제, a 모범 답안, k 채점 기준, code 모범 답안에 붙이는 C++ (없어도 됨), pic 모범 답안에 붙이는 그림 (없어도 됨)
 // 자동으로 채점하지 않는다. 답을 쓴 사람이 모범 답안과 비교해 채점 기준에 직접 표시한다.
+/** 집, 학교, 편의점의 자리. 원점을 o 만큼 옮겨서 잰 좌표를 적는다 */
+const place = (o, name, top) => {
+  const X = x => 122 + x * 42, Y = y => top + 118 - y * 38, dot = (x, y, t, col, dy) => `<circle cx="${X(x)}" cy="${Y(y)}" r="5" style="fill:${col}"/><text x="${X(x)}" y="${Y(y) + dy}" text-anchor="middle" style="fill:${col}">${t} (${String(x - o).replace('-', '−')}, ${y})</text>`;
+  return `<text x="0" y="${top + 14}" style="fill:var(--r)">원점이 ${name}일 때</text><path d="M0 ${Y(0)}H320M${X(o)} ${top + 24}V${top + 148}" style="stroke:var(--r);opacity:.6"/><circle cx="${X(o)}" cy="${Y(0)}" r="9" style="fill:none;stroke:var(--r);stroke-width:2"/>
+    <path d="M${X(0)} ${Y(0)}L${X(3) - 9} ${Y(2) + 6}" style="stroke:var(--a);stroke-width:4"/><path d="M${X(3) - 3} ${Y(2) + 2}l-15 3l7 11z" style="fill:var(--a)"/><text x="${X(1.5) + 14}" y="${Y(1) + 18}" style="fill:var(--a)">벡터 (3, 2)</text>
+    ${dot(-2, 0, '학교', 'var(--ink)', 24)}${dot(0, 0, '집', 'var(--ink)', 24)}${dot(3, 2, '편의점', 'var(--b)', -12)}`;
+};
+const PLACES = `<svg class="epic" viewBox="0 0 320 320" role="img" aria-label="원점이 집일 때 편의점은 (3, 2), 원점이 학교일 때 편의점은 (5, 2)이고 벡터는 둘 다 (3, 2)">${place(0, '집', 0)}${place(-2, '학교', 164)}</svg>`;
+
 export const ESSAY = {
   func: [
     { q: 'y = (x − h)²에서 h를 늘리면 그래프가 오른쪽으로 가는 이유를 설명하세요.', a: '제곱은 0보다 작아지지 않으므로 괄호 안이 0이 되는 곳에 꼭짓점이 생깁니다. x − h가 0이 되려면 x가 h여야 하므로, h를 3으로 늘리면 꼭짓점도 x = 3인 자리로 옮겨 갑니다.', k: ['괄호 안이 0이 되는 곳에 꼭짓점이 생긴다', '그때의 x가 h와 같다'] },
@@ -20,7 +29,7 @@ export const ESSAY = {
   ],
   vbasic: [
     { q: '캐릭터가 목표를 향해 초속 300cm로 움직일 때, 이번 프레임에 움직일 벡터를 구하는 순서를 적으세요.', a: '목표 위치에서 현재 위치를 빼서 목표로 가는 벡터를 구하고, 이 벡터를 자기 크기로 나눠 길이가 1인 방향으로 만든 다음 300과 DeltaTime을 곱합니다. 두 위치가 같으면 크기가 0이라 나눌 수 없으므로 정규화하기 전에 검사합니다.', code: 'const FVector To = Target - Location;\nconst FVector Dir = To.GetSafeNormal();\nconst FVector Step = Dir * 300.f * DeltaTime;', k: ['도착점에서 출발점을 뺐다', '정규화한 다음 속력과 DeltaTime을 곱했다', '크기가 0인 경우를 검사했다'] },
-    { q: '점 (3, 2)와 벡터 (3, 2)는 숫자가 같은데 무엇이 다른지, 원점을 옮기는 경우를 들어 설명하세요.', a: '점은 위치이고 벡터는 이동량입니다. 좌표계의 원점을 옮기면 점의 좌표는 새 원점에서 다시 재야 하므로 바뀌지만, 벡터는 방향과 크기만 나타내므로 성분이 그대로입니다.', k: ['점은 위치, 벡터는 이동량이다', '원점을 옮기면 점의 좌표만 바뀐다'] },
+    { q: '점 (3, 2)와 벡터 (3, 2)는 숫자가 같은데 무엇이 다른지, 원점을 옮기는 경우를 들어 설명하세요.', a: '점은 어디에 있는지를 나타내고, 벡터는 얼마나 움직이는지를 나타냅니다. 집을 원점으로 잡으면 편의점의 위치는 (3, 2)이고, 집에서 편의점까지 걸어간 양도 (3, 2)입니다. 원점을 집에서 왼쪽으로 2만큼 떨어진 학교로 옮기면 편의점은 (5, 2), 집은 (2, 0)이 됩니다. 걸어간 양은 (5 − 2, 2 − 0) = (3, 2)로 그대로입니다.', pic: PLACES, k: ['점은 위치, 벡터는 이동량이다', '원점을 옮기면 점의 좌표가 바뀐다', '원점을 옮겨도 벡터의 성분은 그대로다'] },
   ],
   vops: [
     { q: '적이 시야각 90° 안에 있는지 내적으로 판정하는 방법과, 부등호가 ≥인 이유를 설명하세요.', a: '캐릭터가 보는 방향과 적이 있는 방향을 각각 정규화해 내적하면 두 방향이 이루는 각의 cos이 나옵니다. 이 값이 cos 45° 이상이면 시야 안입니다. 각도가 작을수록 cos이 커지기 때문에 각도가 45° 이하라는 조건이 cos에서는 크거나 같다로 바뀝니다.', code: 'const FVector To = (Enemy - Eye).GetSafeNormal();\nconst double CosHalf = FMath::Cos(FMath::DegreesToRadians(45.0));\nconst bool bVisible = FVector::DotProduct(Forward, To) >= CosHalf;', k: ['두 벡터를 정규화하고 내적했다', '시야각의 절반인 45°의 cos과 비교했다', '각도가 작을수록 cos이 커진다'] },

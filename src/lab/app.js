@@ -6,6 +6,7 @@ import { highlight } from './highlight.js';
 import { THEMES } from './themes.js';
 import { player } from './player.js';
 import { names } from './names.js';
+import { works } from './work.js';
 
 /**
  * name    페이지 이름. 창 제목에 쓴다
@@ -25,6 +26,7 @@ import { names } from './names.js';
  * guide   { 장: [[코드 한 줄, 읽는 법] 이나 null] } 단계 설명 아래에 보여 주고, 코드 탭에서 그 줄을 표시한다
  * intro   { lead, how, about: { 묶음: 설명 } } 시작 화면(#start). 있으면 장 번호를 쓰지 않는다. 목록은 큰 제목(GROUPS 의 셋째 칸)과 접는 묶음으로 나누고, 통과한 장 대신 끝까지 본 것을 센다
  * 번호가 없는 장(예제)은 n 을 0 으로, 목록에 쓸 말을 no 에 적는다. 진도에는 세지 않는다. quiz 가 없으면 문제 탭이 나오지 않는다
+ * 장에 work 칸이 있으면 계산 과정 아래에 한 줄씩 푸는 풀이가 나온다. 형식은 work.js 에 있다
  * 장에 predict 칸이 있으면 첫 단계 앞에서 먼저 예측하게 한다. { q, o, a, why, to }
  */
 export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY = {}, titles = {}, code = [], total = CH.length, terms = {}, words = {}, own = {}, guide = {}, intro = null, math = {}, resume = false }) {
@@ -41,6 +43,8 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
   const plain = s => String(s).replace(/<[^>]+>/g, '');
   /** 이름 풀이. "지금 값"은 장의 now(이름), "그림에서 보기"는 장의 look(이름) 이 맡는다. */
   const nm = names({ dict: { ...terms, ...words }, own: n => own[cur?.id]?.[n], now: n => cur?.now?.(n), look: n => cur?.look?.(n), can: () => !!cur?.look });
+
+  const wk = works({ store, ref });
 
   /** 단계 설명에서 용어를 찾아 누를 수 있게 한다. 긴 용어부터 찾고, 같은 장의 앞 단계에 나온 용어는 다시 표시하지 않는다. */
   const WORD = Object.keys(words).length ? new RegExp(`\\{\\{[^{}]+\\}\\}|<[^>]+>|${Object.keys(words).sort((a, b) => b.length - a.length).join('|')}`, 'g') : null;
@@ -165,7 +169,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     mark('ch', id); $('#pick').innerHTML = `${num(ch) && `<em>${num(ch)}</em> `}${ch.short}`;
     $('#ttl').innerHTML = `<em>${intro ? groupOf(ch)[0] : ch.n ? num(ch) : '예제'}</em>${rt(ch.title)}`;
     $('#ops').innerHTML = ch.bar; $('#cvs').innerHTML = ch.viz;
-    panel({ say: '', ctl: ((a, b) => intro ? `<p class="lead">${ref(ch.lead)}</p>${b}${a}` : a + b)(`<section><h3>${ch.calcName ?? '계산 과정'}</h3><div class="calc" id="calc"></div></section>`, `<section><h3>값 조절</h3>${ch.controls}</section><section><h3>직접 해 보기 <span id="mc"></span></h3><ul class="mis" id="mis"></ul></section>`), code: code.some(c => c.file?.(id)) ? '' : null, more: moreHTML(ch), quiz: ch.quiz ? '' : null });
+    panel({ say: '', ctl: ((a, b) => intro ? `<p class="lead">${ref(ch.lead)}</p>${b}${a}` : a + b)(`<section><h3>${ch.calcName ?? '계산 과정'}</h3><div class="calc" id="calc"></div></section>${wk.html(ch)}`, `<section id="ctls"><h3>값 조절</h3>${ch.controls}</section><section><h3>직접 해 보기 <span id="mc"></span></h3><ul class="mis" id="mis"></ul></section>`), code: code.some(c => c.file?.(id)) ? '' : null, more: moreHTML(ch), quiz: ch.quiz ? '' : null });
     const src = playSrc(ch);
     ch.up = () => {
       if (cur !== ch) return;
@@ -175,9 +179,10 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
       }
       player.show(!!ch.play(ch.S));
       ch.ui.forEach(f => f());
-      $('#calc').innerHTML = ref(ch.calc());
+      wk.ready(); const calc = ref(ch.calc()); $('#ctls').inert = wk.busy;
+      $('#calc').innerHTML = wk.busy ? '<p class="note">직접 푸는 동안에는 계산 결과를 가리고 값 조절을 잠가 둡니다.</p>' : calc;
       ch.render ? ch.render() : ch.cv.render();
-      nm.refresh();
+      nm.refresh(); wk.sync();
       const p = P(id); let hit = false;
       ch.missions.forEach((m, i) => { if (writing && !m.play) return; const on = !!m.c(ch.S); if (on && (touched || writing) && !ch.was?.[i] && !p.m.includes(i)) { p.m.push(i); hit = true; } (ch.was ??= [])[i] = on; });
       if (hit) save();
@@ -188,7 +193,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     const first = !ch.S0; ch.S0 ??= structuredClone(ch.S);
     ch.run = () => { player.stop(); ch.up(); player.start(); };
     ch.hand = () => { stopTween(); clearTimeout(timer); storyEnd = 0; touched = true; player.hold(); }; // 그림을 눌러 값을 바꿀 때 장이 부른다
-    cur = ch; ch.init(ch); player.load(src);
+    cur = ch; ch.init(ch); wk.mount(ch); player.load(src);
     ch.ask = !!ch.predict && !ch.step && P(id).pre === undefined;
     if (ch.ask || ch.step) home(ch); else if (first) { applySt(ch, ch.story[0].to); if (!ch.quiz) applySt(ch, ch.story[0].then); } // 예제는 움직임이 끝난 뒤의 그림부터 보여 준다
     if (ch.quiz) quiz($('#p-quiz'), {
@@ -236,7 +241,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     const ch = cur; if (!ch) return;
     if (i >= ch.story.length) { if (ch.quiz) setTab('quiz'); else go(after(ch).id); return; }
     if (ch.ask === true) { P(ch.id).pre = -1; save(); } // 건너뛴 예측은 다시 묻지 않는다
-    ch.step = clamp(i, 0, ch.story.length - 1); ch.ask = false; say(); if (mob()) setTab('say');
+    wk.stop(); ch.step = clamp(i, 0, ch.story.length - 1); ch.ask = false; say(); if (mob()) setTab('say');
     if (resume) store.set('step', { ...store.get('step', {}), [ch.id]: ch.step });
     player.stop(); stopTween(); clearTimeout(timer); touched = false; storyEnd = performance.now() + (ch.story[ch.step].then ? 800 + (ch.story[ch.step].ms ?? 1600) : 500);
     const s = ch.story[ch.step], a = settle(ch, ch.step);
@@ -364,7 +369,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     const compare = wrote => {
       const q = qs[i], t = el.querySelector('textarea'); mine[i] = t.value.trim(); res[i] = 0; t.readOnly = true; el.querySelector('.ess .btns').remove(); redots();
       const w = el.querySelector('.why');
-      w.innerHTML = `${q.a ? `<h3>모범 답안</h3><p>${ref(q.a)}</p>${codeBox(q.code)}` : ''}${wrote || !q.a ? `<h3>채점 기준</h3><p class="none">내 답에 들어 있는 항목에 표시하면 그만큼 점수가 됩니다.</p><div class="crit">${q.k.map(x => `<label class="check"><input type="checkbox"><span>${ref(x)}</span></label>`).join('')}</div>` : ''}`;
+      w.innerHTML = `${q.a ? `<h3>모범 답안</h3><p>${ref(q.a)}</p>${q.pic ?? ''}${codeBox(q.code)}` : ''}${wrote || !q.a ? `<h3>채점 기준</h3><p class="none">내 답에 들어 있는 항목에 표시하면 그만큼 점수가 됩니다.</p><div class="crit">${q.k.map(x => `<label class="check"><input type="checkbox"><span>${ref(x)}</span></label>`).join('')}</div>` : ''}`;
       const box = [...w.querySelectorAll('.crit input')];
       box.forEach(b => b.addEventListener('change', () => { res[i] = box.filter(x => x.checked).length / box.length; redots(); }));
       next(); w.scrollIntoView({ block: 'nearest' });
@@ -535,7 +540,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     if (!e.target.closest('#cvs')) player.hold();
   };
   ['pointerdown', 'keydown', 'input'].forEach(t => document.addEventListener(t, touch, true));
-  $('#home')?.addEventListener('click', () => { if (!cur) return; player.stop(); stopTween(); clearTimeout(timer); storyEnd = 0; touched = false; home(cur); cur.home?.(); cur.up(); });
+  $('#home')?.addEventListener('click', () => { if (!cur) return; player.stop(); stopTween(); clearTimeout(timer); storyEnd = 0; touched = false; wk.stop(); home(cur); cur.home?.(); cur.up(); });
   if (!store.ok) $('#nosave')?.removeAttribute('hidden');
   $('#nosave button')?.addEventListener('click', () => { $('#nosave').hidden = true; });
   addEventListener('hashchange', route);
