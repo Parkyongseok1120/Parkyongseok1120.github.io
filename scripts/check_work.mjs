@@ -27,7 +27,7 @@ function check(name, w, v) {
     const no = `${i + 1}번 줄`;
     if (!s.say || !s.f || !s.put || typeof s.n !== 'number') return say(`${no}에 빠진 칸이 있음`);
     if (!isFinite(s.n)) return say(`${no}의 결과가 숫자가 아님`);
-    try { const r = calc(s.put, L, i); if (!(Math.abs(r - s.n) <= 1e-9 * Math.max(1, Math.abs(s.n)))) say(`${no}의 식을 계산하면 ${r}, 적은 값은 ${s.n}`); } catch (e) { say(`${no} ${e.message}`); }
+    try { const c = calc(s.put, L, i), r = s.cut === undefined ? c : Math.trunc(c); if (!(Math.abs(r - s.n) <= 1e-9 * Math.max(1, Math.abs(s.n)))) say(`${no}의 식을 계산하면 ${r}, 적은 값은 ${s.n}`); } catch (e) { say(`${no} ${e.message}`); }
     if (!judge(s, s.n).ok) say(`${no}의 정답이 틀린 것으로 나옴`);
     if (!judge(s, +n4(s.n).replace('−', '-')).ok) say(`${no}에 보이는 값 ${n4(s.n)}을 넣으면 틀린 것으로 나옴`);
     for (const [x, msg] of s.trap ?? []) { traps++; if (!isFinite(x)) continue; const r = judge(s, x); if (r.ok) silent++; else if (!r.msg) say(`${no}의 실수 ${x}에 설명이 나오지 않음`); if (!msg) say(`${no}의 실수에 글이 없음`); }
@@ -65,6 +65,40 @@ for (const f of readdirSync(new URL('works/', sh))) {
     }
   }
 }
+// 알고리즘의 장면에 붙은 계산. 장 파일이 Vite 의 기능을 쓰므로 Vite 로 읽는다. 장면마다 마지막 줄의 값이 알고리즘이 구한 값, 화면에 나오는 값과 같아야 한다
+const { createServer } = await import('vite');
+const vite = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname.replace(/^\/(?=[A-Z]:)/i, ''), logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+const load = async id => (await vite.ssrLoadModule(`/src/algo/chapters/${id}.js`)).default; let scenes = 0;
+/** 장의 값 D 로 끝까지 돌려서 계산이 있는 장면을 모두 본다. shown 은 그 장면에 나오는 값 */
+function run(ch, D, shown) {
+  const w = ch.work[0];
+  ch.trace(D).forEach((f, k) => f.work?.forEach((x, _i) => {
+    const v = { ...D, k, _i }, a = shown(f, x); scenes++; check(`${ch.id}/${f.at}`, w, v);
+    if (a !== x.to) bad.add(`${ch.id}/${f.at}: 계산한 값 ${x.to}, 장면의 값 ${a} ${JSON.stringify(v)}`);
+    if (!w.ask(v) || !w.given(v).length || w.given(v).some(g => g[1] === undefined)) bad.add(`${ch.id}/${f.at}: 질문이나 주어진 값이 없음`);
+  }));
+}
+/** 새 문제를 내고 끝까지 이어서 풀어 본다. 문제는 계산이 있는 장면을 순서대로 하나씩 지나야 한다 */
+function solve(ch, S) {
+  const w = ch.work[0]; let v = w.gen(S), n = 0; const want = ch.trace(v).filter(f => f.work?.length).length;
+  while (v) { w.put(S, v); if (S.k !== v.k - 1) bad.add(`${ch.id}: 문제의 앞 장면이 아님`); w.fin(S); if (S.k !== v.k) bad.add(`${ch.id}: 맞힌 뒤에 장면이 넘어가지 않음`); n++; v = w.next(S); }
+  if (n !== want) bad.add(`${ch.id}: 계산이 있는 장면 ${want}개 가운데 ${n}개만 문제로 나옴`);
+}
+const B = await load('bsearch'), A = await load('astar');
+for (let n = 1; n <= 16; n++) for (let exp = 0; exp <= 3000; exp += 10) run(B, { exp, n }, f => f.at === 'mid' ? f.mid : f.high - f.low);
+for (let i = 0; i < 200; i++) solve(B, structuredClone(B.state));
+const maps = [...new Set([...A.story.map(s => s.to.map), A.predict.to.map])], W = 12, far = (a, b) => Math.abs(a % W - b % W) + Math.abs(Math.floor(a / W) - Math.floor(b / W));
+for (const map of maps) for (const mode of ['bfs', 'dijk', 'astar']) {
+  const S = { ...structuredClone(A.state), map, mode };
+  for (let i = 0; i < 14; i++) { const { k, _i, ...D } = i ? A.work[0].gen(S) : S; run(A, D, (f, x) => f.at === 'done' ? f.sum : f.cost[x.cell] + (mode === 'astar' ? far(x.cell, D.goal) : 0)); }
+  for (let i = 0; i < 4; i++) solve(A, { ...S });
+}
+{ // 명세에 적은 값
+  const last = (ch, D, hit) => { const v = ch.trace(D).flatMap((f, k) => f.work?.map((x, _i) => ({ f, x, v: { ...D, k, _i } })) ?? []).find(hit); return v && ch.work[0].steps(v.v).map(s => s.n).join(); };
+  const mid = last(B, { exp: 700, n: 16 }, ({ f }) => f.at === 'mid' && f.low === 9 && f.high === 16), nb = last(A, A.state, ({ f, x }) => f.at === 'visit' && x.name === '(3, 4)');
+  if (mid !== '7,3,12') bad.add(`명세의 7, 3, 12 대신 ${mid}`); if (nb !== '1,6,0,6,7') bad.add(`명세의 1, 6, 0, 6, 7 대신 ${nb}`);
+}
+await vite.close();
 // 다른 풀이의 제곱근 줄에서 펴지는 과정. 아주 작은 수와 큰 수도 넣는다
 for (let i = 0; i < 3000; i++) { const n = 10 ** (-3 + 6 * i / 3000), L = rootSteps(n), r = L.at(-1).n; if (L.some(s => !isFinite(s.n)) || Math.abs(r - Math.sqrt(n)) > 1e-4) bad.add(`√${n}을 구하면 ${r}`); }
 // 명세에 적은 값
@@ -73,5 +107,5 @@ for (const [a, b] of [[end(P, 'height', { l: 3, r: 4, w: 6.38 }), '1.4223'], [en
 const two = judge(P.work[0].steps({ l: 3, r: 4, w: 6.38 })[0], 12.76); if (two.ok || !two.msg.includes('2배')) bad.add('6.38²에 12.76을 넣었을 때 2배라고 알려 주지 않음');
 
 for (const m of [...bad].slice(0, 40)) console.log('[work]', m);
-console.log(bad.size ? `[work] 문제 ${bad.size}개` : `[work] 모두 통과. 풀이 ${total}번, 실수 ${traps}개를 확인함 (정답과 같아서 정답으로 처리한 실수 ${silent}개)`);
+console.log(bad.size ? `[work] 문제 ${bad.size}개` : `[work] 모두 통과. 풀이 ${total}번(알고리즘의 장면 ${scenes}개), 실수 ${traps}개를 확인함 (정답과 같아서 정답으로 처리한 실수 ${silent}개)`);
 process.exit(bad.size ? 1 : 0);

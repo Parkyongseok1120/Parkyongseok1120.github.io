@@ -1,11 +1,35 @@
 // 이분 탐색. 경험치 표에서 레벨을 찾는다.
-import { algo, row } from '../algo.js';
+import { algo, josa, row } from '../algo.js';
 import { rnd } from '../../lab/engine.js';
 
 const NEED = [0, 20, 50, 90, 150, 230, 330, 450, 600, 780, 1000, 1260, 1560, 1900, 2300, 2800];
 const table = S => NEED.slice(0, S.n);
 /** 앞에서부터 하나씩 볼 때의 비교 횟수 */
 const linear = (A, x) => { const i = A.findIndex(v => v > x); return i < 0 ? A.length : i + 1; };
+/** Mid 를 구하는 계산. to 는 알고리즘이 구한 값 */
+const midWork = (l, h, to) => [{
+  given: [['Low', l], ['High', h]], ask: 'Mid는 몇 번 칸일까요?', to,
+  steps() {
+    const d = h - l, half = Math.floor(d / 2), n = l + half, odd = d % 2;
+    return [
+      { say: '남은 후보를 센다', f: 'High − Low', put: `${h} − ${l}`, n: d, why: 'High가 가리키는 칸은 후보에 들어가지 않습니다. 그래서 빼기만 해도 칸의 수가 나옵니다.', trap: [[d + 1, 'High가 가리키는 칸까지 셌습니다. 그 칸은 후보가 아닙니다.']] },
+      { say: '절반을 구한다', f: '1번 ÷ 2', put: '{1} ÷ 2', n: half, cut: odd, why: 'C++에서 정수끼리 나누면 나머지는 없어집니다.', trap: [[d / 2, '나머지를 버리지 않았습니다. 정수끼리 나누면 소수 부분이 없어집니다.'], [half + 1, '올림을 했습니다. 정수 나눗셈은 나머지를 버립니다.']] },
+      { say: 'Low에서 절반만큼 뒤로 간다', f: 'Mid = Low + 2번', put: `${l} + {2}`, n, why: '후보는 0번이 아니라 Low번 칸에서 시작합니다.', trap: [
+        [l + d / 2, '나머지를 버리지 않았습니다. 정수끼리 나누면 소수 부분이 없어집니다.'], ...odd ? [[n + 1, '올림을 했습니다. 정수 나눗셈은 나머지를 버립니다.']] : [],
+        [half, '절반까지만 구했습니다. Low를 더해야 칸의 번호가 됩니다.'], [d, 'High에서 Low를 빼기만 했습니다. 2로 나누고 Low를 더합니다.'], [Math.floor(h / 2), 'High만 반으로 나눴습니다. High에서 Low를 뺀 다음 나눕니다.'], [l + d, '2로 나누지 않았습니다.'] ] },
+    ];
+  },
+}];
+/** 절반을 버리고 남은 칸을 세는 계산. v 는 Mid 칸의 값 */
+const cutWork = (l, h, m, v, exp, to) => [{
+  given: [['Low', l], ['High', h], ['Mid', m], ['Mid 칸의 값', v], ['경험치', exp]], ask: '값을 비교해 한쪽을 버리면 후보는 몇 칸 남을까요?', to,
+  steps: () => v <= exp ? [
+    { say: 'Mid 다음 칸을 새 Low로 잡는다', f: 'Low = Mid + 1', put: `${m} + 1`, n: m + 1, why: josa(`${v}은 ${exp}보다 크지 않습니다. Mid 칸도 이미 봤으므로 함께 버립니다.`), trap: [[m, 'Mid 칸을 버리지 않았습니다. 이미 본 칸이라서 그다음 칸부터 남깁니다.']] },
+    { say: '남은 후보를 센다', f: 'High − 새 Low', put: `${h} − {1}`, n: h - m - 1, why: 'High는 그대로이고 Low만 바뀌었습니다.', trap: [[h - m, 'Mid 칸을 버리지 않았습니다. 이미 본 칸이라서 새 Low는 Mid + 1입니다.'], [m - l, josa(`반대쪽을 버렸습니다. ${v}은 ${exp}보다 크지 않으므로 앞쪽을 버립니다.`)], [h - l, '아직 버리지 않은 칸의 수입니다.'], [m + 1, '새 Low까지만 구했습니다. High에서 빼야 칸의 수가 됩니다.']] },
+  ] : [
+    { say: 'Mid를 새 High로 잡고 남은 후보를 센다', f: 'Mid − Low', put: `${m} − ${l}`, n: m - l, why: josa(`${v}은 ${exp}보다 큽니다. High가 가리키는 칸은 후보가 아니므로 Mid를 그대로 High로 씁니다.`), trap: [[m - l + 1, 'Mid 칸도 셌습니다. 새 High가 가리키는 칸은 후보에 들어가지 않습니다.'], [h - m - 1, josa(`반대쪽을 버렸습니다. ${v}은 ${exp}보다 크므로 뒤쪽을 버립니다.`)], [h - m, josa(`반대쪽을 버렸습니다. ${v}은 ${exp}보다 크므로 뒤쪽을 버립니다.`)], [h - l, '아직 버리지 않은 칸의 수입니다.']] },
+  ],
+}];
 
 export default algo({
   id: 'bsearch',
@@ -14,15 +38,16 @@ export default algo({
   lead: '작은 값부터 놓인 표에서 가운데를 보고, 답이 없는 절반을 버립니다. 표가 두 배로 길어져도 비교는 한 번만 늘어납니다.',
   params: [['exp', '경험치', 0, 3000, 10], ['n', '최고 레벨', 1, 16, 1]],
   state: { exp: 700, n: 16 },
+  gen: () => ({ exp: rnd(0, 300) * 10, n: rnd(8, 16) }),
   size: [8.4, 6.4],
   run(S, at) {
     const A = table(S); let low = 0, high = A.length, c = 0; const log = [];
     at('init', `0번 칸부터 ${high}번 칸 앞까지 모두 후보입니다.`, { low, high, c, log: [] });
     while (low < high) {
-      const mid = low + Math.floor((high - low) / 2); c++; log.push(mid);
-      at('mid', `후보의 가운데는 ${mid}번 칸이고 값은 ${A[mid]}입니다.`, { low, high, mid, c, log: [...log] });
-      if (A[mid] <= S.exp) { low = mid + 1; at('right', `${A[mid]}은 ${S.exp}보다 크지 않습니다. ${mid}번 칸까지 버립니다.`, { low, high, mid, c, log: [...log] }); }
-      else { high = mid; at('left', `${A[mid]}은 ${S.exp}보다 큽니다. ${mid}번 칸부터 뒤를 버립니다.`, { low, high, mid, c, log: [...log] }); }
+      const mid = low + Math.floor((high - low) / 2), l = low, h = high, cut = () => cutWork(l, h, mid, A[mid], S.exp, high - low); c++; log.push(mid);
+      at('mid', `후보의 가운데는 ${mid}번 칸이고 값은 ${A[mid]}입니다.`, { low, high, mid, c, log: [...log], work: midWork(low, high, mid) });
+      if (A[mid] <= S.exp) { low = mid + 1; at('right', `${A[mid]}은 ${S.exp}보다 크지 않습니다. ${mid}번 칸까지 버립니다.`, { low, high, mid, c, log: [...log], work: cut() }); }
+      else { high = mid; at('left', `${A[mid]}은 ${S.exp}보다 큽니다. ${mid}번 칸부터 뒤를 버립니다.`, { low, high, mid, c, log: [...log], work: cut() }); }
     }
     at('done', `레벨은 ${low}입니다. ${c}번 비교했습니다.`, { low, high, c, log: [...log], end: true });
   },

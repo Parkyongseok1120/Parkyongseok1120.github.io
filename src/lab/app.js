@@ -185,7 +185,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
       ch.render ? ch.render() : ch.cv.render();
       nm.refresh(); wk.sync();
       const p = P(id); let hit = false;
-      ch.missions.forEach((m, i) => { if (writing && !m.play) return; const on = !!m.c(ch.S); if (on && (touched || writing) && !ch.was?.[i] && !p.m.includes(i)) { p.m.push(i); hit = true; } (ch.was ??= [])[i] = on; });
+      ch.missions.forEach((m, i) => { if (writing && !m.play) return; const on = !!m.c(ch.S); if (on && (touched || writing) && !wk.on && !ch.was?.[i] && !p.m.includes(i)) { p.m.push(i); hit = true; } (ch.was ??= [])[i] = on; });
       if (hit) save();
       $('#mis').innerHTML = ch.missions.map((m, i) => `<li${p.m.includes(i) ? ' class="done"' : ''}>${ref(m.t)}${p.m.includes(i) ? '<span class="sr">, 완료</span>' : ''}</li>`).join('');
       $('#mc').textContent = `${p.m.length} / ${ch.missions.length}`;
@@ -194,6 +194,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     const first = !ch.S0; ch.S0 ??= structuredClone(ch.S);
     ch.run = () => { player.stop(); ch.up(); player.start(); };
     ch.hand = () => { stopTween(); clearTimeout(timer); storyEnd = 0; touched = true; player.hold(); }; // 그림을 눌러 값을 바꿀 때 장이 부른다
+    ch.halt = () => { stopTween(); clearTimeout(timer); storyEnd = 0; player.stop(); }; // 직접 풀기가 문제의 값을 넣기 전에 움직이던 그림을 멈춘다
     ch.resync = () => { if (cur === ch) wk.sync(); }; // 보는 방향만 바뀌어도 풀이가 읽는 화면의 색은 달라질 수 있다
     ch.openWork = k => { if (tab !== 'ctl' && tab !== 'code') setTab('ctl'); wk.open(k); }; // 그림을 눌러 풀이를 열 때 장이 부른다
     cur = ch; ch.init(ch); wk.mount(ch); player.load(src);
@@ -499,7 +500,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
   }
   function record() {
     const w = wk.wrong(byId);
-    $('#exr').innerHTML = `${w.length ? `<h3>한 줄씩 풀기에서 틀린 문제</h3><div class="lks">${w.map(x => `<button class="lk" data-redo="${x.i}"><b>${num(byId[x.c])} ${ref(x.t)}</b><span>${x.v}<br>틀린 줄 ${x.bad}</span></button>`).join('')}</div>` : ''}<h3>학습 기록</h3><table><thead><tr><th>장</th><th>문제</th><th>직접 해 보기</th></tr></thead><tbody>${CH.map(c => { const p = P(c.id); return `<tr><td><button data-go="${c.id}">${c.n}장 ${c.short}</button></td><td class="${p.pass ? 'ok' : ''}">${p.pass ? '통과' : p.best ? `${p.best} / 5` : '-'}</td><td class="${p.m.length === c.missions.length ? 'ok' : ''}">${p.m.length} / ${c.missions.length}</td></tr>`; }).join('')}<tr><td>시험</td><td class="${store.get('final', false) ? 'ok' : ''}">${store.get('final', false) ? '통과' : '-'}</td><td></td></tr></tbody></table><button class="btn" id="reset">기록 지우기</button>`;
+    $('#exr').innerHTML = `${w.length ? `<h3>한 줄씩 풀기에서 틀린 문제</h3><div class="lks">${w.map(x => `<button class="lk" data-redo="${x.i}"><b>${num(byId[x.c])} ${ref(x.t)}</b><span>${x.v}${x.bad && `<br>틀린 줄 ${x.bad}`}</span></button>`).join('')}</div>` : ''}<h3>학습 기록</h3><table><thead><tr><th>장</th><th>문제</th><th>직접 해 보기</th></tr></thead><tbody>${CH.map(c => { const p = P(c.id); return `<tr><td><button data-go="${c.id}">${c.n}장 ${c.short}</button></td><td class="${p.pass ? 'ok' : ''}">${p.pass ? '통과' : p.best ? `${p.best} / 5` : '-'}</td><td class="${p.m.length === c.missions.length ? 'ok' : ''}">${p.m.length} / ${c.missions.length}</td></tr>`; }).join('')}<tr><td>시험</td><td class="${store.get('final', false) ? 'ok' : ''}">${store.get('final', false) ? '통과' : '-'}</td><td></td></tr></tbody></table><button class="btn" id="reset">기록 지우기</button>`;
     $('#reset').addEventListener('click', e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '한 번 더 누르면 지워집니다'; return; } for (const k in prog) delete prog[k]; for (const k in fxDone) delete fxDone[k]; store.set('fx', fxDone); store.set('final', false); wk.clear(); save(); record(); });
   }
 

@@ -2,13 +2,47 @@
 import { algo, row } from '../algo.js';
 import { search, WAYS } from '../search.js';
 import { alpha, pal } from '../pad.js';
-import { rnd } from '../../lab/engine.js';
+import { pick, rnd } from '../../lab/engine.js';
 
 const W = 12, H = 9, id = (x, y) => y * W + x;
 const MAP = ['............', '............', '.....#......', '.....#~~~...', '.....#~~~...', '.....#~~~...', '.....#......', '............', '............'].join('');
 const MUD = ['............', '....~~~.....', '....~~~.....', '....~~~.....', '....~~~.....', '....~~~.....', '....~~~.....', '....~~~.....', '............'].join('');
 const OPEN = '.'.repeat(W * H), S0 = id(2, 4), G0 = id(9, 4);
 let drag = '';
+const X = c => c % W, Y = c => Math.floor(c / W), xy = c => `(${X(c)}, ${Y(c)})`, NAME = Object.fromEntries(WAYS);
+/** 이웃 c 를 넣을 때의 점수. g 는 지금 칸까지 온 비용, to 는 알고리즘이 구한 점수 */
+function scoreWork({ mode, map, goal }, now, g, c, to) {
+  const mud = map[c] === '~', step = mode === 'bfs' || !mud ? 1 : 5, dx = Math.abs(X(goal) - X(c)), dy = Math.abs(Y(goal) - Y(c)), cost = g + step, h = dx + dy, gap = (a, b) => `${Math.max(a, b)} − ${Math.min(a, b)}`;
+  const wrongStep = mud ? mode === 'bfs' ? [[-4, '너비 우선 탐색은 늪도 한 칸에 1로 셉니다.']] : [[4, '늪에 들어가는 비용은 1이 아니라 5입니다.']] : [];
+  return {
+    name: xy(c), cell: c, to, ask: `${xy(c)} 칸의 점수는 얼마일까요?`,
+    given: [['방법', NAME[mode]], ['지금 칸', xy(now)], ['지금 칸까지 온 비용', g], ['넣는 칸', `${xy(c)} ${mud ? '늪' : '땅'}`], ...mode === 'astar' ? [['도착', xy(goal)]] : []],
+    steps() {
+      const come = { say: '넣는 칸까지 온 비용을 구한다', f: '지금 칸의 비용 + 들어가는 비용', put: `${g} + ${step}`, n: cost, bar: '온 비용', why: mode === 'bfs' ? '너비 우선 탐색은 어느 칸이든 1로 셉니다.' : '땅에 들어가는 비용은 1이고 늪은 5입니다.', trap: [[g, '들어가는 비용을 더하지 않았습니다.'], ...wrongStep.map(([d, t]) => [cost - d, t])] };
+      if (mode !== 'astar') return [come, { say: '남은 거리는 보지 않으므로 0을 더한다', f: '점수 = 1번 + 0', put: '{1} + 0', n: cost, bar: '점수', why: `${NAME[mode]} 방법에서는 온 비용이 그대로 점수가 됩니다.`, trap: [[cost + h, '남은 거리를 더했습니다. 남은 거리는 A*에서만 더합니다.'], [g, '들어가는 비용을 더하지 않았습니다.'], ...wrongStep.map(([d, t]) => [cost - d, t])] }];
+      return [come,
+        { say: '도착까지 가로로 몇 칸인지 센다', f: '가로 차이', put: gap(X(goal), X(c)), n: dx, why: '큰 수에서 작은 수를 뺍니다. 코드에서는 abs로 부호를 없앱니다.' },
+        { say: '도착까지 세로로 몇 칸인지 센다', f: '세로 차이', put: gap(Y(goal), Y(c)), n: dy, why: '세로도 같은 방법으로 구합니다.' },
+        { say: '남은 거리를 구한다', f: '2번 + 3번', put: '{2} + {3}', n: h, bar: '남은 거리', why: '네 방향으로만 걸으므로 가로 칸과 세로 칸을 모두 지나야 합니다. 벽은 생각하지 않고 어림한 값입니다.', trap: [[Math.hypot(dx, dy), '똑바로 잰 거리입니다. 네 방향으로만 걸으므로 가로와 세로를 더합니다.']] },
+        { say: '온 비용과 남은 거리를 더한다', f: '점수 = 1번 + 4번', put: '{1} + {4}', n: cost + h, bar: '점수', why: '점수가 가장 작은 칸을 다음에 살펴봅니다.', trap: [
+          [cost, '남은 거리를 더하지 않았습니다. 온 비용만 보면 다익스트라입니다.'], [h, '온 비용을 더하지 않았습니다.'], [g + h, '이 칸에 들어가는 비용을 더하지 않았습니다.'], ...wrongStep.map(([d, t]) => [cost + h - d, t]),
+          [cost + Math.hypot(dx, dy), '남은 거리를 똑바로 쟀습니다. 네 방향으로만 걸으므로 가로와 세로를 더합니다.']] },
+      ];
+    },
+  };
+}
+/** 찾은 길의 비용. to 는 알고리즘이 구한 비용 */
+function sumWork(map, path, to) {
+  const mud = path.slice(1).filter(c => map[c] === '~').length, n = path.length - 1, land = n - mud;
+  return {
+    to, ask: '이 길의 비용은 모두 얼마일까요?', given: [['지나간 땅', `${land}칸`], ['지나간 늪', `${mud}칸`]],
+    steps: () => mud ? [
+      { say: '땅의 비용을 구한다', f: '땅 × 1', put: `${land} × 1`, n: land, why: '들어가는 비용이라서 출발한 칸은 세지 않습니다.' },
+      { say: '늪의 비용을 구한다', f: '늪 × 5', put: `${mud} × 5`, n: mud * 5 },
+      { say: '두 비용을 더한다', f: '1번 + 2번', put: '{1} + {2}', n: land + mud * 5, trap: [[n, '걸은 칸의 수입니다. 늪은 한 칸에 5로 셉니다.'], [n + 1, '출발한 칸도 셌습니다. 들어가는 비용이라서 출발한 칸은 세지 않습니다.'], [mud * 5, '땅의 비용을 더하지 않았습니다.']] },
+    ] : [{ say: '지나간 칸마다 1씩 더한다', f: '땅 × 1', put: `${land} × 1`, n: land, why: '들어가는 비용이라서 출발한 칸은 세지 않습니다.', trap: [[land + 1, '출발한 칸도 셌습니다. 들어가는 비용이라서 출발한 칸은 세지 않습니다.']] }],
+  };
+}
 
 export default algo({
   id: 'astar',
@@ -20,22 +54,28 @@ export default algo({
   acts: [['벽 없는 지도', S => { S.map = OPEN; }], ['늪 지도', S => { S.map = MUD; }], ['처음 지도', S => { S.map = MAP; }]],
   state: { mode: 'astar', brush: '#', map: MAP, start: S0, goal: G0 },
   hint: '칸을 눌러 벽과 늪을 그리고, 출발과 도착을 끌어 옮깁니다',
+  gen(S) {
+    const land = [...S.map].map((k, c) => k === '.' ? c : -1).filter(c => c >= 0);
+    for (let i = 0; i < 60; i++) { const start = pick(land), goal = pick(land); if (Math.abs(X(start) - X(goal)) + Math.abs(Y(start) - Y(goal)) > 4 && search(S.map, W, start, goal, 'bfs').path.length) return { start, goal }; }
+    return { map: MAP, start: S0, goal: G0 }; // 벽을 많이 그려서 고를 자리가 없으면 처음 지도로 낸다
+  },
   size: [W + .2, H + .2],
   pace: 130,
   run(S, at) {
     const A = { done: [], cost: Array(W * H).fill(Infinity), open: [], seen: 0, path: [] }; A.cost[S.start] = 0;
     at('start', '출발하는 칸의 비용은 0입니다.', { ...A, open: [S.start] });
-    let last = A; const xy = c => `(${c % W}, ${Math.floor(c / W)})`;
+    let last = A;
     const r = search(S.map, W, S.start, S.goal, S.mode, s => {
       last = { done: s.done.map((v, i) => v ? i : -1).filter(i => i >= 0), cost: [...s.cost], open: s.open.map(o => o[2]).filter(c => !s.done[c]), seen: s.seen, now: s.now, path: [] };
-      at('visit', `${xy(s.now)} 칸을 살펴보고 갈 수 있는 이웃을 넣습니다.`, last);
+      const g = s.cost[s.now];
+      at('visit', s.added.length ? `${xy(s.now)} 칸을 살펴보고 갈 수 있는 이웃을 넣습니다.` : `${xy(s.now)} 칸을 살펴봅니다. 새로 넣을 이웃이 없습니다.`, { ...last, work: s.added.map(([c, score]) => scoreWork(S, s.now, g, c, score)) });
     });
     last = { ...last, now: undefined };
     if (!r.path.length) return at('fail', `더 볼 칸이 없습니다. 도착할 수 없습니다.`, { ...last, end: true });
     for (let i = r.path.length - 1; i >= 0; i--) at('path', '도착한 칸에서 온 길을 거꾸로 따라갑니다.', { ...last, path: r.path.slice(i) });
-    at('done', `${r.path.length - 1}칸을 걷고 비용은 ${r.cost}입니다. ${r.seen}칸을 살펴보았습니다.`, { ...last, path: r.path, sum: r.cost, end: true });
+    at('done', `${r.path.length - 1}칸을 걷고 비용은 ${r.cost}입니다. ${r.seen}칸을 살펴보았습니다.`, { ...last, path: r.path, sum: r.cost, end: true, work: [sumWork(S.map, r.path, r.cost)] });
   },
-  draw(p, f, { S }) {
+  draw(p, f, { S, pick: on }) {
     const done = new Set(f.done), open = new Set(f.open), max = Math.max(1, ...f.done.map(c => f.cost[c]));
     for (let c = 0; c < W * H; c++) {
       const x = .1 + c % W, y = .1 + Math.floor(c / W), k = S.map[c];
@@ -45,10 +85,11 @@ export default algo({
       if (k !== '#' && isFinite(f.cost[c]) && c !== S.start && c !== S.goal) p.text(x + .5, y + .52, f.cost[c], { size: .34, max: .8, halo: k === '~' });
     }
     if (f.path.length > 1) p.line(f.path.map(c => [.6 + c % W, .6 + Math.floor(c / W)]), { col: 'r', w: 6 });
+    if (on?.cell !== undefined) p.box(.1 + X(on.cell), .1 + Y(on.cell), 1, 1, { fill: 'transparent', line: pal.ink, lw: 3 });
     for (const [c, t, col] of [[S.start, '출발', 'r'], [S.goal, '도착', 'b']]) { p.box(.16 + c % W, .16 + Math.floor(c / W), .88, .88, { fill: pal[col], line: pal.halo, lw: 2 }); p.text(.6 + c % W, .6 + Math.floor(c / W), t, { size: .32, max: .84, col: 'halo', weight: 800 }); }
   },
   paint(S, x, y, first) {
-    const X = Math.floor(x - .1), Y = Math.floor(y - .1); if (X < 0 || Y < 0 || X >= W || Y >= H) { if (first) drag = ''; return; } const c = id(X, Y);
+    const cx = Math.floor(x - .1), cy = Math.floor(y - .1); if (cx < 0 || cy < 0 || cx >= W || cy >= H) { if (first) drag = ''; return; } const c = id(cx, cy);
     if (first) drag = c === S.start ? 'start' : c === S.goal ? 'goal' : S.map[c] === S.brush ? '.' : S.brush;
     if (drag === 'start' || drag === 'goal') { if (S.map[c] !== '#' && c !== S.start && c !== S.goal) S[drag] = c; }
     else if (drag && c !== S.start && c !== S.goal) S.map = S.map.slice(0, c) + drag + S.map.slice(c + 1);
