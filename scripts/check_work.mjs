@@ -45,14 +45,17 @@ for (const f of readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'index.j
     // 막대로 만들 수 있는 값
     if (ch.id === 'trig') for (let th = 0; th <= 360; th++) for (const r of [.5, 1, 5]) check(name, w, w.vals({ th, r }));
     if (w.id === 'root') for (let n = 1; n <= 100; n++) check(name, w, { n: n / 2 });
+    if (w.id === 'square') for (let a = 2; a <= 9; a += .5) for (let b = .5; b < a; b += .5) check(name, w, { a, b });
+    if (w.id === 'smooth') for (let t = 0; t <= 100; t++) check(name, w, w.vals({ t: t / 100 }));
+    if (w.id === 'unit') for (let x = -14; x <= 14; x += .5) for (let y = -14; y <= 14; y += .5) check(name, w, { x, y });
     if (w.id === 'height') for (let l = 1; l <= 17; l += 2) for (let r = 1; r <= 17; r += 2) for (const u of [0, .3, .7, 1]) { const a = Math.abs(l - r) + .1, b = l + r - .1; check(name, w, { l, r, w: +(a + (b - a) * u).toFixed(2) }); }
   }
 }
 // 다른 풀이의 제곱근 줄에서 펴지는 과정. 아주 작은 수와 큰 수도 넣는다
 for (let i = 0; i < 3000; i++) { const n = 10 ** (-3 + 6 * i / 3000), L = rootSteps(n), r = L.at(-1).n; if (L.some(s => !isFinite(s.n)) || Math.abs(r - Math.sqrt(n)) > 1e-4) bad.add(`√${n}을 구하면 ${r}`); }
 // 명세에 적은 값
-const { default: P } = await import(new URL('pytha.js', dir)), { default: T } = await import(new URL('trig.js', dir)), end = (c, id, v) => n4(c.work.find(w => w.id === id).steps(v).at(-1).n);
-for (const [a, b] of [[end(P, 'height', { l: 3, r: 4, w: 6.38 }), '1.4223'], [end(P, 'height', { l: 13, r: 15, w: 14 }), '12'], [end(T, 'cos30', {}), '0.8660'], [end(T, 'cosx', { th: 30 }), '0.8660']]) if (a !== b) bad.add(`명세의 값 ${b} 대신 ${a}`);
+const { default: P } = await import(new URL('pytha.js', dir)), { default: T } = await import(new URL('trig.js', dir)), { default: F } = await import(new URL('func.js', dir)), end = (c, id, v) => n4(c.work.find(w => w.id === id).steps(v).at(-1).n);
+for (const [a, b] of [[end(P, 'height', { l: 3, r: 4, w: 6.38 }), '1.4223'], [end(P, 'height', { l: 13, r: 15, w: 14 }), '12'], [end(T, 'cos30', {}), '0.8660'], [end(F, 'smooth', { t: .4 }), '0.352'], [end(F, 'square', { a: 5, b: 2 }), '9'], [end(T, 'cosx', { th: 30 }), '0.8660']]) if (a !== b) bad.add(`명세의 값 ${b} 대신 ${a}`);
 const two = judge(P.work[0].steps({ l: 3, r: 4, w: 6.38 })[0], 12.76); if (two.ok || !two.msg.includes('2배')) bad.add('6.38²에 12.76을 넣었을 때 2배라고 알려 주지 않음');
 
 for (const m of [...bad].slice(0, 40)) console.log('[work]', m);

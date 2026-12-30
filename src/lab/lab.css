@@ -198,6 +198,10 @@ table { border-collapse: collapse; font-variant-numeric: var(--num); }
 .wh { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; font-weight: 700; line-height: 1.45; scroll-margin-top: 10px; }
 .wh::before { content: ""; flex: none; width: 8px; height: 8px; border: solid; border-width: 0 2px 2px 0; transform: rotate(-45deg); margin: 0 4px 0 2px; }
 .wh[aria-expanded="true"]::before { transform: rotate(45deg); }
+.wh span { margin-left: auto; font-size: 13px; color: var(--bad); white-space: nowrap; }
+.wo { display: grid; gap: 6px; } .wo:not(:empty) { margin: 6px 0 12px; }
+.ws em.bad { color: var(--bad); text-decoration: none; }
+.exr .lks + h3 { margin-top: 26px; }
 .wb { padding: 2px 0 16px; }
 .wq { font-weight: 800; line-height: 1.6; }
 .wb .given { margin: 8px 0; }

@@ -203,6 +203,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
       after: () => { const nx = CH[CH.indexOf(ch) + 1]; return nx ? `<button class="btn pri" data-go="${nx.id}">${num(nx)} ${nx.short}</button>` : has('exam') ? '<button class="btn pri" data-go="exam">시험 보기</button>' : ''; },
     });
     setTab(mob() ? 'say' : tab === 'quiz' || tab === 'say' ? 'ctl' : tab); say(); ch.up();
+    if (wk.resume()) setTab('ctl');
   }
   /** 장의 그래프를 재생한다. 넣은 값을 기억해 두고, 그 값에 닿을 때까지 움직인 다음 되돌려 놓는다. */
   function playSrc(ch) {
@@ -493,8 +494,9 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     record();
   }
   function record() {
-    $('#exr').innerHTML = `<h3>학습 기록</h3><table><thead><tr><th>장</th><th>문제</th><th>직접 해 보기</th></tr></thead><tbody>${CH.map(c => { const p = P(c.id); return `<tr><td><button data-go="${c.id}">${c.n}장 ${c.short}</button></td><td class="${p.pass ? 'ok' : ''}">${p.pass ? '통과' : p.best ? `${p.best} / 5` : '-'}</td><td class="${p.m.length === c.missions.length ? 'ok' : ''}">${p.m.length} / ${c.missions.length}</td></tr>`; }).join('')}<tr><td>시험</td><td class="${store.get('final', false) ? 'ok' : ''}">${store.get('final', false) ? '통과' : '-'}</td><td></td></tr></tbody></table><button class="btn" id="reset">기록 지우기</button>`;
-    $('#reset').addEventListener('click', e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '한 번 더 누르면 지워집니다'; return; } for (const k in prog) delete prog[k]; for (const k in fxDone) delete fxDone[k]; store.set('fx', fxDone); store.set('final', false); save(); record(); });
+    const w = wk.wrong(byId);
+    $('#exr').innerHTML = `${w.length ? `<h3>한 줄씩 풀기에서 틀린 문제</h3><div class="lks">${w.map(x => `<button class="lk" data-redo="${x.i}"><b>${num(byId[x.c])} ${ref(x.t)}</b><span>${x.v}<br>틀린 줄 ${x.bad}</span></button>`).join('')}</div>` : ''}<h3>학습 기록</h3><table><thead><tr><th>장</th><th>문제</th><th>직접 해 보기</th></tr></thead><tbody>${CH.map(c => { const p = P(c.id); return `<tr><td><button data-go="${c.id}">${c.n}장 ${c.short}</button></td><td class="${p.pass ? 'ok' : ''}">${p.pass ? '통과' : p.best ? `${p.best} / 5` : '-'}</td><td class="${p.m.length === c.missions.length ? 'ok' : ''}">${p.m.length} / ${c.missions.length}</td></tr>`; }).join('')}<tr><td>시험</td><td class="${store.get('final', false) ? 'ok' : ''}">${store.get('final', false) ? '통과' : '-'}</td><td></td></tr></tbody></table><button class="btn" id="reset">기록 지우기</button>`;
+    $('#reset').addEventListener('click', e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '한 번 더 누르면 지워집니다'; return; } for (const k in prog) delete prog[k]; for (const k in fxDone) delete fxDone[k]; store.set('fx', fxDone); store.set('final', false); wk.clear(); save(); record(); });
   }
 
   // ---------- 누르기와 키 ----------
@@ -505,6 +507,7 @@ export function start({ name, key, views, CH, GROUPS, EDGES = [], FX = [], ESSAY
     if (d.ch) view === 'map' ? (sheet(false), openMap(d.ch, false)) : go(d.ch);
     else if (d.fx) go('fx-' + d.fx);
     else if (d.fold) fold(d.fold, !isOpen(d.fold));
+    else if (d.redo) go(wk.pick(+d.redo));
     else if (d.go) go(d.go);
     else if (d.map) openMap(d.map, false);
     else if (d.vId) go(d.vId === 'learn' ? store.get('last', CH[0].id) : d.vId);

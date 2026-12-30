@@ -1,10 +1,40 @@
 // 글과 그림을 함께 담은 장 하나. 구조 설명은 index.js 에 있다.
 import { $, TAU, fmt, PN, hyp, clamp, lp, pal, alpha, rnd, pick, Cv, View, seg, rng, segHTML, rngHTML, smooth } from '../engine.js';
+import { n4 } from '../work.js';
 
 const ring = (p, r) => Array.from({ length: 97 }, (_, i) => [p[0] + r * Math.cos(i / 96 * TAU), p[1] + r * Math.sin(i / 96 * TAU)]);
 const SPEED = 600; // cm/s
 const gap = S => [S.bx - S.ax, S.by - S.ay];
 const near = S => { const [x, y] = gap(S); return x * x + y * y <= S.range ** 2; };
+
+const par = x => x < 0 ? `(−${-x})` : `${x}`;
+const unit = {
+  id: 'unit', t: '방향의 길이를 1로 맞추기',
+  note: '플레이어에서 적으로 가는 화살표를 거리로 나눕니다. 방향은 그대로이고 길이만 1이 됩니다.',
+  given: [['가로 x', v => String(v.x).replace('-', '−')], ['세로 y', v => String(v.y).replace('-', '−')]],
+  vals: S => { const [x, y] = gap(S); return { x: +x.toFixed(2), y: +y.toFixed(2) }; },
+  on: S => { S.mode = 'two'; },
+  put: (S, v) => { S.ax = v.x > 0 ? -3 : 3; S.ay = v.y > 0 ? -2 : 2; S.bx = S.ax + v.x; S.by = S.ay + v.y; },
+  gen: () => { const [x, y] = pick([[4, 3], [3, 4], [-3, 4], [6, -4], [2, 5], [5, 2], [-4, -3], [1, 1], [6, 3], [-2, 3], [5, -5]]); return { x, y }; },
+  guess: ({ x, y }) => { if (!x || !y) return null; const s = +(Math.abs(x) + Math.abs(y)).toFixed(2); return { q: `두 점 사이의 거리는 ${Math.abs(x)} + ${Math.abs(y)} = ${s}보다 클까요?`, a: false, why: '가로로 갔다가 세로로 가는 길보다 곧장 가는 길이 짧습니다.' }; },
+  steps: ({ x, y }) => {
+    const x2 = x * x, y2 = y * y, s = x2 + y2, L = Math.sqrt(s), twice = '제곱이 아니라 2배를 했습니다. 같은 수를 두 번 곱합니다.', plus = '음수를 두 번 곱하면 양수입니다.';
+    const by = (v, n) => [[v / s, '제곱근을 빼먹고 나눴습니다. 거리의 제곱이 아니라 4번 줄의 거리로 나눕니다.'], [L / v, `나누는 순서가 바뀌었습니다. ${n}를 거리로 나눕니다.`], [Math.abs(v) / L, '크기는 맞습니다. 방향이 남아야 하므로 음수 부호를 그대로 둡니다.'], [v, '거리로 나누지 않았습니다.']];
+    const list = [
+      { say: '가로를 제곱한다', f: 'x²', put: `${par(x)} × ${par(x)}`, n: x2, why: '§pytha의 피타고라스 정리로 거리를 구합니다. 음수도 제곱하면 양수입니다.', trap: [[2 * x, twice], [-x2, plus]] },
+      { say: '세로를 제곱한다', f: 'y²', put: `${par(y)} × ${par(y)}`, n: y2, trap: [[2 * y, twice], [-y2, plus]] },
+      { say: '두 값을 더한다', f: 'x² + y²', put: '{1} + {2}', n: s, why: '거리의 제곱입니다. 사거리만 비교할 때는 여기서 멈춰도 됩니다.', trap: [[x2 - y2, '뺐습니다. 빗변을 구할 때는 더합니다.']] },
+    ];
+    if (!s) return list; // 두 점이 겹치면 방향이 없다
+    return [...list,
+      { say: '제곱근을 구한다', f: '거리', put: '√{3}', n: L, root: s, why: '화살표의 길이입니다. 이 값으로 나누면 길이가 1이 됩니다.', trap: [[s, '제곱근을 빼먹었습니다. 이 값은 거리의 제곱입니다.'], [s / 2, '반으로 나눴습니다. 제곱근은 제곱해서 그 값이 되는 수입니다.'], [Math.abs(x) + Math.abs(y), '가로와 세로를 그대로 더했습니다. 제곱해서 더한 값의 제곱근을 구합니다.']] },
+      { say: '가로를 거리로 나눈다', f: 'x ÷ 거리', put: `${par(x)} ÷ {4}`, n: x / L, why: '모든 변을 같은 수로 나누면 삼각형의 모양이 그대로라서 방향도 그대로입니다.', trap: by(x, '가로') },
+      { say: '세로를 거리로 나눈다', f: 'y ÷ 거리', put: `${par(y)} ÷ {4}`, n: y / L, why: '가로만 나누면 방향이 달라집니다. 세로도 같은 수로 나눕니다.', trap: by(y, '세로') },
+    ];
+  },
+  end: ({ x, y }) => { const L = hyp(x, y); return L ? `길이가 1인 방향은 (${n4(x / L)}, ${n4(y / L)})입니다. 여기에 속력을 곱하면 그 방향으로 가는 속도가 됩니다.` : '두 점이 같은 자리에 있어서 거리가 0입니다. 0으로 나눌 수 없으므로 방향도 구할 수 없습니다.'; },
+  goal: ({ x, y }) => y ? Math.sin(Math.atan2(y, x)) : 0,
+};
 
 export default {
   id: 'dist',
@@ -51,6 +81,7 @@ export default {
     { t: `3차원에서 거리를 7로 만들기`, c: S => S.mode === 'box' && Math.abs(hyp(S.x, S.y, S.z) - 7) < .01 },
   ],
   state: { mode: 'two', ax: -3, ay: -2, bx: 1, by: 1, range: 6, norm: 'off', dx: 1, dy: 0, r1: 1.5, r2: 2, x: 4, y: 3, z: 5, go: -1 },
+  work: [unit],
   // 재생 막대가 움직일 값. v 는 재생을 시작할 때의 값이고 u 는 0에서 1까지의 진행률이다
   play: S => S.mode === 'diag' ? { ms: 1000, lin: true, at: u => ({ go: u }) }
     : S.mode === 'box' ? { ms: 3000, lin: true, at: (u, v) => ({ x: v.x * smooth(u * 3), y: v.y * smooth(u * 3 - 1), z: v.z * smooth(u * 3 - 2) }) }
@@ -58,10 +89,10 @@ export default {
   init(ch) {
     const S = ch.S, cv = ch.cv = new Cv($('#cv-ds'), () => draw()), all = (w, h) => [0, 0, w, h];
     const v = new View(cv, all, [-6, 6, -6, 6]), d = new View(cv, all, [-1.7, 1.7, -1.6, 1.6]), q = new View(cv, all, [-1, 9.6, -1.4, 8.6]);
-    const pt = () => S.mode === 'two' || S.mode === 'hit', p3 = ([x, y, z]) => [x + .5 * y, z + .34 * y], lim = x => clamp(x, -7, 7);
+    const pt = () => S.mode === 'two' || S.mode === 'hit', free = () => pt() && !ch.wk?.solving, p3 = ([x, y, z]) => [x + .5 * y, z + .34 * y], lim = x => clamp(x, -7, 7);
     cv.handles = [
-      { v, get: () => pt() ? [S.ax, S.ay] : null, set: (x, y) => { S.ax = lim(x); S.ay = lim(y); ch.up(); } },
-      { v, get: () => pt() ? [S.bx, S.by] : null, set: (x, y) => { S.bx = lim(x); S.by = lim(y); ch.up(); } },
+      { v, get: () => free() ? [S.ax, S.ay] : null, set: (x, y) => { S.ax = lim(x); S.ay = lim(y); ch.up(); } },
+      { v, get: () => free() ? [S.bx, S.by] : null, set: (x, y) => { S.bx = lim(x); S.by = lim(y); ch.up(); } },
       { v: d, snap: 0, get: () => S.mode === 'diag' ? [S.dx, S.dy] : null, set: (x, y) => { S.dx = clamp(Math.round(x * 20) / 20, -1, 1); S.dy = clamp(Math.round(y * 20) / 20, -1, 1); ch.up(); } },
     ];
     /** 직각 표시가 있는 두 변과 빗변 */
@@ -77,14 +108,17 @@ export default {
         const A = [S.ax, S.ay], B = [S.bx, S.by], L = hyp(...gap(S)), hit = S.mode === 'hit';
         v.fit(); v.grid();
         if (!hit) {
-          const on = near(S), col = on ? pal.r : pal.muted; v.poly(ring(A, S.range), alpha(col, on ? .14 : .08), col, 2); v.text([A[0], A[1] - S.range], `사거리 ${fmt(S.range, 1)}`, col, 0, -10, 13, 'center');
-          tri(A, B, pal.a, `거리 ${fmt(L, 2)}`);
+          const on = near(S), col = on ? pal.r : pal.muted, wk = ch.wk;
+          if (wk) v.poly(ring(A, 1), null, pal.muted, 2, [6, 5]); // 풀이를 펴 두면 사거리 대신 길이가 1인 원을 그린다
+          else { v.poly(ring(A, S.range), alpha(col, on ? .14 : .08), col, 2); v.text([A[0], A[1] - S.range], `사거리 ${fmt(S.range, 1)}`, col, 0, -10, 13, 'center'); }
+          tri(A, B, pal.a, wk?.solving && wk.done.length < 4 ? '거리' : `거리 ${fmt(L, 2)}`);
+          if (wk && L > 1e-6 && (!wk.solving || wk.done.length > 5)) { const u = [A[0] + (B[0] - A[0]) / L, A[1] + (B[1] - A[1]) / L]; v.arrow(A, u, pal.r, 6); v.text(A, '길이 1', pal.r, B[0] >= A[0] ? -14 : 14, B[1] >= A[1] ? -10 : 24, 14, B[0] >= A[0] ? 'right' : 'left'); }
         } else {
           const on = L < S.r1 + S.r2, col = on ? pal.b : pal.a; v.poly(ring(A, S.r1), alpha(pal.a, .2), pal.a, 2.5); v.poly(ring(B, S.r2), alpha(pal.b, .2), pal.b, 2.5); v.line(A, B, pal.ink, 2, [6, 5]);
           if (L > 1e-6) { const u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], a = [A[0] + u[0] * S.r1, A[1] + u[1] * S.r1], b = [B[0] - u[0] * S.r2, B[1] - u[1] * S.r2]; v.line(a, b, on ? pal.r : pal.muted, 6); v.text([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], on ? `겹침 ${fmt(S.r1 + S.r2 - L, 2)}` : `떨어짐 ${fmt(L - S.r1 - S.r2, 2)}`, on ? pal.r : pal.ink, 0, -14, 14, 'center'); }
           v.label(on ? '겹침' : '겹치지 않음', col);
         }
-        v.dot(A, pal.a, 8); v.dot(B, pal.b, 8); v.text(A, '플레이어', pal.a, -8, 26, 14, 'right'); v.text(B, '적', pal.b, 12, -10);
+        v.dot(A, pal.a, 8); v.dot(B, pal.b, 8); v.text(A, '플레이어', pal.a, S.bx < S.ax ? 8 : -8, 26, 14, S.bx < S.ax ? 'left' : 'right'); v.text(B, '적', pal.b, 12, -10);
       } else if (S.mode === 'diag') {
         const L = hyp(S.dx, S.dy), k = S.norm === 'on' && L > 1 ? 1 / L : 1, P = [S.dx * k, S.dy * k];
         d.fit(); d.grid({ labels: false }); d.poly(ring([0, 0], 1), null, pal.muted, 2, [6, 5]); d.text([-Math.SQRT1_2, Math.SQRT1_2], '크기 1', pal.muted, -8, -6, 13, 'right');

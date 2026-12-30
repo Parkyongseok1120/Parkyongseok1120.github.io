@@ -71,7 +71,16 @@ const parse = s => { const t = s.trim().replace(/−/g, '-').replace(',', '.'); 
 
 /** 화면. store 는 펴 둔 상태를 저장하고, ref 는 §id 를 장 번호로 바꾼다. */
 export function works({ store, ref }) {
-  let ch = null, box = null, w = null, q = null, sig = '', lastOpen = '';
+  let ch = null, box = null, w = null, q = null, sig = '', lastOpen = '', todo = null;
+  /** 틀린 문제 [{ c 장, w 풀이, v 문제의 숫자, bad 틀린 줄의 번호(0부터) }]. 최근에 틀린 것이 앞에 온다. */
+  let wrong = store.get('wrong', []);
+  const same = (e, c, x, v) => e.c === c && e.w === x && JSON.stringify(e.v) === JSON.stringify(v);
+  const keep = list => { wrong = list.slice(0, 40); store.set('wrong', wrong); };
+  /** 틀린 줄이 있으면 저장하고, 모두 맞히면 지운다. */
+  const mark = () => { const rest = wrong.filter(e => !same(e, ch.id, w.id, q.v)); keep(q.bad.length ? [{ c: ch.id, w: w.id, v: q.v, bad: [...q.bad] }, ...rest] : rest); };
+  const mine = x => wrong.filter(e => e.c === ch.id && e.w === x.id);
+  const nth = bad => bad.map(k => `${k + 1}번`).join(', ');
+  const label = (x, e) => x.given.map(([k, f]) => `${k} ${f(e.v)}`).join(', ');
   const steps = (L, cls = '') => `<ol class="wl${cls}">${L.map((x, i) => row(x, i, L)).join('')}</ol>`;
   /** 제곱근 줄 아래에 펴지는 과정 */
   const rootHTML = n => `${steps(rootSteps(n), ' sub')}<p class="we">${rootEnd(n)}</p>`;
@@ -88,9 +97,16 @@ export function works({ store, ref }) {
   function draw() {
     box.innerHTML = ch.work.map(x => {
       const on = x === w;
-      return `<div class="wi"><button class="wh" data-wo="${x.id}" aria-expanded="${on}">${ref(x.t)}</button>${on ? `<div class="wb"><div class="seg"><button data-wm="see" aria-pressed="${!q}">자세히 보기</button><button data-wm="do" aria-pressed="${!!q}">직접 풀기</button></div><div class="wv"></div></div>` : ''}</div>`;
+      return `<div class="wi"><button class="wh" data-wo="${x.id}" aria-expanded="${on}">${ref(x.t)}<span data-cnt="${x.id}"></span></button>${on ? `<div class="wb"><div class="seg"><button data-wm="see" aria-pressed="${!q}">자세히 보기</button><button data-wm="do" aria-pressed="${!!q}">직접 풀기</button></div><div class="wo"></div><div class="wv"></div></div>` : ''}</div>`;
     }).join('');
-    sig = '';
+    sig = ''; old();
+  }
+  /** 풀이 이름 옆의 틀린 문제 수와, 다시 풀 문제의 목록. 푸는 동안에는 목록을 감춘다. */
+  function old() {
+    for (const x of ch.work) { const n = mine(x).length; box.querySelector(`[data-cnt="${x.id}"]`).textContent = n ? `틀린 문제 ${n}개` : ''; }
+    const el = box.querySelector('.wo'); if (!el) return;
+    const list = q && !q.end ? [] : mine(w);
+    el.innerHTML = list.length ? `<p><b>틀린 문제</b></p>${list.map((e, i) => `<button class="lk" data-wr="${i}"><b>${label(w, e)}</b><span>틀린 줄 ${nth(e.bad)}. 누르면 다시 풉니다</span></button>`).join('')}` : '';
   }
   /** 자세히 보기. 줄의 모양이 그대로면 숫자만 바꿔서, 펴 둔 이유와 초점이 사라지지 않게 한다. */
   function see(L) {
@@ -108,20 +124,21 @@ export function works({ store, ref }) {
     const ask = q.g && q.g.ans === undefined;
     el.innerHTML = `${head()}${given(q.v)}
       ${q.g ? `<div class="wg"><p><b>먼저 어림하기</b> ${ref(q.g.q)}</p>${ask ? '<div class="btns"><button class="btn" data-wg="1">예</button><button class="btn" data-wg="0">아니요</button></div>' : `<p class="note"><b class="${q.g.ans === q.g.a ? 'ok' : 'bad'}">${q.g.ans === q.g.a ? '맞았습니다' : '틀렸습니다'}</b>, ${ref(q.g.why)}</p>`}</div>` : ''}
-      ${ask ? '' : `<ol class="wl">${L.slice(0, q.k).map((x, i) => row(x, i, L, q.bad.includes(i) ? 'n' : 'y')).join('')}${s ? `<li class="now"><div class="ws"><i>${q.k + 1}</i><span>${ref(s.say)}</span></div><div class="wf"><span>${s.f}</span>${q.miss > 1 ? ` <span>= ${fill(s.put, L)}</span>` : ''}</div>
+      ${ask ? '' : `<ol class="wl">${L.slice(0, q.k).map((x, i) => row(x, i, L, q.bad.includes(i) ? 'n' : 'y')).join('')}${s ? `<li class="now"><div class="ws"><i>${q.k + 1}</i><span>${ref(s.say)}</span>${q.was.includes(q.k) ? '<em class="bad">지난번에 틀린 줄</em>' : ''}</div><div class="wf"><span>${s.f}</span>${q.miss > 1 ? ` <span>= ${fill(s.put, L)}</span>` : ''}</div>
         <form class="ans"><input type="text" inputmode="${neg ? 'text' : 'decimal'}" autocomplete="off" aria-label="${q.k + 1}번 줄의 답"><button class="btn pri">확인</button></form><div class="wm" aria-live="polite">${q.msg}</div></li>` : ''}</ol>
-      ${s ? '' : q.msg && `<div class="wm">${q.msg}</div>`}${s ? `<p class="note">남은 줄 ${L.length - q.k}개. 소수 넷째 자리까지 적으면 됩니다.${s.tool || s.root ? ' 이 줄은 계산기를 써도 됩니다.' : ''}</p>` : `<p class="we">${w.end ? ref(w.end(q.v)) : ''}</p><p class="wr"><b>${L.length}줄 가운데 ${L.length - q.bad.length}줄을 맞혔습니다</b></p><div class="btns"><button class="btn pri" data-wn>${w.one ? '다시 풀기' : '다른 숫자로 풀기'}</button></div>`}`}`;
+      ${s ? '' : q.msg && `<div class="wm">${q.msg}</div>`}${s ? `<p class="note">남은 줄 ${L.length - q.k}개. 소수 넷째 자리까지 적으면 됩니다.${s.tool || s.root ? ' 이 줄은 계산기를 써도 됩니다.' : ''}</p>` : `<p class="we">${w.end ? ref(w.end(q.v)) : ''}</p><p class="wr"><b>${L.length}줄 가운데 ${L.length - q.bad.length}줄을 맞혔습니다.</b>${q.was.length && !q.bad.length ? ' 틀린 문제에서 지웠습니다.' : q.bad.length ? ' 이 문제는 틀린 문제에 저장했습니다.' : ''}</p><div class="btns"><button class="btn pri" data-wn>${w.one ? '다시 풀기' : '다른 숫자로 풀기'}</button></div>`}`}`;
   }
-  const begin = () => {
-    const old = JSON.stringify(q?.v ?? w.vals(ch.S)); let v, k = 0;
-    do v = w.gen(); while (JSON.stringify(v) === old && ++k < 20);
-    const g = w.guess?.(v); q = { v, g: g ? { ...g } : null, k: 0, miss: 0, bad: [], msg: '', end: false }; w.put?.(ch.S, v);
+  /** 새 문제를 낸다. e 가 있으면 저장해 둔 문제를 같은 숫자로 낸다. */
+  const begin = e => {
+    const last = JSON.stringify(q?.v ?? w.vals(ch.S)); let v = e?.v, k = 0;
+    if (!e) do v = w.gen(); while (JSON.stringify(v) === last && ++k < 20);
+    const g = w.guess?.(v); q = { v, g: g ? { ...g } : null, k: 0, miss: 0, bad: [], was: e?.bad ?? [], msg: '', end: false }; w.put?.(ch.S, v);
   };
   /** 값이 바뀌었을 때 장이 그림을 그리기 전에 부른다. */
   const ready = () => { if (w && box?.isConnected) tell(lines()); };
   const sync = () => { if (w && box?.isConnected && !q) see(lines()); };
   /** 푸는 칸을 다시 그리고 다음에 누를 곳으로 초점을 옮긴다. */
-  const again = () => { const L = lines(); q.end = q.k >= L.length; if (q.end) w.fin?.(ch.S); tell(L); ch.up(); solve(L); const t = box.querySelector('.now input, [data-wg], [data-wn]'); t?.focus({ preventScroll: true }); (t?.closest('li, .wg') ?? t)?.scrollIntoView({ block: 'nearest' }); };
+  const again = () => { const L = lines(); q.end = q.k >= L.length; if (q.end) { mark(); w.fin?.(ch.S); } tell(L); ch.up(); solve(L); old(); const t = box.querySelector('.now input, [data-wg], [data-wn]'); t?.focus({ preventScroll: true }); (t?.closest('li, .wg') ?? t)?.scrollIntoView({ block: 'nearest' }); };
 
   function click(e) {
     const b = e.target.closest('button'), d = b?.dataset ?? {};
@@ -137,6 +154,7 @@ export function works({ store, ref }) {
     else if (d.wz) { const z = b.nextElementSibling; z.hidden = !z.hidden; b.setAttribute('aria-expanded', !z.hidden); z.innerHTML = z.hidden ? '' : rootHTML(lines()[d.wz].root); }
     else if (d.wg) { q.g.ans = d.wg === '1'; again(); }
     else if ('wn' in d) { begin(); again(); }
+    else if (d.wr) { const e = mine(w)[d.wr]; w.on?.(ch.S); begin(e); draw(); again(); }
   }
   function submit(e) {
     e.preventDefault(); const L = lines(), s = L[q.k], inp = e.target.querySelector('input'), a = parse(inp.value);
@@ -145,7 +163,7 @@ export function works({ store, ref }) {
     if (r.ok) { q.k++; q.miss = 0; q.msg = ''; return again(); }
     if (++q.miss === 1) q.msg = `<p>${ref(r.msg || '무엇을 잘못했는지는 찾지 못했습니다. 넣은 숫자와 부호를 다시 확인해 보세요.')}</p>`;
     else if (q.miss === 2) q.msg = `<p>${ref(r.msg ? r.msg + ' ' : '')}위에 숫자를 넣은 모습을 적었습니다. 그대로 계산해 보세요.</p>`;
-    else { q.bad.push(q.k); q.k++; q.miss = 0; q.msg = `<p>앞 줄의 답은 ${n4(s.n)}입니다. 이 값으로 이어 갑니다.</p>`; }
+    else { q.bad.push(q.k); mark(); q.k++; q.miss = 0; q.msg = `<p>앞 줄의 답은 ${n4(s.n)}입니다. 이 값으로 이어 갑니다.</p>`; }
     again();
   }
 
@@ -158,6 +176,15 @@ export function works({ store, ref }) {
       draw(); box.addEventListener('click', click); box.addEventListener('submit', submit);
     },
     ready, sync,
+    /** 학습 기록에 적을 틀린 문제. 풀이가 없어진 것은 뺀다. */
+    wrong: byId => wrong.map((e, i) => ({ e, i, x: byId[e.c]?.work?.find(x => x.id === e.w) })).filter(o => o.x).map(({ e, i, x }) => ({ i, c: e.c, t: x.t, v: label(x, e), bad: nth(e.bad) })),
+    /** 학습 기록에서 고른 문제. 장을 연 다음 resume 이 이어서 낸다. */
+    pick(i) { todo = wrong[i]; return todo?.c; },
+    resume() {
+      const e = todo; todo = null; if (!e || !box || e.c !== ch.id) return false;
+      w = ch.work.find(x => x.id === e.w); lastOpen = w.id; store.set('work', true); w.on?.(ch.S); begin(e); draw(); again(); return true;
+    },
+    clear() { keep([]); },
     /** 다른 단계로 넘어가면 풀던 것을 그만두고 자세히 보기로 돌아간다. */
     stop() { if (q && box?.isConnected) { q = null; draw(); } },
     get busy() { return !!q && !q.end && !!box?.isConnected; },
