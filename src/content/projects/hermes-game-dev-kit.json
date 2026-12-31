@@ -1,6 +1,6 @@
 {
   "title": "Hermes Game Dev-Kit",
-  "summary": "UE 로컬 LLM 에이전트의 후속 프로젝트로,\nHermes Agent에 게임 개발용 검사를 더하는 플러그인 묶음",
+  "summary": "UE 로컬 LLM 에이전트의 후속 프로젝트,\nHermes Agent 게임 개발 전용 플러그인",
   "group": "ai",
   "order": 5,
   "period": "2026.12",
