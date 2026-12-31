@@ -54,7 +54,7 @@
       "link": "https://github.com/PosisonFrog/PoisonMainGame/blob/8d08c2e0c6ebda336e728bc0b9ea1a1103fbe564/Source/PosisonFrog/00_Character/02_Component/01_EnemyComponent/CBossPatternManager.cpp#L428-L456"
     }
   ],
-  "verify": "- 보스 페이즈 `DataAsset`에 에디터 유효성 검사(`IsDataValid`)를 넣어 잘못된 페이즈 구간이나 가중치 값이 들어가면 게임을 실행하기 전에 에디터에서 바로 잡히도록 했습니다.\n- 노티파이와 보스 패턴마다 디버그 로그 옵션을 두고 반복 플레이로 동작을 확인했고, 전시 첫날 현장 대응으로 올린 3차 핫픽스까지 포함해 전체 저장소 커밋 466개 중 290개를 작성했습니다(2025-09-02 ~ 2025-11-25, GitHub 기준).",
+  "verify": "- 보스 페이즈 `DataAsset`에 에디터 유효성 검사(`IsDataValid`)를 넣어 잘못된 페이즈 구간이나 가중치 값이 들어가면 게임을 실행하기 전에 에디터에서 바로 잡히도록 했습니다.\n- 노티파이와 보스 패턴마다 디버그 로그 옵션을 두고 반복 플레이로 동작을 확인했고, 전시 첫날 현장 대응으로 올린 3차 핫픽스까지 진행하였습니다.",
   "aiSplit": {
     "delegated": "- 보스 행동 분리, 패턴 선택 및 실행 구현 (본인 설계 기여 + AI 보조)",
     "mine": "- 캐릭터 애니메이션 BP 및 애님 인스턴스 C++\n- 보스 패턴 시스템 설계 및 구성\n- 몽타주와 노티파이 연동\n- 기타 사운드 시스템",
