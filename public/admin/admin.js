@@ -1798,6 +1798,7 @@ function wire() {
   $('#reloadPreview').addEventListener('click', reloadFrame);
   $('#save').addEventListener('click', () => save());
   $('#dirty').addEventListener('click', pendingList);
+  new ResizeObserver(() => $('.panel').style.setProperty('--ph', `${$('#panelHead').offsetHeight}px`)).observe($('#panelHead'));
   wireSplitter($('#splitter'), { host: $('#split'), prop: '--panel-w', pane: $('.panel'), key: 'portfolio-admin-panel-width' });
   setPanelHidden((() => { try { return localStorage.getItem(PANEL_OFF_KEY) === '1'; } catch { return false; } })());
   $('#panelToggle').addEventListener('click', () => setPanelHidden(!$('#split').classList.contains('panel-hidden')));

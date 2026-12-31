@@ -195,8 +195,9 @@ button.add { width: 100%; border-style: dashed; background: transparent; color: 
 .f input[type="text"], .f input[type="number"], .f textarea, .f select {
   width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg3); line-height: 1.5;
 }
-.f textarea { resize: vertical; min-height: 44px; }
-.f textarea.mono { font: 12.5px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace; white-space: pre; overflow-x: auto; }
+/* 글 길이에 맞춰 칸이 늘어나서 칸 안에서 스크롤하지 않는다. 코드는 길어서 화면 높이의 70%까지만 늘린다. */
+.f textarea { field-sizing: content; resize: vertical; min-height: 60px; }
+.f textarea.mono { font: 12.5px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace; white-space: pre; overflow-x: auto; max-height: 70vh; }
 .f small { display: block; margin-top: 4px; font-size: 12px; color: var(--sub); }
 .f small.info { color: #7ddc8a; }
 .f .chk { display: flex; }
@@ -218,6 +219,7 @@ button.add { width: 100%; border-style: dashed; background: transparent; color: 
   display: flex; flex-wrap: wrap; gap: 4px; padding: 5px 6px;
   border: 1px solid var(--line); border-bottom: 0; border-radius: 6px 6px 0 0;
   background: var(--bg2);
+  position: sticky; top: var(--ph, 0px); z-index: 2; /* 긴 글에서도 도구 막대가 따라온다 */
 }
 .mdbar button {
   min-height: 24px; padding: 0 7px; font-size: 11.5px; border-radius: 4px;
@@ -290,7 +292,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
   .split { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .split > :is(.navpane, .stagecol, .splitter, .panel, .posts) { grid-column: 1; grid-row: auto; }
   .split > .splitter, .show-posts .navpane { display: none; }
-  #panelHead { position: static; }
+  #panelHead, .mdbar { position: static; }
   .navpane { border-right: 0; border-bottom: 1px solid var(--line); max-height: 44vh; }
   .stage { flex: none; height: 62vh; }
   .panel { border-top: 1px solid var(--line); overflow: visible; }
